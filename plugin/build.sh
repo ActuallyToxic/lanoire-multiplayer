@@ -2,7 +2,7 @@
 # Builds the plugins and their tests into build/. Needs llvm-mingw unpacked in compiler/.
 #   build/watch/lanoiremp.asi   only watches
 #   build/move/lanoiremp.asi    F8 sends the partner 10 m ahead, F9 stops them following, F7 copies your walk, F5 swaps your looks, F2 live mirror
-#   build/world/lanoiremp.asi   F6 saves and restores a car, F5 keeps your notebook in a file and loads it after a restart
+#   build/world/lanoiremp.asi   F6 saves and restores a car, F11 keeps your notebook in a file and loads it after a restart
 #   build/link/lanoiremp.asi    F3 says hello to one friend through Steam. Changes nothing in the game
 # Another compiler folder: CXX=/path/to/i686-w64-mingw32-clang++ sh plugin/build.sh
 cd "$(dirname "$0")/.." && mkdir -p build/watch build/move build/world build/link

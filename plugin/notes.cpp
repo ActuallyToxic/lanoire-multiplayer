@@ -128,7 +128,7 @@ static void Show(const Notes& n, LogFn log) {
     Refresh(n);
     for (int i = 0; i < g_picked; i++) Popup(n, g_pick[i]);
     g_shown = true;
-    log("  Now open your notebook and look. Then close it and press F5 again to put it back.");
+    log("  Now open your notebook and look. Then close it and press F11 again to put it back.");
 }
 
 static bool KeepInFile(const Run& run, const wchar_t* path) {
@@ -193,7 +193,7 @@ static const char* Guest(const Notes& n, const Run& run, const wchar_t* path, Lo
     TextAt(Read(g_case + kName), text, sizeof text);
     log("---- restart test, half 2, the guest. Case %s, file from process %lu, now %lu", text, g_file.run.pid, run.pid);
     if (strcmp(text, g_file.case_name)) {
-        wsprintfA(why, "the file is from case %s. Open that case and press F5 there", g_file.case_name);
+        wsprintfA(why, "the file is from case %s. Open that case and press F11 there", g_file.case_name);
         return why;
     }
     DWORD now[kMostEntries];
@@ -223,7 +223,7 @@ static const char* Guest(const Notes& n, const Run& run, const wchar_t* path, Lo
     Tell(n, log);
     if (!AllAbsent()) {
         PutAside(path);
-        return "you already have them, so this would show nothing. The file is put aside, press F5 to start over";
+        return "you already have them, so this would show nothing. The file is put aside, press F11 to start over";
     }
     if (!SaveTwice(n, log)) return "the notebook did not save well, nothing was changed";
     bool alike = g_before_size == (int)g_file.before_size && !memcmp(g_before, g_first_before, g_before_size);
@@ -258,7 +258,7 @@ static const char* PutBack(const Notes& n, const wchar_t* path, LogFn log) {
     if (g_failed) log("RESULT: NOT PASSED, %d checks failed.", g_failed);
     else if (g_guest && !g_moved) log("RESULT: PASS, BUT every address was the same as in the first run, so it says little about a second PC.");
     else if (g_guest) log("RESULT: PASS. A notebook from a file works after a restart, with %d of %d entries at another address.", g_moved, g_count);
-    else log("RESULT: HALF 1 PASSED. Quit the game, start it again, open the same case and press F5.");
+    else log("RESULT: HALF 1 PASSED. Quit the game, start it again, open the same case and press F11.");
     if (g_guest) PutAside(path);
     return 0;
 }

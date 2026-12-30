@@ -12,7 +12,7 @@ So we do not build the same thing twice. Change this list when it is no longer r
 | Abtrifunyun | The shared world: cars, clues, objectives, through the game's own save code | `clue-test`, this plan |
 
 Both meet when a second PC joins: the body and the world can use the same connection.
-Only one plugin at a time for now. Both take over the same Steam call. Keys: F5 notebook test, F6 car test, F7 to F9 partner test.
+Only one plugin at a time for now. Both take over the same Steam call. Keys: F11 notebook test (was F5 until 2026-12-30), F6 car test. ActuallyToxic's: F2, F3, F5, F7, F8, F9.
 
 ## Why a second plan
 The [partner plan](PLAN-partner-plugin.md) sends positions only. The two people line up, but each PC still runs its own
@@ -94,9 +94,9 @@ Each step has to pass before the next one. The safety rules in the partner plan 
 
 ### Test 5, clues and objectives: PASSED on one PC, 2026-12-29 23:44
 The whole notebook can be saved and loaded in one call, see "The notebook" in [MAP.md](MAP.md). Source `plugin/notes.cpp`.
-Press F5 on foot in a real case. The game quietly adds one clue and one objective that were not found yet, and saves the notebook:
+Press F11 (F5 when it was run) on foot in a real case. The game quietly adds one clue and one objective that were not found yet, and saves the notebook:
 that plays the host. Then the old notebook is loaded, so both are gone, and then the host's bytes, so both are there again.
-The normal pop-up shows it. F5 again puts the old notebook back.
+The normal pop-up shows it. The same key again puts the old notebook back.
 - **Pass:** both show up in the notebook from bytes only, and are gone after the second press. No crash.
 - **Result:** one run, case `AT002`. The whole notebook, 17 clues and 8 objectives, is 927 bytes. The clue `01_dewey_bros_wrench` and the
   objective `02_discover_deweys` came from the host's 987 bytes, and were gone after the second press. No crash while it ran.
@@ -106,8 +106,8 @@ The normal pop-up shows it. F5 again puts the old notebook back.
 
 ### Test 5b, the restart test: first half PASSED 2026-12-30 00:21, second half not run
 After a restart the game puts its objects at other addresses. So it stands in for a second PC, as far as one PC can.
-1. In a real case, on foot: F5, look, F5. The host's notebook is now in `plugins/lanoiremp-notebook.bin`.
-2. Quit the game, start it, open the same case. F5: the clue and the objective come from the file. F5 puts the old notebook back.
+1. In a real case, on foot: F11, look, F11. The host's notebook is now in `plugins/lanoiremp-notebook.bin`.
+2. Quit the game, start it, open the same case. F11: the clue and the objective come from the file. F11 puts the old notebook back.
 - The file has the notebook's bytes, plus a check sum, the case's name, and the name, address and link number of every entry.
 - Before anything is loaded, the plugin checks that the case is the same and that every entry in the file exists in it.
 - The log says how many entries really are at another address. If none are, the result says little about a second PC.
@@ -117,7 +117,7 @@ After a restart the game puts its objects at other addresses. So it stands in fo
   With `AT002` that makes two cases in which the notebook could be loaded in the middle of play.
 - **Second half, after a restart: not run.** The user chose to go on without it. So that the bytes work at other addresses is still THEORY.
   Test 4 on a second PC will show it too. If test 4 fails, run this half first, it needs one PC.
-- The same file and plugin can be used for test 4: copy the file to the second PC's `plugins` folder and press F5 in the same case.
+- The same file and plugin can be used for test 4: copy the file to the second PC's `plugins` folder and press F11 in the same case.
 
 ### What tests 2 and 3 found (2026-12-29)
 - **Test 1 passed.** See the partner plan.

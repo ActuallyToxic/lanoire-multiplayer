@@ -3,7 +3,7 @@
 Goal: see a second player walk around the city in L.A. Noire on PC. Co-op cases would come much later, if at all.
 
 **Status: there is no mod to play yet.** The player and partner can be read live. A test plugin can send
-the partner 10 metres ahead with F8, and stop them following with F9. F5 swaps how you and the partner look (works, longer test still to do), F2 makes the partner copy you live (works for walking, falls behind when a run starts). Another one saves and restores a car with F6.
+the partner 10 metres ahead with F8, and stop them following with F9. F5 swaps how you and the partner look (works, longer test still to do), F2 makes the partner copy you live (works for walking, falls behind when a run starts). Another one saves and restores a car with F6 and the notebook with F11.
 
 - [docs/MAP.md](docs/MAP.md): what is inside the game and what multiplayer would use
 - [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the next step, a plugin that moves the partner

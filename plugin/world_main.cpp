@@ -26,16 +26,16 @@ static bool Hit(int key, bool front, bool* was) {
 }
 
 static void Frame() {
-    static bool f5, f6;
+    static bool f11, f6;
     static DWORD then;
     DWORD now = GetTickCount(), ms = now - then;
     then = now;
-    bool front = InFront(), notes = Hit(VK_F5, front, &f5), car = Hit(VK_F6, front, &f6);
+    bool front = InFront(), notes = Hit(VK_F11, front, &f11), car = Hit(VK_F6, front, &f6);
     if (!notes && !car && !CarTestRunning()) return;
     DWORD player = PlayerOnFoot(g_game);
     if (notes) {
         const char* no = CarTestRunning() ? "the car test is running" : PressNotes(g_notes, player, g_run, g_file, Log);
-        if (no) Log("F5: %s", no);
+        if (no) Log("F11: %s", no);
     } else if (car) {
         const char* no = StartCarTest(g_cars, player, Log);
         if (no) Log("F6: %s", no);
@@ -110,5 +110,5 @@ void Start() {
         Log("Could not swap the entry. Doing nothing.");
         return;
     }
-    Log("Ready. F5 in a case with a notebook: restart test, F5 again puts it back. F6 in the open: car test.");
+    Log("Ready. F11 in a case with a notebook: restart test, F11 again puts it back. F6 in the open: car test.");
 }
