@@ -139,6 +139,11 @@ It lets go by itself when they are over 50 metres apart, when the partner change
 again by itself when all is well for 3 seconds. That it does so after a real load is THEORY.
 The log says for every stop over a second how long it was and how much of that the game was not in front.
 
+**First run, 2026-12-30 01:15, 55 s, the guest PC's log:** the two were together for 8 seconds (TESTED). The looks swapped and went back by themselves at the end.
+NOT PASSED: 2.63 m off while walking, the mark is under 1.5. That is only 3 seconds of walking, right after the partner was put on the path from 10 m away.
+764 messages came, 0.52% lost, 52 ms there and back, no stop on this side. The friend was off their feet after 13 seconds, then the guest and partner too, so it let go.
+The log does not say why they were not on foot. Alt-tab was not used, so the fix still has no result.
+
 ## The message
 Sent 20 times a second. 36 bytes, so under 1 KB a second each way. BUILT: `plugin/message.cpp`.
 
