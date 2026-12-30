@@ -34,7 +34,7 @@ The connection does not have to change. `LinkToFriend` in `plugin/friend.cpp` re
 | Way | Good | Bad |
 |---|---|---|
 | **Steam's own friends list** (Shift+Tab) | Nothing to draw. Everyone knows it | Only Join and Invite. Shift+Tab works in this game with V-Patch (TESTED by Abtrifunyun, 2026-12-30) |
-| **The game's own menus** | Looks like the game, for mouse and controller. The pause menu has an entry for Social Club (`UIPauseMenu +0x170`, `SocialClubPause`) that could become Multiplayer, and the game has its own yes or no box (`UIYesNo`, `0x15268D0`). Fields and classes are READ, using them is THEORY | Nobody has done it here. Needs reading first |
+| **The game's own menus** | Looks like the game, for mouse and controller. The pause menu has an entry for Social Club (`UIPauseMenu +0x170`, `SocialClubPause`) that could become Multiplayer. It shows on PC (TESTED, seen by Abtrifunyun 2026-12-30). The game has its own yes or no box (`UIYesNo`, `0x15268D0`). Fields and classes are READ, using them is THEORY | Nobody has done it here. Needs reading first |
 | **Our own window drawn over the game**, for example with Dear ImGui | A well-known way | Looks like a mod. Has to work in DirectX 9 and 11, and has to take the mouse from the game |
 
 **Choice:** Steam's list first, because it already gets rid of the ID, the text files and F4. Then the game's own pause menu. The drawn window is the fallback.
@@ -77,7 +77,7 @@ look if your name has Join Game in between. You cannot see it on yourself.
 - If Steam shows Join Game for this old game. It should (DOCS), but nobody has tried it here.
 - If you can press Join Game while your own game is still closed. Steam would start it with our text on the command line (DOCS), but the game starts through its
   own launcher first. So for now both start the game first.
-- If the pause menu's Social Club entry shows on PC.
+- What happens in the game when the pause menu's Social Club tab is chosen, and if another action can take its place.
 
 ## Known since
 - Opening the pause menu does not stop our plugin (TESTED on one PC, 2026-12-30: paused for about 10 seconds with F3 on, and the log shows no stop).
