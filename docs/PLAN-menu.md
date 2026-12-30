@@ -1,0 +1,71 @@
+# Plan: a multiplayer menu with friend invites
+
+Written 2026-12-30. **Nothing here is built.** Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. DOCS means Valve's own page says so.
+HEADER means it comes from a public copy of Steam's headers for the exact version this game has.
+
+**What the user wants (Abtrifunyun, 2026-12-30):** nobody should need a Steam ID. A real menu, and invites from your own Steam friends list.
+Today one player presses F3, the other F4, and both type an ID into a text file. That is only for testing.
+
+## How it should feel
+1. The host opens the menu and picks **Invite a friend**. The list shows friends who have L.A. Noire open now.
+2. The friend gets the invite, and says yes.
+3. Both are connected. The one who invited is the main officer, the one who joined is the partner. Nobody picks a role or a key.
+4. **Leave** ends it. A message says so on both screens.
+
+## What is there already
+| Need | What was found | Known by |
+|---|---|---|
+| Your friends and their names | `SteamFriends009` in the game's `steam_api.dll`: methods 3 count, 4 friend by number, 7 name | HEADER |
+| Who has the game open | method 8, `GetFriendGamePlayed`. The game's number is 110800 | HEADER, DOCS |
+| A **Join Game** button in Steam's own friends list | method 34, `SetRichPresence` with the key `connect` | HEADER, DOCS |
+| Send an invite | method 39, `InviteUserToGame` | HEADER, DOCS |
+| Know that a friend said yes | Steam event 337 gives the friend's ID and our text. Works while the game is running | HEADER, DOCS |
+| Know that someone wants to connect | Steam event 1202 gives their ID. Method 3 of `SteamNetworking005` lets them in | HEADER, DOCS |
+| Is this person a friend? | method 10, `HasFriend` | HEADER |
+| A way to listen to those events | The game imports `SteamAPI_RegisterCallback` and uses it for 5 events of its own, one is the Steam overlay | READ |
+
+The header's order fits the game: it calls method 0 (the name) and method 22 with 110800, which the header calls "open the store page" (READ).
+
+The connection does not have to change. `LinkToFriend` in `plugin/friend.cpp` reads the ID from the text file. The ID will come from the invite instead.
+
+## Three ways to show it
+| Way | Good | Bad |
+|---|---|---|
+| **Steam's own friends list** (Shift+Tab) | Nothing to draw. Everyone knows it | Only Join and Invite. Not known if Shift+Tab works in this game with V-Patch |
+| **The game's own menus** | Looks like the game, for mouse and controller. The pause menu has an entry for Social Club (`UIPauseMenu +0x170`, `SocialClubPause`) that could become Multiplayer, and the game has its own yes or no box (`UIYesNo`, `0x15268D0`). Fields and classes are READ, using them is THEORY | Nobody has done it here. Needs reading first |
+| **Our own window drawn over the game**, for example with Dear ImGui | A well-known way | Looks like a mod. Has to work in DirectX 9 and 11, and has to take the mouse from the game |
+
+**Choice:** Steam's list first, because it already gets rid of the ID, the text files and F4. Then the game's own pause menu. The drawn window is the fallback.
+
+## Steps
+Each one has to pass before the next.
+
+| # | Step | Pass | If it fails |
+|---|---|---|---|
+| M1 | **Join through Steam.** The host presses one key to open the game to friends. The friend right-clicks them in Steam and picks Join Game | Connected with no ID typed and no text file. The host is the main officer, the friend is the partner. 3 times in a row | Send the invite from the plugin (method 39), then try a Steam lobby |
+| M2 | **Read the pause menu.** How an entry gets its text, and what happens when it is picked. Nothing is changed | We know which function to answer | Use the drawn window |
+| M3 | **Multiplayer in the pause menu:** Invite a friend, Leave, Looks. The invite comes up in the game's own yes or no box | Both players do everything without a function key | Keep the keys for what does not work |
+| M4 | **Clear messages** on screen: waiting, connected, friend left, other version of the plugin | Nobody has to open the log to know what is going on | - |
+
+## Rules
+- Only Steam friends can join. Everyone else is ignored, as now.
+- Nothing connects directly before the host has let that friend in. A direct connection may show your internet address, see [PLAN-second-pc.md](PLAN-second-pc.md).
+- The text that goes with the invite holds the plugin's version. If the versions differ, both are told and nothing starts.
+- No Steam ID in the log or on GitHub.
+- The text file and F3 and F4 stay as a second way until M3 passes.
+
+## Not known yet
+- If Steam shows Join Game for this old game. It should (DOCS), but nobody has tried it here.
+- If joining works when the friend's game is closed. Steam would then start it with our text on the command line (DOCS), but the game starts through its own
+  launcher first. So for now both have the game open.
+- If the pause menu's Social Club entry shows on PC.
+- If opening the pause menu stops our plugin. If it does, the menu needs the same fix as leaving the window.
+
+## Who does it (proposal, not agreed yet)
+Abtrifunyun does this plan. It touches `plugin/friend.cpp`, `plugin/together_main.cpp` and a new file. ActuallyToxic keeps the bodies.
+
+## Sources
+- https://partner.steamgames.com/doc/api/ISteamFriends
+- https://partner.steamgames.com/doc/api/ISteamNetworking
+- https://github.com/SteamRE/open-steamworks (`ISteamFriends009.h`, `FriendsCommon.h`, `NetworkingCommon.h`)
+Read 2026-12-30.

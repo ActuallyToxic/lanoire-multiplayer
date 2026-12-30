@@ -73,6 +73,7 @@ Then copy `build/together/lanoiremp.asi` into the game's `plugins` folder.
 - [docs/PROBLEMS.md](docs/PROBLEMS.md): crash at the start, spinning camera, how to get free roam, tiny window
 - [docs/PLAN-second-pc.md](docs/PLAN-second-pc.md): two PCs that see each other walk
 - [docs/PLAN-true-multiplayer.md](docs/PLAN-true-multiplayer.md): one shared world, with the host in charge
+- [docs/PLAN-menu.md](docs/PLAN-menu.md): a menu with invites from the Steam friends list, so nobody needs a Steam ID. Only a plan
 - [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the first steps, moving the partner on one PC
 - `plugin/`: the source of the plugins and their tests. `build.sh` lists each plugin and its keys
 - `map/`: lists of the game's classes, fields, managers and what it can save
