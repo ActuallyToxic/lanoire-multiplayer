@@ -10,6 +10,7 @@ struct CarWord {
     char type[24];
 };
 const int kCarSize = 64;
+const BYTE kParked = 4;
 void PackCar(const CarWord& c, BYTE* out);
 bool UnpackCar(const BYTE* in, int size, CarWord* c);
 
@@ -17,6 +18,7 @@ struct RideGame {
     DriveGame cars;
     DWORD seat, stand;
     DWORD traffic_ptr, case_car, spawn, despawn;
+    DWORD drivers_ptr, no_driver;
     double (*clock)();
 };
 bool FindRide(DWORD slide, RideGame* g);
@@ -33,11 +35,15 @@ struct Ride {
     void Result();
 
     DWORD car, mine, count, got, lost, late, wide;
-    int seat, placed, seated;
+    int seat, placed, seated, parked, drivers;
     float sign;
     double steered, rode, along;
 private:
-    DWORD Pick(DWORD in, const float* at, float* score);
+    DWORD Pick(DWORD in, const float* at, const char* type, bool same, float* score);
+    bool Story(DWORD v);
+    bool Usable(DWORD v);
+    void Settle(double now, float dt);
+    void Park(DWORD player, DWORD in, double now);
     const char* Ready(DWORD player, DWORD in, int my_seat);
     void Fetch(double now);
     void Return();
@@ -47,7 +53,7 @@ private:
     void Beside(DWORD of, float side, float height, float* spot);
     void Free(DWORD partner, const float* spot, const char* why);
     Game people;
-    CarWord last;
+    CarWord last, left;
     Route road;
     Fit own, theirs;
     bool any, far_away, changed;
@@ -60,6 +66,9 @@ private:
     DWORD fetched;
     BYTE fetched_was[65];
     double fetch_at;
-    bool fetch_said;
+    bool fetch_said, park_said;
+    double left_heard, there_at, settle, out_at, park_at, park_sent, park_wait;
+    float mine_at[3], rest[16];
+    char car_type[24], mine_type[24];
     struct { int all, people, game, body, side; } near_;
 };

@@ -29,6 +29,7 @@ private:
     const char* NotWalking(const char* no, bool there, DWORD player, DWORD partner, DWORD now);
     void Dress(const char* no, bool there, DWORD player, DWORD partner, DWORD now);
     void Time(DWORD player, DWORD now);
+    void Guard(DWORD partner);
     bool Cars(bool me, bool there, DWORD player, DWORD partner, bool key, DWORD now);
     void Numbers(DWORD now);
     void Finish(DWORD now);
@@ -41,4 +42,7 @@ private:
     DWORD their_front;
     int their_time;            // seconds since midnight in the host's game, -1: nothing new
     DWORD time_sent, awake;
+    DWORD guarded, guard_kind;
+    BYTE guard_was;
+    bool fell;
 };

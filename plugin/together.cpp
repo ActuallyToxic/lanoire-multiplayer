@@ -1,4 +1,5 @@
 #include "together.h"
+#include "events.h"
 #include "hold.h"
 #include "support.h"
 #include <string.h>
@@ -105,6 +106,30 @@ void Together::Time(DWORD player, DWORD now) {
     }
 }
 
+void Together::Guard(DWORD partner) {
+    const DWORD kUnkillable = 0x1D9, kHealth = 0x9E0;
+    DWORD actor = partner ? Read(partner + 0xC8) : 0;
+    if (guarded && guarded != actor) {
+        if (Read(guarded) == guard_kind) *(BYTE*)(guarded + kUnkillable) = guard_was;
+        guarded = 0;
+    }
+    if (!actor) return;
+    if (!guarded) {
+        char kind[60];
+        ClassOf(actor, kind, sizeof kind);
+        if (strcmp(kind, "Actor")) return;
+        guarded = actor;
+        guard_kind = Read(actor);
+        guard_was = *(BYTE*)(actor + kUnkillable);
+        fell = false;
+        Log("The partner cannot die in your game now. Only your friend's own game decides that");
+    }
+    *(BYTE*)(actor + kUnkillable) = 1;
+    bool dead = *(float*)(partner + kHealth) <= 0;
+    if (dead && !fell) Log("The partner died in your game all the same");
+    fell = dead;
+}
+
 bool Together::Cars(bool me, bool there, DWORD player, DWORD partner, bool key, DWORD now) {
     if (!ride || !ride->game) return false;
     bool on = hello.heard && hello.their_front != 2 && hello.their_role && hello.their_role != (DWORD)role && !hands_off;
@@ -160,6 +185,7 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
     frame = now;
     was_away = away;
     if (gap > 1000) {
+        awake = now;
         stills++;
         still_ms += gap;
         away_ms += out < gap ? out : gap;
@@ -185,6 +211,7 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
         if (ride) ride->Drop(me ? player : 0, there ? partner : 0, "it ended");
         if (in_car) Hold(0);
         in_car = false;
+        Guard(0);
         if (disguise.On()) disguise.Off(looks, "it ended", there, player, partner);
         leaving = true;
         left_at = now;
@@ -210,6 +237,8 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
     }
 
     Time(me ? player : 0, now);
+    bool with = hello.heard && hello.their_front != 2 && hello.their_role && hello.their_role != (DWORD)role && !hands_off;
+    Guard(there && with ? partner : 0);
 
     bool cars = Cars(me, there, player, partner, keys & KEY_CAR, now);
     if (cars) {

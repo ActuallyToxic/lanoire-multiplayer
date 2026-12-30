@@ -103,6 +103,9 @@ Both need the same build, the same place in free roam and a partner each. Nobody
 
 Pass: all of it without a function key. If a step fails, F8 still works. Keep both logs.
 
+**First try, 2026-12-30 (run 4): it works (TESTED).** Both tabs said Multiplayer. Invite, Join and Leave went through the menu, no function key for it. Not tried: Swap in the menu, and joining
+a second time in one session.
+
 ## Rules
 - Only Steam friends can join. Everyone else is ignored, as now.
 - Nothing connects directly before the host has let that friend in. A direct connection may show your internet address, see [PLAN-second-pc.md](PLAN-second-pc.md).

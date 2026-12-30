@@ -108,7 +108,8 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 **Seats (READ, not tried in the game yet):**
 - `VehicleInstance +0x11D0`, 36 bytes for each of 4 seats. `+0xC` bit 2: there is such a seat. `+0xE`: link to who sits in it, `0xFFFF` when empty. Seat 0 is the wheel.
 - Person `+0x1CD8`: the number of their seat, when they are in a car.
-- `VehicleInstance +0x1340` is not 0 when the game's own driver has the car.
+- `VehicleInstance +0x1340` is not 0 when the game's own driver has the car. That is an `AIVehicle`. `0xAF3C90` gives a car one, `0xAF3D30` takes it out (`ecx` = the manager at `0x1526744`, stack: car, `al` 0. Cleans the stack).
+  A `CaseVehicle` gets one when it appears (`0x95C328`). It goes when a person sits down in seat 0 (`0x5E0239`).
 
 | Function | What it does | How it is called |
 |---|---|---|
@@ -201,6 +202,7 @@ Steps 2 to 4 are skipped while the game window is not active (THEORY, from a yes
 |---|---|
 | All people | `ActorManager` (`0x152652C`) `+0x38` first, `+0x60` how many. Each is an `ActorInstance` |
 | All cars | `VehicleManager` (`0x1526530`) `+0x20C` first, `+0x210` end. Each is a `VehicleInstance`, its type at `+0xB0` |
+| Can not be hurt | `Actor +0x1D9`, the `Actor` is at person `+0xC8`. Asked at `0x52B860` (hurt by anyone) and `0x52B8D0` (hurt by the player), first thing in `0x569390`. READ |
 | Health of a person | `ActorInstance +0x9E0` now, `+0x9DC` most. `0x569040` sets it (`esi` = person `+ 0x9D0`), `0x569390` takes some away |
 | Number of the state | first 4 bytes after the table of the state object: 1 brawling, 2 dead, 7 on foot, 10 in a car, 11 falling, 13 climbing, 14 shooting |
 | Damage of a car | `VehicleInstance +0xF54`. `+0x10DD`: 0 it moves, 1 it stands on its wheels, 2 it lies on its roof, 3 to 6 on a side or an end (READ at `0xB4B3B7`). Before 2026-12-30 it said here that 1 is the roof, that was wrong |

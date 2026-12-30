@@ -14,7 +14,8 @@ the story together yet. Expect bugs, and back up your saves first.
 | Each player's partner becomes the other player and walks where they walk | Tested on two PCs, twice. The second time 10 min 46 s on foot, 1.7 metres off when walking and 3.5 when running. That is still too far off, and they get stuck for a moment about twice a minute |
 | The joining player looks like the partner on their own screen | Tested on two PCs, held for 49 seconds and went back at the end |
 | The game keeps running when you leave its window | Tested on two PCs. Both left the window several times while connected, and the game went on |
-| Joining through your Steam friends list, with no Steam ID | Tested on two PCs, once. It worked on the first try |
+| Inviting, joining and leaving through Multiplayer in the pause menu, with no Steam ID | Tested on two PCs, once |
+| Seeing your friend drive | Tested on two PCs, once, for 39 seconds. 0.10 metres off on average. After a restart it went wrong, see below |
 | The same time of day for both | Works on two PCs |
 | A log of everything that happens: deaths, cars, fights, screens, 298 kinds of mission actions | Works in the game |
 | A clue and an objective can be loaded from saved bytes | Tested on one PC, in two cases. Not sent to a second PC yet |
@@ -22,8 +23,9 @@ the story together yet. Expect bugs, and back up your saves first.
 
 ## What does not work yet
 - Playing a case together. Each PC still runs its own story, clues, traffic and people.
-- Climbing. The partner jumps over fences after the other player now, seen in the third test. Climbing something high is not tried yet. In the second test the host sank into the ground, why is not known yet.
-- Driving together. It is built: you see each other drive, and F6 lets you ride along. But it is only tested outside the game.
+- Climbing. The partner gets over fences and climbed about 5 metres after the other player in the fourth test, but not every time. In the second test the host sank into the ground, why is not known yet.
+- Driving together. In the fourth test cars were missing or jumped after a player had died and the game restarted. That is changed now, but only tested outside the game. Riding along with F6 is not tried with two yet.
+- Traffic. It is different on each PC, and a car that only one of you has can get in the way.
 - Smooth running. The partner falls behind when a run starts, and sometimes gets stuck for a moment.
 - Scenes and interviews. Nothing keeps the two games in step there.
 

@@ -226,6 +226,25 @@ From the host's log (ActuallyToxic), the same run:
 | Too far off | Put back on the path 8 times |
 | Cars | The same mistake: "there is no empty car near" with parked cars around. The fix is in 727b335, not tried in the game yet |
 
+### Fourth run, 2026-12-30, 17:23 to 17:34, main 59fc296
+All four files are on the branch `logs`, folder `runs/run04_2026-12-30_1722_59fc296`. No crash. 0.42% lost on the guest's side.
+
+| What | Result |
+|---|---|
+| Menu | Joined and left through the Multiplayer tab (TESTED) |
+| Fences | On the guest's PC the partner got over 2 times by himself and was put over 1 time. On the host's PC 5 and 1 |
+| Climbing | About 5 m up and down again behind the other player (TESTED) |
+| First drive of the guest | The host saw it 0.10 m off on average, 0.69 m at most, for 39 s (TESTED) |
+| Second drive of the guest | On the host's PC the car was put back 3 times in 20 s, so it teleported. At the first of them a police car close by moved 8 m. The host had parked that one there 13 s before, and the guest's PC never showed it (THEORY: it stood in the way) |
+| Drives of the host | After the first restart the guest never saw one. The story's own cars come with the game's driver in them, and our plugin refused every car with a driver like that |
+| First death | The guest ran the host over. Both games took it as a death, 2.4 s apart, and both restarted |
+| Second death | Only on the guest's PC: the partner died there and the guest's game restarted. The host was not hurt |
+| Time of day | Right after a restart the host's game says 12:00 for a moment. The guest got that, then the right time |
+| Looks | After the first restart the clothes were changed back by the game, and it stayed wrong. Not fixed yet |
+
+**Fixed after it, NOT TESTED in the game:** the partner can not die in your game any more, only your friend's own game decides that. A partner in a story car works, see
+[PLAN-cars-and-time.md](PLAN-cars-and-time.md). The time of day waits 3 seconds after the game stood still.
+
 ### The event log (built 2026-12-30, works in the game)
 `secondbadge-events.log`, next to the plugin. The last five games are kept, 32 MB each at most. It only listens. To send one over: it holds no Steam IDs.
 
@@ -270,6 +289,12 @@ Why (from the run 6 log): you run at about 6.2 metres a second, and "run" moves 
 The speed order `0x5FC0C0` also takes a ratio that the speed is multiplied by (READ). The game's own calls use 0.5 to 1.2.
 The mirror uses 0.8 to 1.2, aims one second ahead, and reacts to how far behind they are. TESTED 2026-12-30: with ratio 1.2 they
 run at about 7.2, so they do catch up. What is left is the start of a run and sharp turns.
+
+## Who can die
+- The partner is your friend, so their own game decides if they die. Yours gives the partner the game's mark for people who can not be hurt: `Actor +0x1D9`, checked at `0x52B860` and `0x52B8D0`
+  before any health is taken (READ). It is put on when your friend is there, and goes back to what it was with F9 or at the end.
+- They still fall over when a car hits them (THEORY). On your friend's PC the same car hits the real player, and there it counts.
+- When your friend dies, their game restarts and yours goes on. For playing a case together that is not enough.
 
 ## Safety
 - Only talk to **one** Steam ID, written by hand in a settings file next to the plugin. Everything else is ignored.

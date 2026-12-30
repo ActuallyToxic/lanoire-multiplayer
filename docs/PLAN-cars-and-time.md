@@ -82,6 +82,14 @@ Fixed the same day. Also new:
   such a car is out, the save has the car at that spot (THEORY).
 - The log counts the cars near your friend and says why each one could not be used.
 
+**Second try with two, 2026-12-30 (run 4):** driving works when nothing is in the way: 39 s, 0.10 m off on average, 0.69 m at most (TESTED). The table of what went wrong is in
+[PLAN-second-pc.md](PLAN-second-pc.md). Changed after it, NOT TESTED in the game:
+- **Story cars.** The game puts its own driver (`+0x1340`) in every story car when it appears (`0x95C328`). A story car that stands still is used now. Sitting down at the wheel takes that
+  driver out (`0x5E0239`, READ). If one comes back on the way, the plugin takes it out with `0xAF3D30`.
+- **Parked cars.** A car that a player drove and left stands in the same place on both PCs. The one who drove it says every 2 seconds where it stands: the same message, seat 4. The other PC
+  moves its copy there: it rolls the last few metres, and is only put there at once when it is over 8 m off and you are not next to it. After a restart it takes another car of the same kind.
+- An older version does not understand seat 4 and leaves it out.
+
 ### Rehearsal alone
 **Not a step of the plan.** Every test in the game is done by two connected players, from start to end (decided 2026-12-30). This stays in only for looking into one single mistake.
 It goes through everything except the internet. Needs a partner, in free roam.
@@ -116,7 +124,7 @@ First the plugin compares the numbers in the car's body with the real movement. 
 - If the camera is fine for a player who does not sit at the wheel.
 - If the front wheels turn and the engine sounds right when nobody uses the pedals.
 - What happens when the car is far away from you, and loses its body.
-- What the other PC's traffic does. It is different on each PC, so the friend's car may drive through cars that only you see.
+- What to do about traffic. It is different on each PC. A car that only you see can stop your friend's car on your PC, and then it jumps after them (THEORY from run 4).
 - Damage, lights and the siren. They can wait.
 
 ## Who does it

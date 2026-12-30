@@ -70,6 +70,8 @@ int main() {
     Set(1, 0, 0x18C, P(1, 0) + 0x1CC4); Go(8);
     Check("in a car it works", sets[1] == 1 && Gap() < 120);
 
+    New(When(1, 8, 0), When(1, 8, 0)); Go(10); frozen[0] = true; Go(4); frozen[0] = false; Now(0) = When(1, 12, 0); Go(1); Now(0) = When(1, 8, 0); Go(6);
+    Check("the host restarts, and for a second it is noon there: the guest never hears of it", !Says(1, "time of day: 12") && Gap() < 300);
     New(When(1, 12, 0), When(1, 20, 0)); t[1].clock = 0; Go(8);
     Check("a game where the clock was not found: nothing happens", !sets[1] && held[1] == P(1, 1));
     New(When(1, 12, 0), When(1, 20, 0)); cases_at[1] = 0; Go(8);
