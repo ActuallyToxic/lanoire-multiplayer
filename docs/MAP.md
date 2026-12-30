@@ -153,6 +153,21 @@ THEORY: the job is the world update and runs on another thread while the picture
 moment to change something, because the last update is finished and the next one has not started.
 Steps 2 to 4 are skipped while the game window is not active (THEORY, from a yes/no it checks first).
 
+## Everything that happens (READ, used by the event log)
+| What | Where |
+|---|---|
+| All people | `ActorManager` (`0x152652C`) `+0x38` first, `+0x60` how many. Each is an `ActorInstance` |
+| All cars | `VehicleManager` (`0x1526530`) `+0x20C` first, `+0x210` end. Each is a `VehicleInstance`, its type at `+0xB0` |
+| Health of a person | `ActorInstance +0x9E0` now, `+0x9DC` most. `0x569040` sets it (`esi` = person `+ 0x9D0`), `0x569390` takes some away |
+| Number of the state | first 4 bytes after the table of the state object: 1 brawling, 2 dead, 7 on foot, 10 in a car, 11 falling, 13 climbing, 14 shooting |
+| Damage of a car | `VehicleInstance +0xF54`. `+0x10DD` is 1 when it is on its roof |
+| Signs others react to: has fired, is aiming, siren on, car collision, explosion | `InterestingEventManager` (`0x1526648`) `+0x10` first, `+0x14` end. Bits at `+0x68` and `+0x6C` of each. A person's own one is the link at `+0x1DB2`, a car's at `+0x1354` |
+| An action of a mission | 298 kinds, all with the same table: `+8` does it, `ecx` = the action |
+| What somebody has in mind | 44 kinds of `Behavior`: `+0x24` begins, `+0x28` ends, both with person and data. `+0x30` gives its name |
+| A screen of the game | every `UILayer` has its state at `+0xB0`: 0 gone, 2 showing, 1 and 3 in between |
+| Conversations going on | `ConversationManager` (`0x1526584`) `+0x1C8` first, `+0x1CC` end |
+| The cutscene going on | link at `CinematicLANoireManager` (`0x1526664`) `+8` |
+
 ## Free roam and the debug menu
 - No test map was found. `out.wad.pc` names 65 cases, all of them story, street crime, tutorial or free roam. (READ)
 - Free roam is a normal case, one per desk except Patrol: `root.cases.traffic.trafficfreeroam`, and the same for `homicide`,

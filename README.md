@@ -16,6 +16,7 @@ the story together yet. Expect bugs, and back up your saves first.
 | The game keeps running when you leave its window | Tested on two PCs. Both left the window several times while connected, and the game went on |
 | Joining through your Steam friends list, with no Steam ID | Tested on two PCs, once. It worked on the first try |
 | The same time of day for both | Built. Passes its tests outside the game. No result in the game yet |
+| A log of everything that happens: deaths, cars, fights, screens, 298 kinds of mission actions | Built. Passes its tests outside the game. No result in the game yet |
 | A clue and an objective can be loaded from saved bytes | Tested on one PC, in two cases. Not sent to a second PC yet |
 | A car can be saved, moved and put back | Tested on one PC. Not sent to a second PC yet |
 
@@ -33,6 +34,7 @@ the story together yet. Expect bugs, and back up your saves first.
 - Only use it with someone you trust. Steam connects the two PCs directly if it can. Valve's page does not say if that
   shows your internet address to the other player.
 - The old way to connect keeps your friend's Steam ID in a text file on your PC. Never post that file. The log has no Steam IDs in it.
+- `secondbadge-events.log` in the `plugins` folder says everything that happened in your game. It has no Steam IDs in it.
 - To remove it: quit the game and delete `secondbadge.asi` from the `plugins` folder.
 
 ## Try it

@@ -4,8 +4,10 @@
 // F5 swaps the looks or puts them back. F9 lets the partner go, F9 again goes on.
 // It sends your own spot 20 times a second, only to the friend who joined, or the Steam ID in secondbadge-friend.txt. The log never has an ID in it.
 #include "attach.h"
+#include "events.h"
 #include "focus.h"
 #include "friend.h"
+#include "name.h"
 #include "party.h"
 #include "support.h"
 #include "watch.h"
@@ -18,6 +20,8 @@ static Party g_party;
 static Invites g_invites;
 static Focus g_focus;
 static Clock g_clock;
+static EventPlaces g_places;
+static volatile bool g_events;
 static bool g_can_stay;
 static volatile LONG g_away;
 
@@ -25,6 +29,21 @@ static bool InFront() {
     DWORD pid = 0;
     GetWindowThreadProcessId(GetForegroundWindow(), &pid);
     return pid == GetCurrentProcessId();
+}
+static void Watch(DWORD now, bool front, const bool* hit) {
+    static const char* const kNames[5] = {"F3", "F4", "F5", "F9", "F8"};
+    static const char* const kDoing[] = {"on foot", "in a car", "doing something else"};
+    static bool was = true;
+    static int friend_ = -1;
+    if (front != was) Event(0, front ? "WINDOW the game is in front" : "WINDOW you left the game's window");
+    was = front;
+    for (int i = 0; i < 5; i++)
+        if (hit[i]) Event(0, "KEY    %s", kNames[i]);
+    const Mirror& m = g_party.both.follow.mirror;
+    int state = g_party.both.role && m.any ? m.state : -1;
+    if (state != friend_) Event(0, "FRIEND %s", state < 0 ? "no messages" : kDoing[state == ON_FOOT ? 0 : state == IN_CAR ? 1 : 2]);
+    friend_ = state;
+    WatchEvents(g_places, now);
 }
 static void Frame() {
     static const int kKeys[5] = {VK_F3, VK_F4, VK_F5, VK_F9, VK_F8};
@@ -45,6 +64,7 @@ static void Frame() {
         MessageBeep(MB_OK);
         keys = 0;
     }
+    if (g_events) Watch(now, front, hit);
     g_party.Frame(now, keys, front, (DWORD)g_away);
     if (const char* say = g_can_stay ? Stay(g_focus, g_party.Busy(), front) : 0) Log("%s", say);
 }
@@ -65,6 +85,13 @@ void Start() {
     else Log("The time of day was not found, so it is not shared");
     g_steam = (void(__cdecl*)()) * slot;
     if (!TakeHold() || !SwapOne(slot, (void*)SteamHook)) { Log("Could not swap the entry. Doing nothing."); return; }
+    g_places = GamePlaces((DWORD)GetModuleHandleW(0) - 0x400000);
+    EventLinks(g_places.links);
+    if (OpenEvents(LogFolder(), L"" MOD "-events")) {
+        LogToo = EventLine;
+        g_events = true;
+        Log("Everything that happens goes into %s-events.log, %d of 386 listeners are in place", MOD, HookEvents((DWORD)GetModuleHandleW(0) - 0x400000));
+    } else Log("The event log could not be opened");
     Log("Ready. F8: let a Steam friend join, F8 again ends it. F5 looks, F9 lets the partner go. The old way: F3 host, F4 guest, with the text file.");
     // This thread only looks which window is in front, so the log can say if a stop was an alt-tab.
     for (DWORD last = GetTickCount();;) {

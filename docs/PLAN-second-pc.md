@@ -159,11 +159,29 @@ the partners stood still. THEORY: a scene or a car. Not enough numbers to judge 
 | This game stood still | once, 8.5 s, at 15:28:16 | under 5, not met |
 | Stuck | 27 times. Cure 1 (stop, then a new order) helped almost every time | - |
 
-So the plugin says NOT PASSED. When the game stood still, the partner was gone first and the host was in another place after it, 82 m away. It looks like a load
-(THEORY). Both players left the window several times, and nothing stopped because of that.
+So the plugin says NOT PASSED. When the game stood still, the partner was gone first and the host was in another place after it, 82 m away. The host said afterwards that a car
+ran them over once and they came back to life (said by the host). That fits this moment, because it is the only jump and the only stop in the log (THEORY). So dying
+in a session works: the games stayed connected and the walking went on by itself. Both players left the window several times, and nothing stopped because of that.
 The video of the host shows them under the ground from about 15:32:10 on. The host says there was trouble with climbing. Seen in the code: a climbing player counts as "not on
 foot", so the partner waits, and the distance to the path ignores height (`Flat`), so a partner below or above counts as near. Not worked on yet.
 The rest of the 10 minutes is still to do, and so is leaving the window with the fix on.
+
+### The event log (built 2026-12-30, no result in the game yet)
+`secondbadge-events.log`, next to the plugin. The last five games are kept, 32 MB each at most. It only listens. To send one over: it holds no Steam IDs.
+
+| Starts with | What |
+|---|---|
+| `YOU`, `PARTNER`, `PERSON` | what they do now, being hurt or killed and which car was close, coming back to life, jumping to another place, fighting, shooting |
+| `CAR` | appears, is gone, crashes, damage, turned over, siren |
+| `ACTION` | one of the 298 kinds of mission actions, with what it was told to do |
+| `MIND` | somebody's behaviour begins or ends, 44 kinds |
+| `EVENT` | explosions and other things without an owner |
+| `SCREEN`, `SCENE`, `TALK`, `CASE`, `WORLD` | menus and screens, cutscenes, conversations, the case, the hour, the weather, loads |
+| `FRIEND`, `KEY`, `WINDOW`, `MOD` | our own side: the friend's state, our keys, leaving the window, and every line of the normal log |
+| `HERE`, `GAME` | where you both are every 5 seconds, and when the game stood still |
+
+The same line again within 5 seconds is counted, not repeated. Not in it: animations, sounds, and what is loaded from the disk.
+The list of actions comes from `tools/make_events.py`, which checks every one against the program.
 
 ## The message
 Sent 20 times a second. 36 bytes, so under 1 KB a second each way. BUILT: `plugin/message.cpp`.
