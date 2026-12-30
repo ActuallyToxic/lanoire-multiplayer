@@ -2,13 +2,15 @@
 // F8 lets a Steam friend join: they right-click your name in Steam and pick Join Game. You are the main officer, they are the partner. F8 again ends it.
 // F3 and F4 are the old way, with the Steam ID in a text file: F3 you are the main officer, F4 you are the partner. F3 or F4 again ends it.
 // F5 swaps the looks or puts them back. F9 lets the partner go, F9 again goes on.
-// F6 next to your friend's car: ride along. F6 again: get out. Alone, F6 is a test: in a car it writes down how you drive, on foot the car drives it again by itself.
+// F6 next to your friend's car: ride along. F6 again: get out. Alone, F6 is a rehearsal: in a car it writes down how you drive, on foot your partner drives it again and you can ride along.
 // It sends your own spot 20 times a second, only to the friend who joined, or the Steam ID in secondbadge-friend.txt. The log never has an ID in it.
+#include "alone.h"
 #include "attach.h"
 #include "drive.h"
 #include "events.h"
 #include "focus.h"
 #include "friend.h"
+#include "hold.h"
 #include "name.h"
 #include "party.h"
 #include "support.h"
@@ -26,6 +28,7 @@ static EventPlaces g_places;
 static RideGame g_cars;
 static Ride g_ride;
 static Drive g_drive;
+static Alone g_alone;
 static bool g_can_drive;
 static volatile bool g_events;
 static bool g_can_stay;
@@ -72,10 +75,22 @@ static void Frame() {
     }
     if (g_events) Watch(now, front, hit);
     if (g_can_drive) {
-        DWORD m = Read(g_game.manager_ptr);
-        bool together = g_party.both.role && !g_drive.doing;
+        static bool ours;
+        DWORD player, partner;
+        WhyNot(g_game, &player, &partner);
+        if (player && Read(player) != g_game.actor_vtable) player = 0;
+        if (!player || (partner && Read(partner) != g_game.actor_vtable)) partner = 0;
+        bool together = g_party.both.role, key = hit[5] && !together;
         if (hit[5] && together) keys |= KEY_CAR;
-        g_drive.Frame(g_cars.cars, m ? Read(m + 0x10) : 0, hit[5] && !together, g_cars.clock());
+        if (g_alone.on) {
+            ours = g_alone.Frame(player, partner, key, hit[3] || together);
+            if (!together || ours) Hold(ours ? partner : 0);
+            keys &= ~KEY_HANDS;
+        } else if (key && g_drive.Good() && partner && Read(player + 0x18C) == player + 0x1A60 && Read(partner + 0x18C) == partner + 0x1A60) {
+            g_alone.Start(g_cars, g_game, g_drive.route, g_drive.type);
+        } else {
+            g_drive.Frame(g_cars.cars, player, key, g_cars.clock());
+        }
     }
     g_party.Frame(now, keys, front, (DWORD)g_away);
     if (const char* say = g_can_stay ? Stay(g_focus, g_party.Busy(), front) : 0) Log("%s", say);
@@ -107,7 +122,7 @@ void Start() {
         g_events = true;
         Log("Everything that happens goes into %s-events.log, %d of 386 listeners are in place", MOD, HookEvents((DWORD)GetModuleHandleW(0) - 0x400000));
     } else Log("The event log could not be opened");
-    Log("Ready. F8: let a Steam friend join, F8 again ends it. F5 looks, F9 lets the partner go. F6: get in your friend's car or out of it. Alone: car replay. The old way: F3 host, F4 guest, with the text file.");
+    Log("Ready. F8: let a Steam friend join, F8 again ends it. F5 looks, F9 lets the partner go. F6: get in your friend's car or out of it. Alone: rehearsal, F6 in a car writes down your drive, F6 on foot plays it. The old way: F3 host, F4 guest, with the text file.");
     // This thread only looks which window is in front, so the log can say if a stop was an alt-tab.
     for (DWORD last = GetTickCount();;) {
         Sleep(100);

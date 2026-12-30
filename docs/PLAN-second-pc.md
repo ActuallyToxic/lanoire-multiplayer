@@ -199,7 +199,23 @@ Outside the game the old and the new version both jump the made-up fences, so th
 
 If somebody sinks into the ground, note the time and what they did just before. Street events are not shared yet.
 
-### The event log (built 2026-12-30, no result in the game yet)
+### Third run, 2026-12-30, 16:33 to 16:42, main 886a420
+From the guest's log (Abtrifunyun). 8 min 52 s, no crash, neither game stood still. Joined through Steam at the first try.
+
+| What | Result |
+|---|---|
+| Fences | The host jumped 16 times, the partner 10 times by himself. **The partner jumps now** (TESTED). Sometimes there is no way for him right after landing |
+| Climbing | Nobody climbed something high, so no result |
+| Sinking into the ground | Did not happen |
+| Time of day | Set twice, 10:38 to 10:55 and 14:07 to 14:51 (TESTED). The second time the guest had their notebook open for 45 s. That stops their clock and not the host's (THEORY) |
+| Walking | 1.43 m off on average, the mark is under 1.5. Running 2.38 m. 0.43% lost, 87 ms there and back |
+| Stuck | Put back once, and 3 times because they were too far off |
+| Cars | The host sat in a car three times and 1284 messages came. **No car was used on the guest's PC.** Our mistake, see [PLAN-cars-and-time.md](PLAN-cars-and-time.md) |
+| Event log | All 386 listeners in place, 10157 lines, the game ran fine with it |
+
+It says NOT FINISHED only because it was shorter than 10 minutes.
+
+### The event log (built 2026-12-30, works in the game)
 `secondbadge-events.log`, next to the plugin. The last five games are kept, 32 MB each at most. It only listens. To send one over: it holds no Steam IDs.
 
 | Starts with | What |

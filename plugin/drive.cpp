@@ -162,6 +162,8 @@ void Drive::Begin(DWORD c) {
     good = false;
     char name[60];
     What(car, name, sizeof name);
+    memset(type, 0, sizeof type);
+    for (int i = 0; i < 23 && name[i]; i++) type[i] = name[i] == '%' ? '_' : name[i];
     DWORD body = BodyOfCar(car);
     Log("---- car replay: writing down how you drive the %s. Get out when you are done, or press F6", name);
     Log("  its body: %s, kind of motion %lu", body ? "found" : "NOT FOUND", body ? Read(body + kKind) & 0xFF : 0);
@@ -176,7 +178,7 @@ void Drive::Finish(const char* why) {
     Log("  the body's speed against the real one: %.3f, its spin against the real turn: %.3f (both should be 1). No body for %d frames", speed, turn, asleep);
     sign = turn < 0 ? -1.0f : 1.0f;
     good = route.Length() > 2 && speed > 0.8 && speed < 1.2 && (!turn || (fabs(turn) > 0.7 && fabs(turn) < 1.3));
-    if (good) Log("  Now step aside and press F6 on foot: the car drives it again by itself");
+    if (good) Log("  Now step aside and press F6 on foot: the road is driven again");
     else if (route.Length() <= 2) Log("  Too short. Get in and press F6 again");
     else Log("RESULT: STOPPED. The numbers in the car's body are not what was expected, so nothing is moved");
 }

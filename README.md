@@ -15,14 +15,14 @@ the story together yet. Expect bugs, and back up your saves first.
 | The joining player looks like the partner on their own screen | Tested on two PCs, held for 49 seconds and went back at the end |
 | The game keeps running when you leave its window | Tested on two PCs. Both left the window several times while connected, and the game went on |
 | Joining through your Steam friends list, with no Steam ID | Tested on two PCs, once. It worked on the first try |
-| The same time of day for both | Built. Passes its tests outside the game. No result in the game yet |
-| A log of everything that happens: deaths, cars, fights, screens, 298 kinds of mission actions | Built. Passes its tests outside the game. No result in the game yet |
+| The same time of day for both | Works on two PCs |
+| A log of everything that happens: deaths, cars, fights, screens, 298 kinds of mission actions | Works in the game |
 | A clue and an objective can be loaded from saved bytes | Tested on one PC, in two cases. Not sent to a second PC yet |
 | A car can be saved, moved and put back | Tested on one PC. Not sent to a second PC yet |
 
 ## What does not work yet
 - Playing a case together. Each PC still runs its own story, clues, traffic and people.
-- Fences and climbing. The partner should jump and climb after the other player now, but that is only tested outside the game. In the second test the host sank into the ground, why is not known yet.
+- Climbing. The partner jumps over fences after the other player now, seen in the third test. Climbing something high is not tried yet. In the second test the host sank into the ground, why is not known yet.
 - Driving together. It is built: you see each other drive, and F6 lets you ride along. But it is only tested outside the game.
 - Smooth running. The partner falls behind when a run starts, and sometimes gets stuck for a moment.
 - Scenes and interviews. Nothing keeps the two games in step there.
@@ -75,7 +75,7 @@ Then copy `build/together/secondbadge.asi` into the game's `plugins` folder.
 | F3 | The old way: start or end as the host, the main officer |
 | F4 | The old way: start or end as the partner |
 | F5 | Swap the looks, or put them back. Use it before a story scene |
-| F6 | Next to your friend's car: ride along, and F6 again gets you out. Alone it is a test: in a car it writes down how you drive, on foot it lets the empty car drive that road again |
+| F6 | Next to your friend's car: ride along, and F6 again gets you out. Without a friend it only repeats a drive of your own, for looking into mistakes |
 | F9 | Let the partner go. F9 again goes on |
 
 `secondbadge.log` in the `plugins` folder says what happened. More about this test:

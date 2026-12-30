@@ -5,7 +5,8 @@
 #include <string.h>
 
 static const BYTE kHead[6] = {'L', 'N', 'M', 'P', 1, 6};
-static const DWORD kSeats = 0x11D0, kEachSeat = 0x24, kSeatOf = 0x1CD8, kAI = 0x1340, kFlipped = 0x10DD;
+static const DWORD kSeats = 0x11D0, kEachSeat = 0x24, kSeatOf = 0x1CD8, kAI = 0x1340, kLies = 0x10DD;
+static const DWORD kCases = 0x174, kCaseType = 0x28, kForce = 0xE4, kLive = 0x138, kAsked = 0x13E, kStart = 0x150, kSpawned = 0x190;
 static const double kBehind = 0.15;
 static const float kNear = 200, kFar = 250;
 
@@ -61,9 +62,11 @@ static double Precise() {
 }
 bool FindRide(DWORD slide, RideGame* g) {
     static const BYTE kSeat[16] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x83, 0xEC, 0x44, 0x53, 0x8B, 0x5D, 0x08, 0x56, 0x8B, 0xF0};
+    static const BYTE kSpawn[9] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x6A, 0xFF, 0x68}, kDespawn[9] = {0x51, 0x53, 0x55, 0x8B, 0x6C, 0x24, 0x10, 0x8B, 0x8D};
     static const BYTE kStand[16] = {0x0F, 0x57, 0xC0, 0x56, 0x8B, 0xF0, 0x0F, 0x2F, 0x86, 0xE0, 0x09, 0x00, 0x00, 0x73, 0x20, 0x8D};
-    *g = {{}, 0x53D110 + slide, 0x53D000 + slide, Precise};
-    return FindDrive(slide, &g->cars) && !memcmp((void*)g->seat, kSeat, sizeof kSeat) && !memcmp((void*)g->stand, kStand, sizeof kStand);
+    *g = {{}, 0x53D110 + slide, 0x53D000 + slide, 0x1526690 + slide, 0x11E400C + slide, 0x95C7C0 + slide, 0x95C970 + slide, Precise};
+    return FindDrive(slide, &g->cars) && !memcmp((void*)g->seat, kSeat, sizeof kSeat) && !memcmp((void*)g->stand, kStand, sizeof kStand) &&
+           !memcmp((void*)g->spawn, kSpawn, sizeof kSpawn) && !memcmp((void*)g->despawn, kDespawn, sizeof kDespawn);
 }
 
 static __attribute__((noinline)) bool SeatIn(DWORD fn, DWORD person, DWORD car, DWORD seat) {
@@ -150,17 +153,71 @@ void Ride::Say(const Link& l, DWORD player) {
 DWORD Ride::Pick(DWORD in, const float* at, float* score) {
     DWORD m = Read(game->cars.cars_ptr), a = m ? Read(m + 0x20C) : 0, end = m ? Read(m + 0x210) : 0, best = 0;
     *score = 1e9f;
+    near_ = {};
     for (int i = 0; a && a < end && i < 1000; a += 4, i++) {
         DWORD v = Read(a);
-        if (!v || v == in || !IsCar(v) || Read(v + kAI) || (Read(v + kFlipped) & 0xFF) || !BodyOfCar(v) || !Empty(v)) continue;
+        if (!v || v == in || !IsCar(v)) continue;
         float d = Away(CarMatrix(v) + 12, at);
         if (d > 80) continue;
+        near_.all++;
+        if (!Empty(v)) { near_.people++; continue; }
+        if (Read(v + kAI)) { near_.game++; continue; }
+        if (!BodyOfCar(v)) { near_.body++; continue; }
+        if ((Read(v + kLies - 1) >> 8 & 0xFF) > 1) { near_.side++; continue; }
         char type[24];
         TypeOf(v, type);
         float s = d + (strcmp(type, last.type) ? 100 : 0) + (v == mine ? 20 : 0) - (v == car ? 200 : 0);
         if (s < *score) { *score = s; best = v; }
     }
     return best;
+}
+
+void Ride::Fetch(double now) {
+    static const char* const kNames[] = {"Detective_Buick", "Kelsos_Chevrolet", "Galloways_Pontiac", "Earles_Cadillac", "Biggs_Hudson"};
+    typedef void(__stdcall * Fn)(DWORD, DWORD);
+    if (fetched) {
+        if (now - fetch_at > 20 && !EventLinked(Read(fetched + kLive)) && !fetch_said) {
+            fetch_said = true;
+            Log("  the car that was asked for did not come within 20 seconds");
+        }
+        return;
+    }
+    if (fetch_at && now - fetch_at < 30) return;
+    fetch_at = now;
+    DWORD t = Read(game->traffic_ptr), first = t ? Read(t + kCases) : 0, end = t ? Read(t + kCases + 4) : 0;
+    if (!first || end < first || end - first > 4096) return;
+    for (const char* want : kNames)
+        for (DWORD a = first; a < end; a += 4) {
+            DWORD c = Read(a);
+            char name[60] = "";
+            if (!c || Read(c) != game->case_car) continue;
+            What(c, name, sizeof name);
+            if (strcmp(name, want) || Read(c + kSpawned) & 0xFF || Read(c + kAsked) & 0xFF || EventLinked(Read(c + kLive)) || !EventLinked(Read(c + kCaseType))) continue;
+            memcpy(fetched_was, (void*)(c + kStart), 64);
+            fetched_was[64] = *(BYTE*)(c + kSpawned);
+            memcpy((void*)(c + kStart), last.m, 64);
+            *(BYTE*)(c + kSpawned) = 1;
+            fetched = c;
+            fetch_said = false;
+            ((Fn)game->spawn)(c, Read(c + kForce) & 0xFF);
+            Log("  so the game is asked for one: %s", name);
+            return;
+        }
+    Log("  and the game has none to give in this case");
+}
+void Ride::Return() {
+    typedef void(__stdcall * Fn)(DWORD, DWORD);
+    DWORD c = fetched, t = Read(game->traffic_ptr), a = t ? Read(t + kCases) : 0, end = t ? Read(t + kCases + 4) : 0;
+    fetched = 0;
+    if (!c || end - a > 4096) return;
+    for (; a < end; a += 4)
+        if (Read(a) == c && Read(c) == game->case_car) {
+            memcpy((void*)(c + kStart), fetched_was, 64);
+            *(BYTE*)(c + kSpawned) = fetched_was[64];
+            ((Fn)game->despawn)(c, 1);
+            Log("The car that was asked for is given back");
+            return;
+        }
 }
 
 const char* Ride::Ready(DWORD player, DWORD in, int my_seat) {
@@ -176,7 +233,14 @@ const char* Ride::Ready(DWORD player, DWORD in, int my_seat) {
     far_away = false;
     float score;
     DWORD c = Pick(in, at, &score);
-    if (!c) return "there is no empty car near your friend that could be theirs";
+    if (!c) {
+        double now = game->clock() / 1000;
+        if (told_at == 0 || now - told_at > 10)
+            Log("No empty car near your friend. Within 80 m: %d cars, %d with people in them, %d driven by the game, %d without a body, %d lying on their side", near_.all, near_.people,
+                near_.game, near_.body, near_.side);
+        Fetch(now);
+        return "a car for them is not there yet";
+    }
     float d = Away(CarMatrix(c) + 12, at);
     bool put = d > 2 || fabsf(Turned(Heading(CarMatrix(c)) - Heading(last.m))) > 0.5f;
     if (put && !in && Away(Pos(player), at) < 4) return "step aside, your friend's car has to stand where you are";
@@ -223,6 +287,7 @@ void Ride::Drop(DWORD player, DWORD partner, const char* why) {
         Out(player, at);
         Log("You get out too");
     }
+    if (fetched && CarOf(player) != EventLinked(Read(fetched + kLive))) Return();
 }
 
 void Ride::Key(DWORD player, DWORD in, int my_seat) {

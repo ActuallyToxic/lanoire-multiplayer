@@ -219,7 +219,9 @@ static void TestWorld() {
     Check("you get in a car, seen at once", Has("OnFoot -> Vehicle, car Nash_600"));
     D(ce + 0x6C) = 1 << 19 | 1 << 16; Step();
     Check("a crash and a siren", Has("Nash_600: car collision") && Has("Nash_600: siren on"));
-    F(car + 0xF54) = 0.5f; D(car + 0x10DC) = 1 << 8; Step();
+    D(car + 0x10DC) = 1 << 8; Step();
+    Check("a car that stands on its wheels is not turned over", !Has("turned over"));
+    F(car + 0xF54) = 0.5f; D(car + 0x10DC) = 2 << 8; Step();
     Check("the car is damaged and on its roof", Has("damage 0.00 -> 0.50") && Has("turned over"));
     DWORD boom = New(0x80); D(boom + 0xC) = New(0x20); D(D(boom + 0xC) + 0x10) = 0xFFFF; D(boom + 0x68) = 1 << 22;
     D(happening_list) = boom; D(happenings + 0x14) = happening_list + 4; Step(); Step();
