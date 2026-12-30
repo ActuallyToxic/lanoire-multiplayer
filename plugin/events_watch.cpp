@@ -117,7 +117,7 @@ static void Car(Thing& t, bool fresh, float dt) {
     DWORD signs = SignsOf(Read(t.body + 0x1354));
     float at[3], hurt;
     if (!Copy(t.body + 0x1010, at, 12) || !Copy(t.body + 0xF54, &hurt, 4)) return;
-    bool flipped = Read(t.body + 0x10DC) >> 8 & 0xFF;
+    bool flipped = (Read(t.body + 0x10DC) >> 8 & 0xFF) >= 2;
     float speed = dt > 0 ? Far(at, t.at) / dt : 0;
     if (!fresh) {
         char more[120];

@@ -186,7 +186,7 @@ Steps 2 to 4 are skipped while the game window is not active (THEORY, from a yes
 | All cars | `VehicleManager` (`0x1526530`) `+0x20C` first, `+0x210` end. Each is a `VehicleInstance`, its type at `+0xB0` |
 | Health of a person | `ActorInstance +0x9E0` now, `+0x9DC` most. `0x569040` sets it (`esi` = person `+ 0x9D0`), `0x569390` takes some away |
 | Number of the state | first 4 bytes after the table of the state object: 1 brawling, 2 dead, 7 on foot, 10 in a car, 11 falling, 13 climbing, 14 shooting |
-| Damage of a car | `VehicleInstance +0xF54`. `+0x10DD` is 1 when it is on its roof |
+| Damage of a car | `VehicleInstance +0xF54`. `+0x10DD`: 0 it moves, 1 it stands on its wheels, 2 it lies on its roof, 3 to 6 on a side or an end (READ at `0xB4B3B7`). Before 2026-12-30 it said here that 1 is the roof, that was wrong |
 | Signs others react to: has fired, is aiming, siren on, car collision, explosion | `InterestingEventManager` (`0x1526648`) `+0x10` first, `+0x14` end. Bits at `+0x68` and `+0x6C` of each. A person's own one is the link at `+0x1DB2`, a car's at `+0x1354` |
 | An action of a mission | 298 kinds, all with the same table: `+8` does it, `ecx` = the action |
 | What somebody has in mind | 44 kinds of `Behavior`: `+0x24` begins, `+0x28` ends, both with person and data. `+0x30` gives its name |

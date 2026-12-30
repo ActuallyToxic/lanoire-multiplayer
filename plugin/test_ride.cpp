@@ -1,6 +1,7 @@
 // Cars on two made-up PCs. Each has its own street with cars, and a body with grip and bumps in every car.
 #include "test_two.h"
 #include "events.h"
+#include "alone.h"
 
 alignas(16) static BYTE pool[0x40000];
 static DWORD used;
@@ -15,6 +16,7 @@ static DWORD Kind(const char* name) {
     return table + 4;
 }
 static const int kCars = 5;
+static DWORD seat_link[2][3], car_link[2][kCars];
 static DWORD cars[2][kCars], links_at, links, linked, street[2], street_at[2];
 static int seats_given[2], stood[2], put[2], refused[2];
 static bool no_seat, throw_out;
@@ -36,9 +38,13 @@ __asm__(".intel_syntax noprefix\n.globl _FakeSpeed\n_FakeSpeed:\n push dword ptr
         ".globl _FakeStand\n_FakeStand:\n push eax\n call _DoStand\n add esp, 4\n ret\n.att_syntax prefix\n");
 static void __attribute__((thiscall)) FakeSpin(DWORD motion, const float* v) { memcpy((void*)(motion + 0xE0), v, 16); }
 static void __stdcall FakeTell(DWORD) {}
+static DWORD case_car[2], traffic[2], traffic_at[2];
+static int asked[2], gone_back[2];
+static double come[2];
+static void __stdcall FakeSpawn(DWORD c, DWORD) { asked[who]++; come[who] = 2; *(BYTE*)(c + 0x13E) = 1; }
+static void __stdcall FakeDespawn(DWORD c, DWORD) { gone_back[who]++; *(BYTE*)(c + 0x13E) = 0; *(WORD*)(c + 0x138) = 0xFFFF; D(street[who] + 0x210) = D(street[who] + 0x20C); }
 
 static int Index(DWORD person) { return (int)((person - (DWORD)body[who]) / 0x2400); }
-static DWORD seat_link[2][3], car_link[2][kCars];
 static DWORD CarIn(int c, int i) { return D(P(c, i) + 0x18C) == P(c, i) + 0x1CC4 ? EventLinked(D(P(c, i) + 0x1CD4)) : 0; }
 static int SeatIs(int c, int i) { return (int)D(P(c, i) + 0x1CD8); }
 void __cdecl DoStand(DWORD person) {
@@ -69,6 +75,11 @@ static float Rand(float a, float b) { return a + (b - a) * rand() / RAND_MAX; }
 static float* Spot_(DWORD c) { return F(c + 0x1010); }
 static void Cars(int c, float dt) {
     fine_ms[c] += dt * 1000;
+    if (come[c] > 0 && (come[c] -= dt) <= 0) {
+        D(street[c] + 0x20C) = D(street[c] + 0x210) - 4;
+        memcpy((void*)(cars[c][kCars - 1] + 0xFE0), (void*)(case_car[c] + 0x150), 64);
+        *(WORD*)(case_car[c] + 0x138) = (WORD)car_link[c][kCars - 1];
+    }
     DWORD mine = CarIn(c, 0);
     if (mine && SeatIs(c, 0)) mine = 0;
     for (DWORD k : cars[c]) {
@@ -86,6 +97,7 @@ static void Cars(int c, float dt) {
             if (fast > 0.05f) { v[0] = v[0] * slow + Rand(-0.1f, 0.1f); v[2] = v[2] * slow + Rand(-0.1f, 0.1f); }
             w[1] *= 0.97f;
         }
+        if (*(BYTE*)(k + 0x10DD) < 2) *(BYTE*)(k + 0x10DD) = v[0] * v[0] + v[2] * v[2] < 0.2f;
         for (int i = 0; i < 3; i++) Spot_(k)[i] += v[i] * dt;
         Turn(k, Angle(k) + spin_sign * w[1] * dt);
     }
@@ -101,7 +113,7 @@ static void Street() {
     EventLinks(links_at);
     no_seat = throw_out = false;
     spin_sign = 1;
-    DWORD kind = Kind("VehicleInstance"), hk = Kind("hkpRigidBody"), dyn = Kind("CarDynamicsInstance"), motion = Kind("hkpBoxMotion"), sit = Kind("Actor_Vehicle"), foot = Kind("Actor_OnFoot");
+    DWORD kind = Kind("VehicleInstance"), hk = Kind("hkpRigidBody"), dyn = Kind("CarDynamicsInstance"), motion = Kind("hkpBoxMotion"), sit = Kind("Actor_Vehicle"), foot = Kind("Actor_OnFoot"), case_kind = Kind("CaseVehicle");
     D(motion + 0x44) = (DWORD)FakeSpin;
     static const char* const kNames[2][kCars] = {{"Nash_600", "Buick_Super", "Ford_Coupe", "Nash_600", "Cadillac"}, {"Ford_Coupe", "Buick_Super", "Nash_600", "Chevrolet", "Nash_600"}};
     for (int c = 0; c < 2; c++) {
@@ -123,11 +135,18 @@ static void Street() {
             D(list + 4 * k) = v;
             car_link[c][k] = Link_(v);
         }
+        asked[c] = gone_back[c] = 0;
+        come[c] = 0;
+        DWORD cc = case_car[c] = New(0x200), cn = New(24), cl = New(4);
+        traffic[c] = New(0x180); traffic_at[c] = New(4); D(traffic_at[c]) = traffic[c]; D(cl) = cc;
+        D(traffic[c] + 0x174) = cl; D(traffic[c] + 0x178) = cl + 4;
+        D(cc) = case_kind; D(cc + 0xC) = cn; strcpy((char*)cn, "Detective_Buick");
+        *(WORD*)(cc + 0x138) = 0xFFFF; *(WORD*)(cc + 0x28) = (WORD)car_link[c][0];
         for (int i = 0; i < 3; i++) {
             Set(c, i, 0x1A60, foot); Set(c, i, 0x1CC4, sit);
             seat_link[c][i] = Link_(D(P(c, i) + 0xC8));
         }
-        rg[c] = {{(DWORD)FakePlace, (DWORD)FakeSpeed, (DWORD)FakeTell, street_at[c]}, (DWORD)FakeSeat, (DWORD)FakeStand, RideTime};
+        rg[c] = {{(DWORD)FakePlace, (DWORD)FakeSpeed, (DWORD)FakeTell, street_at[c]}, (DWORD)FakeSeat, (DWORD)FakeStand, traffic_at[c], case_kind, (DWORD)FakeSpawn, (DWORD)FakeDespawn, RideTime};
         memset(&ride[c], 0, sizeof ride[c]);
         ride[c].game = &rg[c];
         t[c].ride = &ride[c];
@@ -223,9 +242,16 @@ int main() {
 
     Street(); GetIn(0, 0); Go(2); k = Theirs(1); D(street[1] + 0x20C) += 4 * 3; Go(3);
     Check("the car disappears from the street: another one is taken", Theirs(1) && Theirs(1) != k && Says(1, "the car is gone"));
-    Street(); D(street[1] + 0x210) = D(street[1] + 0x20C); GetIn(0, 0); Go(12);
-    size_t n = 0, a = 0; while ((a = lines[1].find("no empty car near", a)) != std::string::npos) { n++; a++; }
-    Check("no car on the street: said, not over and over", !Theirs(1) && n >= 1 && n <= 2);
+    Street(); D(street[1] + 0x20C) = D(street[1] + 0x210); GetIn(0, 0); Go(8);
+    Check("no car on the street: the game is asked for one, once, and it is used", Theirs(1) == cars[1][kCars - 1] && asked[1] == 1 && Says(1, "Within 80 m: 0 cars") && Gap(1) < 0.6f);
+    One(1, KEY_END); Go(2);
+    Check("and it is given back at the end", gone_back[1] == 1 && !D(case_car[1] + 0x150) && !*(BYTE*)(case_car[1] + 0x190) && !Theirs(1));
+    Street(); D(street[1] + 0x20C) = D(street[1] + 0x210); *(BYTE*)(case_car[1] + 0x190) = 1; GetIn(0, 0); Go(32);
+    size_t n = 0, a = 0; while ((a = lines[1].find("No empty car near", a)) != std::string::npos) { n++; a++; }
+    Check("none to give either: said, not over and over", !Theirs(1) && !asked[1] && n >= 2 && n <= 5);
+    Street(); for (DWORD k : cars[1]) *(BYTE*)(k + 0x10DD) = 3; D(cars[1][2] + 0x1340) = 1; *(WORD*)(cars[1][1] + 0x11DE) = (WORD)seat_link[1][2]; D(D(cars[1][0] + 0x115C) + 8) = 0; *(BYTE*)(case_car[1] + 0x190) = 1;
+    GetIn(0, 0); Go(2);
+    Check("cars that cannot be used: the log says why", Says(1, "5 cars, 1 with people in them, 1 driven by the game, 1 without a body, 2 lying on their side"));
     Street(); GetIn(0, 0); no_seat = true; Go(9);
     Check("the game gives no seat: tried now and then, nobody gets lost", !Theirs(1) && refused[1] >= 2 && refused[1] < 8 && Says(1, "did not give the partner that seat"));
     Street(); GetIn(0, 0); Go(2); throw_out = true; Go(6); throw_out = false; Go(4);
@@ -255,6 +281,45 @@ int main() {
     Check("you take the wheel of your friend's car: they get another one", CarIn(1, 0) == cars[1][2] && Theirs(1) && Theirs(1) != cars[1][2]);
     Street(); t[0].ride = 0; Set(0, 0, 0x18C, P(0, 0) + 0x1CC4); Go(9);
     Check("a friend with an older version: said once", Says(1, "Do both have the newest version") && !Theirs(1));
+
+    static Route road;
+    static Alone alone;
+    static DWORD alone_held;
+    auto Begin_ = [&] {
+        Street(); One(1, KEY_END); Go(2); t[1].ride = 0; lines[1].clear(); seats_given[1] = stood[1] = 0; alone_held = 0;
+        road.Clear();
+        float m[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 5, 0, 1}, a = 0, x = 30, z = 20;
+        for (int i = 0; i < 500; i++) {
+            float s = i * 0.05f, fast = s < 4 ? 3 * s : s > 21 ? 3 * (25 - s) : 12;
+            a += 0.3f * 0.05f * (fast / 12); x += sinf(a) * fast * 0.05f; z += cosf(a) * fast * 0.05f;
+            m[0] = m[10] = cosf(a); m[2] = -sinf(a); m[8] = sinf(a); m[12] = x; m[14] = z;
+            road.Add(s, m);
+        }
+        who = 1; alone.Start(rg[1], game[1], road, "Nash_600");
+    };
+    static bool press, end_;
+    step = [](int c, int keys) {
+        t[c].Frame(Ticks(c), keys, front[c], away[c]);
+        if (c == 1) { bool o = alone.Frame(P(1, 0), manager[1][5], press, end_); alone_held = o ? P(1, 1) : 0; press = false; }
+    };
+    Begin_(); Go(3);
+    Check("alone: the partner sits in a car of that kind at the start of the drive", Theirs(1) && Flat(Spot_(Theirs(1)), road.s[0].m + 12) < 0.6f && alone_held == P(1, 1));
+    memcpy(At(1, 0), Spot_(Theirs(1)), 12); At(1, 0)[2] += 2; press = true; Go(1);
+    Check("alone: F6 and you sit beside them", CarIn(1, 0) == Theirs(1) && SeatIs(1, 0) == 1);
+    Go(32);
+    Check("alone: it drives the road with you, and stands at the end", CarIn(1, 0) && Flat(Spot_(Theirs(1)), road.s[road.n - 1].m + 12) < 0.6f && Says(1, "F6 gets you out"));
+    press = true; Go(3);
+    Show(1, "their car: average"); Show(1, "RESULT ALONE");
+    Check("alone: you get out, the partner too, and it passes", !CarIn(1, 0) && !Theirs(1) && !alone.on && !alone_held && Says(1, "RESULT ALONE: PASS, the end of the road, you rode along"));
+    Begin_(); Go(60);
+    Check("alone: without you it drives after 20 seconds", !alone.on && Says(1, "RESULT ALONE: PASS, the end of the road, you did not ride along"));
+    Begin_(); Go(3); memcpy(At(1, 0), Spot_(Theirs(1)), 12); At(1, 0)[2] += 2; press = true; Go(8); end_ = true; Go(0.1f); end_ = false; Go(1);
+    Check("alone: F9 in the middle of it, everyone is out", !alone.on && !CarIn(1, 0) && !Theirs(1) && !alone_held && Says(1, "NOT PASSED, you ended it"));
+    Begin_(); *(BYTE*)(case_car[1] + 0x190) = 1; D(street[1] + 0x20C) = D(street[1] + 0x210); Go(65);
+    Check("alone: no car at all: it ends by itself", !alone.on && Says(1, "did not get a car within a minute"));
+    Begin_(); Go(3); manager[1][5] = 0; Go(3); bool still = alone.on; manager[1][5] = P(1, 1); Go(60);
+    Check("alone: the partner is gone for a while, as in a load: it goes on after it", still && !alone.on && Says(1, "RESULT ALONE"));
+    step = Step;
     printf("%d failed\n", bad);
     return bad;
 }

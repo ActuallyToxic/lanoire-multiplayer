@@ -1,7 +1,7 @@
 # Plan: the same time of day, and cars you both see
 
 Written 2026-12-30, right after the first 10 minutes on two PCs. Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY.
-Time of day is built. The cars are built, C1 to C5. None of it has run in the game yet.
+Time of day works in the game (TESTED 2026-12-30). The cars are built, C1 to C5, and no car has moved in the game yet.
 
 ## Time of day
 The host's clock counts. The guest's game follows it.
@@ -76,6 +76,21 @@ is and how it is turned, and the name of its type.
 - You stand where the car has to go: it waits until you step aside.
 - An older version can still connect, but shows no cars. The log says so.
 
+**First try with two, 2026-12-30:** the messages came, but no car was used. The plugin skipped every car that stood still, because it took "stands on its wheels" for "lies on its roof".
+Fixed the same day. Also new:
+- If there is no empty car within 80 m of your friend, the game is asked for one of the story's own cars, and it is given back at the end. That is the call from the save test (TESTED there). If the game saves while
+  such a car is out, the save has the car at that spot (THEORY).
+- The log counts the cars near your friend and says why each one could not be used.
+
+### Rehearsal alone
+It goes through everything except the internet, so it finds mistakes before two people meet. Needs a partner, in free roam.
+1. Get in a car, press **F6**, drive a loop of 20 to 30 seconds, stop near where you began, get out.
+2. Press **F6** on foot. The partner sits down at the wheel of a car where your drive began, and waits 20 seconds.
+3. Go to the car and press **F6** within 8 metres. You sit beside them, and 3 seconds later it drives.
+4. At the end press **F6** to get out. The log says "RESULT ALONE".
+
+F9 ends it at any time. Without a partner, the old C1 test runs: the empty car drives alone.
+
 ### Test with two
 Both need the same version. Do it in free roam, on a quiet street, both on foot next to each other.
 1. The host gets in a car and waits 5 seconds. **The guest looks: does the partner sit at the wheel of a car?**
@@ -96,6 +111,7 @@ First the plugin compares the numbers in the car's body with the real movement. 
 
 ### Not known yet
 - If a parked car lets itself be moved. The log has its "kind of motion", 7 would be fixed.
+- If the game gives a story car while its own case does not want one.
 - If the camera is fine for a player who does not sit at the wheel.
 - If the front wheels turn and the engine sounds right when nobody uses the pedals.
 - What happens when the car is far away from you, and loses its body.

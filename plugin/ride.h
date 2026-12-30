@@ -16,6 +16,7 @@ bool UnpackCar(const BYTE* in, int size, CarWord* c);
 struct RideGame {
     DriveGame cars;
     DWORD seat, stand;
+    DWORD traffic_ptr, case_car, spawn, despawn;
     double (*clock)();
 };
 bool FindRide(DWORD slide, RideGame* g);
@@ -38,6 +39,8 @@ struct Ride {
 private:
     DWORD Pick(DWORD in, const float* at, float* score);
     const char* Ready(DWORD player, DWORD in, int my_seat);
+    void Fetch(double now);
+    void Return();
     void Follow(DWORD player, bool inside, double now, float dt);
     void Key(DWORD player, DWORD in, int my_seat);
     void Out(DWORD person, const float* spot);
@@ -54,4 +57,9 @@ private:
     double sum;
     DWORD frames, asleep;
     const char* told;
+    DWORD fetched;
+    BYTE fetched_was[65];
+    double fetch_at;
+    bool fetch_said;
+    struct { int all, people, game, body, side; } near_;
 };

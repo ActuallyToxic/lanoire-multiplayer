@@ -43,6 +43,8 @@ struct Drive {
     enum { NOTHING, RECORD, SETTLE, PLAY } doing;
     Route route;
     void Frame(const DriveGame& g, DWORD player, bool key, double ms);
+    bool Good() const { return !doing && good && route.n; }
+    char type[24];
 private:
     void Begin(DWORD car);
     void Finish(const char* why);
