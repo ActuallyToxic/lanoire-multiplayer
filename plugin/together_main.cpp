@@ -2,8 +2,10 @@
 // F8 lets a Steam friend join: they right-click your name in Steam and pick Join Game. You are the main officer, they are the partner. F8 again ends it.
 // F3 and F4 are the old way, with the Steam ID in a text file: F3 you are the main officer, F4 you are the partner. F3 or F4 again ends it.
 // F5 swaps the looks or puts them back. F9 lets the partner go, F9 again goes on.
+// F6 in a car writes down how you drive, F6 on foot lets the car drive it again by itself. Only alone, not while connected.
 // It sends your own spot 20 times a second, only to the friend who joined, or the Steam ID in secondbadge-friend.txt. The log never has an ID in it.
 #include "attach.h"
+#include "drive.h"
 #include "events.h"
 #include "focus.h"
 #include "friend.h"
@@ -21,6 +23,9 @@ static Invites g_invites;
 static Focus g_focus;
 static Clock g_clock;
 static EventPlaces g_places;
+static DriveGame g_cars;
+static Drive g_drive;
+static bool g_can_drive;
 static volatile bool g_events;
 static bool g_can_stay;
 static volatile LONG g_away;
@@ -31,13 +36,13 @@ static bool InFront() {
     return pid == GetCurrentProcessId();
 }
 static void Watch(DWORD now, bool front, const bool* hit) {
-    static const char* const kNames[5] = {"F3", "F4", "F5", "F9", "F8"};
+    static const char* const kNames[6] = {"F3", "F4", "F5", "F9", "F8", "F6"};
     static const char* const kDoing[] = {"on foot", "in a car", "doing something else"};
     static bool was = true;
     static int friend_ = -1;
     if (front != was) Event(0, front ? "WINDOW the game is in front" : "WINDOW you left the game's window");
     was = front;
-    for (int i = 0; i < 5; i++)
+    for (int i = 0; i < 6; i++)
         if (hit[i]) Event(0, "KEY    %s", kNames[i]);
     const Mirror& m = g_party.both.follow.mirror;
     int state = g_party.both.role && m.any ? m.state : -1;
@@ -46,10 +51,10 @@ static void Watch(DWORD now, bool front, const bool* hit) {
     WatchEvents(g_places, now);
 }
 static void Frame() {
-    static const int kKeys[5] = {VK_F3, VK_F4, VK_F5, VK_F9, VK_F8};
-    static bool was[5];
-    bool front = InFront(), hit[5];
-    for (int i = 0; i < 5; i++) {
+    static const int kKeys[6] = {VK_F3, VK_F4, VK_F5, VK_F9, VK_F8, VK_F6};
+    static bool was[6];
+    bool front = InFront(), hit[6];
+    for (int i = 0; i < 6; i++) {
         bool down = front && (GetAsyncKeyState(kKeys[i]) & 0x8000) && !(GetAsyncKeyState(VK_MENU) & 0x8000);   // not Alt+F4
         hit[i] = down && !was[i];
         was[i] = down;
@@ -65,6 +70,15 @@ static void Frame() {
         keys = 0;
     }
     if (g_events) Watch(now, front, hit);
+    if (g_can_drive) {
+        static LARGE_INTEGER each;
+        LARGE_INTEGER c;
+        if (!each.QuadPart) QueryPerformanceFrequency(&each);
+        QueryPerformanceCounter(&c);
+        DWORD m = Read(g_game.manager_ptr);
+        if (hit[5] && g_party.both.role && !g_drive.doing) Log("F6: only alone for now, not while connected");
+        else g_drive.Frame(g_cars, m ? Read(m + 0x10) : 0, hit[5], c.QuadPart * 1000.0 / each.QuadPart);
+    }
     g_party.Frame(now, keys, front, (DWORD)g_away);
     if (const char* say = g_can_stay ? Stay(g_focus, g_party.Busy(), front) : 0) Log("%s", say);
 }
@@ -85,6 +99,8 @@ void Start() {
     else Log("The time of day was not found, so it is not shared");
     g_steam = (void(__cdecl*)()) * slot;
     if (!TakeHold() || !SwapOne(slot, (void*)SteamHook)) { Log("Could not swap the entry. Doing nothing."); return; }
+    g_can_drive = FindDrive((DWORD)GetModuleHandleW(0) - 0x400000, &g_cars);
+    if (!g_can_drive) Log("The car functions were not found, so F6 does nothing");
     g_places = GamePlaces((DWORD)GetModuleHandleW(0) - 0x400000);
     EventLinks(g_places.links);
     if (OpenEvents(LogFolder(), L"" MOD "-events")) {
@@ -92,7 +108,7 @@ void Start() {
         g_events = true;
         Log("Everything that happens goes into %s-events.log, %d of 386 listeners are in place", MOD, HookEvents((DWORD)GetModuleHandleW(0) - 0x400000));
     } else Log("The event log could not be opened");
-    Log("Ready. F8: let a Steam friend join, F8 again ends it. F5 looks, F9 lets the partner go. The old way: F3 host, F4 guest, with the text file.");
+    Log("Ready. F8: let a Steam friend join, F8 again ends it. F5 looks, F9 lets the partner go. F6: car replay, alone. The old way: F3 host, F4 guest, with the text file.");
     // This thread only looks which window is in front, so the log can say if a stop was an alt-tab.
     for (DWORD last = GetTickCount();;) {
         Sleep(100);

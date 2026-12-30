@@ -75,6 +75,7 @@ Then copy `build/together/secondbadge.asi` into the game's `plugins` folder.
 | F3 | The old way: start or end as the host, the main officer |
 | F4 | The old way: start or end as the partner |
 | F5 | Swap the looks, or put them back. Use it before a story scene |
+| F6 | A test, only alone: in a car it writes down how you drive, on foot it lets the empty car drive that road again |
 | F9 | Let the partner go. F9 again goes on |
 
 `secondbadge.log` in the `plugins` folder says what happened. More about this test:
