@@ -43,14 +43,14 @@ const char* WhyNot(const Game& g, DWORD* player, DWORD* partner) {
     return 0;
 }
 
-void Target(DWORD player, DWORD partner, float* out) {
+void Target(DWORD player, DWORD partner, float side, float ahead, float* out) {
     memcpy(out, (void*)(partner + kMatrix), 64);
-    const float* side = (const float*)(player + kMatrix);   // first row points to the side
-    float n = sqrtf(side[0] * side[0] + side[2] * side[2]);
-    if (n < 0.1f) n = 1;
-    out[12] = Pos(player)[0] + 2 * side[0] / n;
+    const float* m = (const float*)(player + kMatrix);   // third row: where they face
+    float fx = m[8], fz = m[10], n = sqrtf(fx * fx + fz * fz);
+    if (n < 0.1f) { fx = 0; fz = 1; } else { fx /= n; fz /= n; }
+    out[12] = Pos(player)[0] + ahead * fx + side * fz;
     out[13] = Pos(player)[1];
-    out[14] = Pos(player)[2] + 2 * side[2] / n;
+    out[14] = Pos(player)[2] + ahead * fz - side * fx;
 }
 
 void Place(const Game& g, DWORD person, const float* where) {

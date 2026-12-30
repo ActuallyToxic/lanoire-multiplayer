@@ -80,6 +80,10 @@ The game's missions already do these things, so a mod may be able to call them. 
 The game's own function for placing a person is at `0x541340` (59 callers). TESTED: calling it from our plugin moves the partner. Details and the plan to use it:
 [PLAN-partner-plugin.md](PLAN-partner-plugin.md).
 
+Behaviour controllers (READ): `+0x24` is on or off, `+0x25` is off for good. Method 7 of the table switches one on, method 8
+switches it off. This is what the game's `SetBehaviorControllerStateAction` does. Whether someone acts as the partner
+does not depend on a controller, only on being in the partner slot (`0x6B5B40`).
+
 Best first idea (THEORY): take over the partner. The game already spawns, animates, seats and moves them.
 
 ## Not known yet

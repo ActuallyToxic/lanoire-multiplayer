@@ -1,4 +1,5 @@
 // Tests the partner-moving code on made-up people in memory. Nothing here touches the game.
+#include "hold.h"
 #include "place.h"
 #include "support.h"
 #include <math.h>
@@ -30,6 +31,13 @@ static void Fresh() {
     manager[4] = P(0); manager[5] = P(1); global = (DWORD)manager;
 }
 
+struct Fake {   // same shape as PartnerBehavior's question: third method, two values, answer 0 or 1
+    DWORD yes = P(1);
+    virtual void A() {}
+    virtual void B() {}
+    virtual int __thiscall Wants(DWORD person, void* data) { return data == this && person == yes; }
+};
+
 int main() {
     Game g = {(DWORD)&global, (DWORD)vt, (DWORD)&FakePlace};
     DWORD a, b;
@@ -49,15 +57,32 @@ int main() {
 
     Fresh(); WhyNot(g, &a, &b);
     alignas(16) float to[16];
-    Target(a, b, to);
+    Target(a, b, 2, 0, to);
     float dx = to[12] - 100, dz = to[14] + 50, fwd = dx * sinf(.7f) + dz * cosf(.7f);
     Check("spot is 2 metres away, to the side, same height", fabsf(hypotf(dx, dz) - 2) < 1e-4f && fabsf(fwd) < 1e-4f && to[13] == 20 && to[15] == 1);
+    Target(a, b, 0, 10, to);
+    Check("10 metres ahead is straight ahead, same height", fabsf(to[12] - 100 - 10 * sinf(.7f)) < 1e-4f && fabsf(to[14] + 50 - 10 * cosf(.7f)) < 1e-4f && to[13] == 20);
     Check("partner keeps their own facing", !memcmp(to, body[1] + 0x1A0, 48));
     volatile DWORD guard = 0x12345678;
     for (int i = 0; i < 100000; i++) Place(g, b, to);
     const int want[7] = {0, 0, 1, 1, 0, 0, 0};
     Check("calls the function the way the game does, stack stays level", got.calls == 100000 && got.self == b && got.aligned &&
           !memcmp(got.a, want, sizeof want) && !memcmp(got.m, to, 64) && guard == 0x12345678);
+
+    Fake* volatile hf = new Fake;
+    Fake* f = hf;
+    void** vt2 = *(void***)f;
+    void* real = vt2[2];
+    Check("hold refuses an unexpected function", !InstallHold(vt2 + 2, (void*)1) && vt2[2] == real);
+    Check("hold goes in", InstallHold(vt2 + 2, real) && vt2[2] != real);
+    bool pass = true;
+    for (int i = 0; i < 100000; i++) { f = hf; pass &= f->Wants(b, f) == 1 && f->Wants(a, f) == 0; }
+    Check("with nobody held the game's own answer comes through", pass && HoldAnswers() == 0);
+    f->yes = a; Hold(b); pass = true;
+    for (int i = 0; i < 100000; i++) { f = hf; pass &= f->Wants(b, f) == 0 && f->Wants(a, f) == 1; }
+    Check("held person gets no, others are not affected", pass && HoldAnswers() == 100000 && Held() == b);
+    f->yes = b; Hold(0);
+    Check("letting go brings the game's answer back", f->Wants(b, f) == 1);
     Check("this test program is not taken for the game", !RightBuild());
     printf("%d failed\n", bad);
     return bad;

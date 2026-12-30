@@ -1,6 +1,6 @@
 # Plan: a plugin that moves the partner
 
-Written 2026-12-29. **Steps 0 to 2 are done: our code can place the partner. Step 3 is next.** Labels are the same as in [MAP.md](MAP.md).
+Written 2026-12-29. **Steps 0 to 2 are done: our code can place the partner. Step 3 works in a short test: the partner stays put while held.** Labels are the same as in [MAP.md](MAP.md).
 
 **The question to answer:** can our code put the partner where we want, and do they stay there without a crash?
 If yes, a second player can control that body.
@@ -70,12 +70,30 @@ On foot, in the open, standing still. Press F8: place the partner 2 metres to th
 Values to start with: `matrix, 0, 0, 1, 1, 0, 0, 0`. At least six of the game's own calls use this set (READ).
 - **Pass:** the partner appears there, on the ground, can walk after, and 10 presses in a row do not crash.
 
-### 3. Stop the game's own control
-The partner's AI will probably walk them back. Try in this order:
-1. Turn off or pause `PartnerController`.
-2. Give them a `DestinationController` or `FollowController` order.
-3. Place them again every frame. Easiest, but they may slide without walking.
-- **Pass:** the partner stays where we put them for 60 seconds.
+### 3. Stop the game's own control (works, short test only, 2026-12-29)
+**Result:** no crash. F8 put the partner on the spot 10 metres ahead on all 10 presses, and without a hold they walked back.
+Held while standing still, the partner did not move at all (0.00 m) while the player walked from 3.7 to 20.7 metres away.
+That hold lasted 22 seconds by the clock, part of it with the game paused, so the 60 second mark is not met yet.
+**Known limit:** if they are already walking when F9 is pressed, they keep walking for a while (up to 4.6 m in 3 seconds).
+THEORY: they finish the walk they had started. Fix to try: cancel that walk when the hold starts.
+
+How the game decides (READ): it asks each behaviour "do you want to run for this person?". `PartnerBehavior` answers yes
+for whoever is in the partner slot (`0x6B5B40`, third entry of the method table at `0x1156A8C`). `IdleBehavior` always
+answers yes, so it looks like the fallback (THEORY).
+
+What we do: swap that one table entry. While a person is held, our function answers no for them, and passes every
+other question on. No game code is edited, and letting go puts the game's own answer back.
+
+Built as `build/move/lanoiremp.asi`. F8 sends the partner 10 metres ahead. F9 holds the partner, F9 again lets go.
+The log says every 2 seconds where they are, how far from the spot, and if the partner behaviour is still running.
+
+Test, on foot in a wide, flat, open place:
+1. F8 without holding, then wait 10 seconds. Shows if a long move works and if they walk back.
+2. F9, then walk 20 to 30 metres away for 60 seconds.
+3. F9 again. They should start following you again.
+- **Pass:** while held, the partner stays within 0.5 metres for 60 seconds, and follows again after letting go. No crash.
+
+If they still walk: place them again when they drift, or use a `FollowController` or `DestinationController` order.
 
 ### 4. Play back a recorded walk
 Record the player for 20 seconds, then make the partner follow the same path.

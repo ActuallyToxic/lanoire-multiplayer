@@ -11,8 +11,9 @@ struct Game {
 // 0 when it is safe, else the reason in plain words. Fills in both people.
 const char* WhyNot(const Game& g, DWORD* player, DWORD* partner);
 
-// The partner's own rotation, 2 metres to the player's side. out must be on a 16-byte boundary.
-void Target(DWORD player, DWORD partner, float* out);
+// The partner's own rotation, this many metres to the player's side and ahead of them.
+// out must be on a 16-byte boundary.
+void Target(DWORD player, DWORD partner, float side, float ahead, float* out);
 
 // Calls the game's function. Only from the game's main thread.
 void Place(const Game& g, DWORD person, const float* where);
