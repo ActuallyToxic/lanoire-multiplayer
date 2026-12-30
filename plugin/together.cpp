@@ -86,12 +86,12 @@ void Together::Finish(DWORD now) {
     Log("Ended");
     Numbers(now);
     Log("  your friend walked with you for %.0f s, begun %d times. Lost %.2f%%", with, follow.begins, lost);
-    // The marks from the plan, test D. Running is only told, the user said it is good enough as it is.
+    // The marks from the plan, test D. The distance only counts after a minute of walking. Running is only told, the user said it is good enough as it is.
     if (!m.got) Log("RESULT: NOT PASSED, your friend was never seen");
     else if (lost >= 2) Log("RESULT: NOT PASSED, %.2f%% lost, the mark is under 2%%", lost);
     else if (quiet_ms > 5000) Log("RESULT: NOT PASSED, your friend was silent for %.1f s, the mark is under 5", quiet_ms / 1000.0);
     else if (still_ms > 5000) Log("RESULT: NOT PASSED, this game stood still for %.1f s, the mark is under 5", still_ms / 1000.0);
-    else if (follow.off[1].n && follow.off[1].sum / follow.off[1].n >= 1.5) Log("RESULT: NOT PASSED, %.2f m off while walking, the mark is under 1.5", follow.off[1].sum / follow.off[1].n);
+    else if (walked >= 60 && follow.off[1].sum / follow.off[1].n >= 1.5) Log("RESULT: NOT PASSED, %.2f m off while walking, the mark is under 1.5", follow.off[1].sum / follow.off[1].n);
     else if (all < 595000 || with < 300 || walked < 60) Log("RESULT: NOT FINISHED, it needs 10 minutes, 5 of them together, 1 of them walking");
     else Log("RESULT: PASS on this PC. The other PC has its own log");
     role = NOBODY;

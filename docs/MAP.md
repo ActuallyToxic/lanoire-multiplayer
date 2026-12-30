@@ -109,6 +109,12 @@ to save or method 5 to load. The game's own save code does exactly this. TESTED 
   link to the case, case `+0x100` link to the list. In it: clues `+0x3C`, places `+0x4C`, people `+0x5C`, objectives `+0x6C`, all
   entries `+0x24`. Its method 4 saves everything at once, method 5 loads it. Free roam has none. TESTED
 - **Links are saved as names, not as addresses** (`0xCD9E10` save, `0xCDA250` load). So saved bytes should mean the same on another PC. THEORY
+- **If a name is not found on load**, the game puts the link on a waiting list and goes on (`0x1418A68` end of the list, 0x34 bytes each). The list
+  keeps the address of the link itself (READ). So check that all names in the host's bytes exist here before loading them. THEORY: if the object is
+  gone when the name turns up, the game writes into memory that is no longer its own.
+- `SetCaseClueInspectedAction` (`0x8F36D0`) sets the clue's bytes `+0x32` and `+0x33`. When its own byte `+0xE` is set, it also calls the
+  trophy code (`0x945F50`, `TrophyManager`). Loading the notebook from bytes does not use this step (READ). Not known: if a case goes on
+  after a clue that came from bytes.
 - Every group in a save starts with a check number of its contents. If it does not match, the game skips that group.
 - `0x9D5440` adds an entry: `ecx` entry, then quiet, quiet question, also when expired. Quiet means no pop-up. `0xC146B0` shows the pop-up.
 - `0x9CE190` refreshes the notebook's pages: `esi` is the `Notebook` (`0x1526578`), one value.
