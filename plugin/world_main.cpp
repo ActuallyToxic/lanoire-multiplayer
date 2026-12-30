@@ -3,11 +3,14 @@
 #include "support.h"
 #include "watch.h"
 #include <string.h>
+#include <wchar.h>
 
 static const DWORD kBase = 0x400000;
 static Game g_game;
 static Cars g_cars;
 static Notes g_notes;
+static Run g_run;
+static wchar_t g_file[MAX_PATH];
 static void(__cdecl* g_steam)();
 
 static bool InFront() {
@@ -31,7 +34,7 @@ static void Frame() {
     if (!notes && !car && !CarTestRunning()) return;
     DWORD player = PlayerOnFoot(g_game);
     if (notes) {
-        const char* no = CarTestRunning() ? "the car test is running" : PressNotes(g_notes, player, Log);
+        const char* no = CarTestRunning() ? "the car test is running" : PressNotes(g_notes, player, g_run, g_file, Log);
         if (no) Log("F5: %s", no);
     } else if (car) {
         const char* no = StartCarTest(g_cars, player, Log);
@@ -65,6 +68,19 @@ static const Entry kEntries[] = {
     {0x11E4ACC + 20, 0x9D5DD0}, {0x11AF5CC + 4, 0xD0B1B0}, {0x11AF5CC + 8, 0xD0B210},
 };
 
+static bool FindRun() {
+    HMODULE self = 0;
+    FILETIME born, a, b, c;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)&Frame, &self);
+    DWORD n = GetModuleFileNameW(self, g_file, MAX_PATH);
+    wchar_t* cut = wcsrchr(g_file, L'\\');
+    if (!n || !cut || cut - g_file > MAX_PATH - 40) return false;
+    wcscpy(cut + 1, L"lanoiremp-notebook.bin");
+    if (!GetProcessTimes(GetCurrentProcess(), &born, &a, &b, &c)) return false;
+    g_run = {GetCurrentProcessId(), born.dwLowDateTime, born.dwHighDateTime, (DWORD)GetModuleHandleW(0)};
+    return true;
+}
+
 void Start() {
     Log("---- shared world test plugin loaded, process %lu", GetCurrentProcessId());
     if (!RightBuild()) {
@@ -80,15 +96,19 @@ void Start() {
         Log("The game's code was not as expected. Doing nothing.");
         return;
     }
+    if (!FindRun()) {
+        Log("Could not find a place for the notebook file. Doing nothing.");
+        return;
+    }
     Shared shared = {0x15264D4 + s, 0x13F1264 + s, 0x11AF5CC + s};
     g_game = {0x1526508 + s, 0x112682C + s, 0x541340 + s};
     g_cars = {shared, 0x1526690 + s, 0x11E400C + s, 0xB44470 + s, 0x95C7C0 + s, 0x95C970 + s};
     g_notes = {shared,         0x1526570 + s, 0x1526578 + s, 0x1526594 + s, 0x11E4ACC + s, 0x12476F4 + s,
-               0x11E4C8C + s, 0x11E3D48 + s, 0x9D5440 + s,  0x9CE190 + s,  0xC146B0 + s};
+               0x11E4C8C + s, 0x11E4B30 + s, 0x11E4768 + s, 0x11E3D48 + s, 0x9D5440 + s, 0x9CE190 + s, 0xC146B0 + s};
     g_steam = (void(__cdecl*)()) * slot;
     if (!SwapOne(slot, (void*)SteamHook)) {
         Log("Could not swap the entry. Doing nothing.");
         return;
     }
-    Log("Ready. F5 in a case with a notebook: give a clue and an objective, F5 again puts it back. F6 in the open: car test.");
+    Log("Ready. F5 in a case with a notebook: restart test, F5 again puts it back. F6 in the open: car test.");
 }
