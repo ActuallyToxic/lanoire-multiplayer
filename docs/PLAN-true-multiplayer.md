@@ -1,6 +1,6 @@
 # Plan: true multiplayer, one shared world
 
-Written 2026-12-29. The work is on the branch `car-test`. **Tests 1, 2 and 3 passed in the game, on one PC. Nothing has been sent to a second PC yet.**
+Written 2026-12-29. The newest work is on the branch `clue-test`, which has everything from `car-test`. **Tests 1, 2 and 3 passed in the game, and test 5 as far as one PC can show. Nothing has been sent to a second PC yet.**
 Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. REPORTED means another project's page says so.
 
 ## Who does what (2026-12-29)
@@ -9,7 +9,7 @@ So we do not build the same thing twice. Change this list when it is no longer r
 | Who | What | Where |
 |---|---|---|
 | ActuallyToxic | How the second player's body moves: place, hold, copy a walk, then a second PC | `main`, [partner plan](PLAN-partner-plugin.md) |
-| Abtrifunyun | The shared world: cars, clues, objectives, through the game's own save code | `car-test`, this plan |
+| Abtrifunyun | The shared world: cars, clues, objectives, through the game's own save code | `clue-test`, this plan |
 
 Both meet when a second PC joins: the body and the world can use the same connection.
 Only one plugin at a time for now. Both take over the same Steam call. Keys: F6 car test, F7 to F9 partner test.
@@ -92,6 +92,18 @@ Each step has to pass before the next one. The safety rules in the partner plan 
 | 7 | A body for the second player that is not the partner | Both players and the partner in one scene | Use the partner for now |
 | 8 | One short case from start to end | Both reach the same ending | Fix what the log names |
 
+### Test 5, clues and objectives: PASSED on one PC, 2026-12-29 23:44
+The whole notebook can be saved and loaded in one call, see "The notebook" in [MAP.md](MAP.md). Source `plugin/notes.cpp`.
+Press F5 on foot in a real case. The game quietly adds one clue and one objective that were not found yet, and saves the notebook:
+that plays the host. Then the old notebook is loaded, so both are gone, and then the host's bytes, so both are there again.
+The normal pop-up shows it. F5 again puts the old notebook back.
+- **Pass:** both show up in the notebook from bytes only, and are gone after the second press. No crash.
+- **Result:** one run, case `AT002`. The whole notebook, 17 clues and 8 objectives, is 927 bytes. The clue `01_dewey_bros_wrench` and the
+  objective `02_discover_deweys` came from the host's 987 bytes, and were gone after the second press. No crash while it ran.
+  The player says the clue showed up on screen.
+- **Not shown:** a second PC, a longer look at the notebook's pages (the second press came 2 seconds after the first), and whether the case
+  itself reacts to a clue that was given this way, for example with a new question or a new step.
+
 ### What tests 2 and 3 found (2026-12-29)
 - **Test 1 passed.** See the partner plan.
 - **A save does not hold the live state of a car** (READ, and seen live). It holds the starting spot and if the car is there. So the save
@@ -99,7 +111,7 @@ Each step has to pass before the next one. The safety rules in the partner plan 
   Other objects have to be checked one by one: clues and objectives have no position, so they may be fine.
 - **The load only changes the numbers.** The game normally builds the world after it. In the middle of play we have to call the
   fetch, move or remove function ourselves.
-- Built: `build/car/lanoiremp.asi`, source `plugin/car.cpp`. Press F6 on foot in a wide open place. It takes `Kelsos_Chevrolet`, or
+- Built: `build/world/lanoiremp.asi`, source `plugin/car.cpp`. Press F6 on foot in a wide open place. It takes `Kelsos_Chevrolet`, or
   another car the story is not using, and does all of this in about 30 seconds: appear 8 metres ahead, save twice, move 6 metres,
   load back, disappear, appear again on the saved spot, disappear. At the end the car's bytes are as they were.
 - **Tests 2 and 3 PASSED in the game, 2026-12-29 23:31**, one run, Traffic free roam: all 65-byte saves were the same twice, the car came
@@ -115,7 +127,7 @@ Test 0 copies a save file. Back up the saves on both PCs first, and switch cloud
 - **Two places at once.** The city loads around one player. Version 1: both stay in the same area.
 - **Interviews.** They take over the screen. Version 1: the host asks, the guest watches.
 - **Pausing.** Notebook and menus may stop the game. Then the other player's world must wait or go on without them.
-- **Links between objects.** Saved bytes may hold addresses that only fit one PC. Test 4 shows it.
+- **Links between objects.** They are saved as names, not addresses (READ), so they should fit another PC. Test 4 shows it.
 - **Plain bugs.** Skyrim Together still has broken quests after years. Expect the same.
 
 ## Another way, if this fails

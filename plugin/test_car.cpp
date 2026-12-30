@@ -130,7 +130,7 @@ int main() {
     car_vt[5] = (DWORD)CarLoad;
     stream_vt[1] = (DWORD)StreamRead;
     stream_vt[2] = (DWORD)StreamWrite;
-    cars = {(DWORD)&traffic_ptr, (DWORD)&weak_ptr, (DWORD)&stream_ptr, (DWORD)stream_vt, (DWORD)car_vt,
+    cars = {{(DWORD)&weak_ptr, (DWORD)&stream_ptr, (DWORD)stream_vt}, (DWORD)&traffic_ptr, (DWORD)car_vt,
             (DWORD)FakeGround, (DWORD)FakeSpawn, (DWORD)FakeDespawn};
     game = {(DWORD)&people_ptr, (DWORD)actor_vt, 0};
     static BYTE before[sizeof body];
