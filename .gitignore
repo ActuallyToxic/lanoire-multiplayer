@@ -10,3 +10,6 @@ HISTORY.txt
 *.dmp
 __pycache__/
 plugin/out/
+# build tools and output
+compiler/
+build/

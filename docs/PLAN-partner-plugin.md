@@ -1,6 +1,6 @@
 # Plan: a plugin that moves the partner
 
-Written 2026-12-29. **Nothing here is built yet.** Labels are the same as in [MAP.md](MAP.md).
+Written 2026-12-29. **Steps 0 to 2 are done: our code can place the partner. Step 3 works in a short test: the partner stays put while held.** Labels are the same as in [MAP.md](MAP.md).
 
 **The question to answer:** can our code put the partner where we want, and do they stay there without a crash?
 If yes, a second player can control that body.
@@ -37,13 +37,27 @@ The order is READ. The names come from the action's fields, so what each one rea
 
 ## Steps
 
-### 0. Get ready
+### 0. Get ready (done 2026-12-29)
 - Back up the saves folder (about 250 KB) and compare the copies.
-- Get a C++ compiler that can build 32-bit plugins. None is installed.
-  Pick: llvm-mingw `20261215`, `msvcrt-x86_64.zip`, 165 MB, from github.com/mstorsjo/llvm-mingw. It is a zip, no installer.
+- Get a C++ compiler that can build 32-bit plugins. Unpack it as `compiler/`.
+  Used: llvm-mingw `20261215`, `msvcrt-x86_64.zip`, 165 MB, from github.com/mstorsjo/llvm-mingw. It is a zip, no installer.
 
-### 1. A plugin that only watches
+### 1. A plugin that only watches (passed 2026-12-29)
+Source in `plugin/`, build with `plugin/build.sh`. Tested outside the game: calls pass through unchanged, counts are
+exact, and it does nothing in a program that is not this build.
+
 Loads, checks the build, finds a spot that runs once per frame, and logs. It does not move anything.
+- Version 1 watched methods 1, 2 and 3 of the `LANoire` class (`0x9E9A80`, `0x9EE910`, `0x9EEEE0`). TESTED 2026-12-29:
+  it ran over 5 minutes of play with V-Patch and no crash, but the first two ran once each and the third never ran.
+  None of them is the frame update.
+- Version 2 watched three outside functions through the game's import table. TESTED 2026-12-29, over 10 minutes of play
+  with V-Patch and no crash:
+  - `SteamAPI_RunCallbacks` (one call, at `0x9E7CA6`): about 60 a second at a 60 FPS limit, always the same thread. **We use this one.**
+  - `PeekMessageA`: same thread, 60 to 210 a second.
+  - FMOD `EventSystem::update`: about 60 a second, but it jumps between threads.
+- **Pass:** one of them runs about once per frame, always on the same thread, for 5 minutes, with V-Patch on and no crash.
+
+**A second spot, once for every drawn frame:**
 - **PASSED in the game, 2026-12-29** (`plugin/watcher.cpp`, build 2675.1, DirectX 11, V-Patch 2.0, free roam): 41985 calls in 304
   seconds, one thread, frame times add up to 99.0% of real time, no crash. The first 20 seconds or so were in the menu.
 - The spot is method 126 of the graphics engine (`0xD4C0F0`). It gets the frame time, so the log can prove it runs once
@@ -54,7 +68,15 @@ Loads, checks the build, finds a spot that runs once per frame, and logs. It doe
 - Use it: put `plugin/out/lanoire-watcher.asi` in the game's `plugins` folder, play for 5 minutes, read the `.log` next to it.
 - **Pass:** it runs once per frame, always on the same thread, for 5 minutes, with V-Patch on and no crash.
 
-### 2. Move the partner once
+### 2. Move the partner once (passed 2026-12-29, short distance only)
+**Result:** 14 presses, no crash. The function put the partner exactly on the spot each time, and they were still there
+3 seconds later, on the ground. The user saw the same. What this did not test: the first press moved them only 0.5 m,
+and the other 13 sent them to where they already stood, because the player never moved. So longer moves, walking
+afterwards, and whether the game pulls them back when the player walks away are all still open.
+
+Built as `build/move/lanoiremp.asi`. It refuses, and logs why, unless both people exist, both are on foot and they are
+within 50 metres. It logs where the partner is 0.1, 1, 3 and 10 seconds later.
+
 On foot, in the open, standing still. Press F8: place the partner 2 metres to the player's side, using the game's function.
 Keep value 8 at 0. If it is 1, the function can go into a waiting loop of its own that also handles window messages
 (READ, `0x960E20`). For the player that loop can start by itself on longer moves, for the partner it does not (READ).
@@ -62,12 +84,30 @@ In 25 of the 59 calls the game sets value 2 (reset state) to 1, so try that if t
 Values to start with: `matrix, 0, 0, 1, 1, 0, 0, 0`. At least six of the game's own calls use this set (READ).
 - **Pass:** the partner appears there, on the ground, can walk after, and 10 presses in a row do not crash.
 
-### 3. Stop the game's own control
-The partner's AI will probably walk them back. Try in this order:
-1. Turn off or pause `PartnerController`.
-2. Give them a `DestinationController` or `FollowController` order.
-3. Place them again every frame. Easiest, but they may slide without walking.
-- **Pass:** the partner stays where we put them for 60 seconds.
+### 3. Stop the game's own control (works, short test only, 2026-12-29)
+**Result:** no crash. F8 put the partner on the spot 10 metres ahead on all 10 presses, and without a hold they walked back.
+Held while standing still, the partner did not move at all (0.00 m) while the player walked from 3.7 to 20.7 metres away.
+That hold lasted 22 seconds by the clock, part of it with the game paused, so the 60 second mark is not met yet.
+**Known limit:** if they are already walking when F9 is pressed, they keep walking for a while (up to 4.6 m in 3 seconds).
+THEORY: they finish the walk they had started. Fix to try: cancel that walk when the hold starts.
+
+How the game decides (READ): it asks each behaviour "do you want to run for this person?". `PartnerBehavior` answers yes
+for whoever is in the partner slot (`0x6B5B40`, third entry of the method table at `0x1156A8C`). `IdleBehavior` always
+answers yes, so it looks like the fallback (THEORY).
+
+What we do: swap that one table entry. While a person is held, our function answers no for them, and passes every
+other question on. No game code is edited, and letting go puts the game's own answer back.
+
+Built as `build/move/lanoiremp.asi`. F8 sends the partner 10 metres ahead. F9 holds the partner, F9 again lets go.
+The log says every 2 seconds where they are, how far from the spot, and if the partner behaviour is still running.
+
+Test, on foot in a wide, flat, open place:
+1. F8 without holding, then wait 10 seconds. Shows if a long move works and if they walk back.
+2. F9, then walk 20 to 30 metres away for 60 seconds.
+3. F9 again. They should start following you again.
+- **Pass:** while held, the partner stays within 0.5 metres for 60 seconds, and follows again after letting go. No crash.
+
+If they still walk: place them again when they drift, or use a `FollowController` or `DestinationController` order.
 
 ### 4. Play back a recorded walk
 Record the player for 20 seconds, then make the partner follow the same path.
