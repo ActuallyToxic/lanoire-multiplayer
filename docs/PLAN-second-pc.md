@@ -123,7 +123,7 @@ In both runs both games stopped running our code right after connecting: 16 to 1
 In the second run the first player had alt-tabbed and saw no hang (they said so). So alt-tab is the likely cause there. The second PC was not asked yet.
 
 ### How to run test D, both walk
-BUILT 2026-12-30, not run in the game yet. `plugin/together.cpp`. On one PC two made-up games pass, joined by a made-up Steam.
+BUILT 2026-12-30, `plugin/together.cpp`. First run the same day, see below. On one PC two made-up games pass, joined by a made-up Steam.
 Both PCs need `build/together/lanoiremp.asi` from the same version, in place of the other `lanoiremp.asi`. The friend files from test B stay.
 1. Back up the saves on both PCs.
 2. Both load the same place, on foot, each with a partner. Free roam is best. Else the same case, at the same spot.
@@ -138,6 +138,12 @@ F5 gives the own look back or swaps again. Use it before a case scene. F9 lets t
 It lets go by itself when they are over 50 metres apart, when the partner changes (a load), or when nothing came for a minute, and starts
 again by itself when all is well for 3 seconds. That it does so after a real load is THEORY.
 The log says for every stop over a second how long it was and how much of that the game was not in front.
+
+**First run, 2026-12-30 01:15, 58 s, both logs read.** TESTED: 3 seconds after they met, each partner became the other player on both PCs. 0% and
+0.52% of the messages lost, 52 ms there and back. The guest's look swapped by itself (Bekowsky, and the partner Phelps), held for 49 seconds and
+went back at the end. No crash was reported. After about 15 seconds both games said "not on foot" within about 2 seconds of each other, and from then on
+the partners stood still. THEORY: a scene or a car. Not enough numbers to judge the distance: 6 to 8 seconds, walking 3.25 and 2.63 m off.
+The rest of the 10 minutes is still to do, and so is leaving the window with the fix on.
 
 ## The message
 Sent 20 times a second. 36 bytes, so under 1 KB a second each way. BUILT: `plugin/message.cpp`.

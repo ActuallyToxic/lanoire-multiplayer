@@ -136,6 +136,11 @@ int main() {
     One(0, KEY_END); One(1, KEY_END); Go(1);
     Check("such a run does not pass on either PC", Says(0, "RESULT: NOT PASSED, your friend was silent") && Says(1, "RESULT: NOT PASSED, this game stood still"));
 
+    Both(10); t[0].follow.off[1] = {30, 10, 4}; One(0, KEY_END); Go(1);
+    Check("a short run is not finished, however far off they were", Says(0, "RESULT: NOT FINISHED"));
+    Both(10); t[0].follow.off[1] = {900, 300, 4}; One(0, KEY_END); Go(1);
+    Check("a minute of walking too far off is not passed", Says(0, "RESULT: NOT PASSED, 3.00 m off"));
+
     Both(300);
     Check("300 m apart: nobody is held, the log says how far", !held[0] && !held[1] && Says(0, "too far away") && Says(0, "300 m apart"));
     Check("but the guest already has the look", dressed[1] == 1);
