@@ -6,13 +6,16 @@ struct Legs {          // addresses of the game's functions
     DWORD go;          // go to a point
     DWORD speed;       // set walk, jog, run or sprint
     DWORD stop;        // stop walking
+    DWORD end_idle;    // the idle behaviour's own "I am ending" step
 };
 enum { STAND = -2, WALK = 0, JOG = 1, RUN = 2, SPRINT = 3 };   // the game's own numbers
 
 // True if this person's movement part looks right. Check before every call below.
 bool LegsOk(DWORD person);
-void GoTo(const Legs& f, DWORD person, const float* spot, int speed, bool map = true);   // map: only use spots on the walking map
+void GoTo(const Legs& f, DWORD person, const float* spot, int speed, bool map = true, float ratio = 1);   // map: only use spots on the walking map. ratio: faster or slower, the game uses 0.5 to 1.2
 void StopWalk(const Legs& f, DWORD person);
+void EndIdle(const Legs& f, DWORD person);
+void Describe(DWORD person, char* out);   // movement and idle state in one line, out holds 200
 
 const int kMaxSamples = 201;   // 20 seconds, 10 a second
 struct Track {

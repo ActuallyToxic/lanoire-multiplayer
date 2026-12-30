@@ -32,7 +32,7 @@ __asm__(".intel_syntax noprefix\n"
 
 bool LegsOk(DWORD person) { return person && Read(person + kMover) == person; }
 
-void GoTo(const Legs& f, DWORD person, const float* spot, int speed, bool map) {
+void GoTo(const Legs& f, DWORD person, const float* spot, int speed, bool map, float ratio) {
     alignas(16) float to[4] = {spot[0], spot[1], spot[2], 1};
     const float near_ = 0.3f, last = 0.3f;   // stop distance, and the value the game's own calls end with
     // The rest is what the game's own calls pass: walk on the navigation mesh, path profile 2.
@@ -40,9 +40,24 @@ void GoTo(const Legs& f, DWORD person, const float* spot, int speed, bool map) {
     memcpy(&a[4], &near_, 4);
     memcpy(&a[8], &last, 4);
     CallGo(f.go, person + kMover, a);
-    CallSpeed(f.speed, person + kMover, speed, 1.0f);
+    CallSpeed(f.speed, person + kMover, speed, ratio);
 }
 void StopWalk(const Legs& f, DWORD person) { CallStop(f.stop, person + kMover); }
+void EndIdle(const Legs& f, DWORD person) {
+    typedef void(__attribute__((thiscall)) * Fn)(DWORD, DWORD, DWORD);
+    ((Fn)f.end_idle)(0, person, 0);   // it uses neither the behaviour nor its data
+}
+void Describe(DWORD person, char* out) {
+    DWORD mv = person + kMover, idle = person + 0x1620, list = Read(mv + 0x78);
+    char on[80] = "";
+    for (int i = 0; i < 20; i++) {
+        DWORD x = Read(list + 4 * i);
+        if (x && Read(x + 4) >> 24 == 1) wsprintfA(on + lstrlenA(on), " %d", i);
+    }
+    wsprintfA(out, "active %lu, path %s, speed %ld, flags %08lx, moves on%s, idle flags %02lx, idle anim %ld, idle object %08lx",
+              Read(mv + 0x10) & 0xFF, Read(mv + 0x1A0) ? "yes" : "no", (long)Read(mv + 0x1BC), Read(mv + 0x1C4), on,
+              Read(idle + 0x38) >> 8 & 0xFF, (long)Read(idle + 0x14), Read(idle + 0x10));
+}
 
 float Flat(const float* a, const float* b) {
     float x = a[0] - b[0], z = a[2] - b[2];

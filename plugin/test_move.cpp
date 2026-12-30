@@ -43,6 +43,8 @@ __asm__(".intel_syntax noprefix\n"
         "mov eax, [esp+8]\n mov [_w_args+4], eax\n mov edx, 0x55555555\n mov ecx, edx\n inc dword ptr [_w_n]\n ret 8\n"
         ".globl _FakeStop\n_FakeStop:\n mov [_w_ecx], ecx\n mov [_w_eax], eax\n mov edx, 0x55555555\n mov ecx, edx\n"
         "inc dword ptr [_w_n]\n ret\n.att_syntax prefix\n");
+static DWORD g_idle[2], g_idles;
+static void __attribute__((thiscall)) FakeIdle(DWORD, DWORD p, DWORD d) { g_idle[0] = p; g_idle[1] = d; g_idles++; }
 extern "C" void __cdecl CallGo(DWORD, DWORD, const DWORD*);
 
 struct Fake {   // same shape as PartnerBehavior's question: third method, two values, answer 0 or 1
@@ -100,7 +102,7 @@ int main() {
 
     Fresh(); Set(1, 0xE40, P(1));
     Check("movement part is checked", LegsOk(b) && !LegsOk(a) && !LegsOk(0));
-    Legs legs = {(DWORD)&FakeGo, (DWORD)&FakeSpeed, (DWORD)&FakeStop};
+    Legs legs = {(DWORD)&FakeGo, (DWORD)&FakeSpeed, (DWORD)&FakeStop, (DWORD)&FakeIdle};
     DWORD nine[9] = {11, 12, 13, 14, 15, 16, 17, 18, 19};
     CallGo(legs.go, 77, nine);
     Check("go-there gets its nine values in order", w_esi == 77 && !memcmp(w_args, nine, sizeof nine));
@@ -113,6 +115,11 @@ int main() {
     StopWalk(legs, b);
     Check("stop order gets the right values", w_ecx == b + 0xE40 && w_eax == 1);
 
+    for (int i = 0; i < 1000; i++) EndIdle(legs, b);
+    Check("end-idle order gets the person, stack stays level", g_idles == 1000 && g_idle[0] == b && g_idle[1] == 0);
+    char line[200];
+    Describe(b, line);
+    Check("state line is safe with empty data and fits", strstr(line, "active") && strlen(line) < 190);
     static Track tr;
     tr.Clear();
     for (int i = 0; i <= 200; i++) { float q[3] = {i * 0.15f, 5, 0}; tr.Add(i * 100, q); }   // 1.5 m/s for 20 s

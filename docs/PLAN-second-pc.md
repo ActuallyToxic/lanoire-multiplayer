@@ -1,0 +1,158 @@
+# Plan: two PCs, the host is the main officer and the guest is the partner
+
+Written 2026-12-29. **Plan only. Nothing here is built.** Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY.
+DOCS means Valve's own page says so (sources at the end).
+
+**What the user wants (2026-12-29):**
+1. The host is the main officer. The joining player is the partner. This is so on BOTH screens.
+2. The partner must be able to find clues and investigate, not only walk along.
+3. The second PC is Abtrifunyun's.
+
+**The first question to answer:** can you see your friend walk around in your game, live, while they see you?
+
+This is the body part. [PLAN-true-multiplayer.md](PLAN-true-multiplayer.md) (Abtrifunyun) is the shared world. Both use one
+connection, so the message format below leaves room for it.
+
+## How it works
+Each PC runs its own game. Each one sends where its player is. The other one makes its **partner** walk there.
+Then the guest's game swaps how the two people LOOK, so the roles are right on both screens:
+
+| | You control | You look like | The other person looks like |
+|---|---|---|---|
+| Host's screen | the game's player | the main officer | the partner |
+| Guest's screen | the game's player | **the partner** (swapped look) | **the main officer** (swapped look) |
+
+    your player  -> message -> friend's PC -> friend's partner walks like you
+    your partner <- message <- friend's PC <- friend's player
+
+What this means:
+- Inside the guest's game they stay in the player's place. So their controls, camera and clue inspection should work as normal (THEORY).
+- The host's side needs no swap. It is right already.
+- No third body is needed for the second player. That was test 7 of the true multiplayer plan.
+- The guest replaces the computer's partner. What the case makes the partner do by itself (hints, driving, talk) must stop or
+  be passed on. Not solved yet, so start in free roam.
+- Traffic, people and the case are not shared yet. Each PC has its own.
+- Both must stay in the same part of the city. Our safety check stops at 50 metres.
+
+### Two ways to make the guest the partner
+| Way | What was found | Verdict |
+|---|---|---|
+| **Swap the looks** | `SetActorAppearanceAction` (table `0x11B69E8`) and `Appearance`, `Outfit`, `ActorHead` and hat fields on `Actor` (READ) | **Try first.** The guest stays the player, so the game keeps working for them |
+| Really switch who you play | `SwitchPlayerCharacterAction` (table `0x11B45A0`) calls `0xA39960` with a new person, a spot and "clear notebook". The debug menu has "Cycle to the next Playable Character" (READ) | Second choice. The player has a `PlayerProfession`, the partner a `PartnerProfession` (seen live), so a partner in the player's place may break things (THEORY) |
+
+Voices and the notebook's owner stay the main officer's on the guest's screen, until someone finds how to change them.
+
+## The partner investigates
+Both can find and pick up clues. The host's game holds the truth.
+1. The guest walks to a clue and inspects it in their own game, as the player there.
+2. The guest's plugin sends "clue X was inspected" to the host.
+3. The host marks the same clue as inspected in the host's game. Notebook and objectives then follow there.
+4. The host sends the new state back, so both notebooks are the same.
+5. The same goes the other way when the host finds something.
+
+| What the game has | Known by |
+|---|---|
+| `SetCaseClueInspectedAction`: the game's own "mark this clue as inspected" step | READ |
+| `ClueInspectedCondition`: checks if a clue was inspected | READ |
+| `Clue`, `CaseClue` and `ClueNotebookEntry` have their own save and load code | READ |
+| Names such as `root.cases...` could tell both PCs which clue is meant | THEORY |
+
+Rules to settle: if both reach for one clue, the host's game decides who gets it. The other one waits.
+Interviews: the host asks the questions. Whether the guest can suggest an answer is for later.
+This needs both PCs in the same case with the same clues, so it comes after the walking works.
+
+## How the PCs connect
+| Way | Good | Bad |
+|---|---|---|
+| **Steam, through the game's own `steam_api.dll`** | Works over the internet and at home. Finds a way through routers, else uses Valve's servers (DOCS). No address to type, no port to open | Valve calls this older part outdated and may drop it from new kits (DOCS). Needs both on Steam with the game running (DOCS) |
+| Plain UDP | Simple, no Steam needed | Over the internet someone must open a router port, and both see each other's address |
+
+**Choice: Steam.** The game's `steam_api.dll` has `SteamNetworking`, version `SteamNetworking005`, and the game does not use
+it (READ), so we would not be in its way. That it still works for this game is THEORY until test B.
+Keep the connection in one small file, so plain UDP can replace it if test B fails.
+
+- Steam lets the other side in when it asks, or when we have sent them something ourselves (DOCS). So both PCs simply start sending.
+- Use the send type that never waits for a lost message (`UnreliableNoDelay`). A late position is worthless.
+  It throws messages away until the connection is up (DOCS), which is fine here.
+- One message may be 1200 bytes at most for the fast types (DOCS, for the no-delay type it is implied). Ours is 36.
+
+## The message
+Sent 20 times a second. 36 bytes, so under 1 KB a second each way. BUILT: `plugin/message.cpp`.
+
+| Field | Why |
+|---|---|
+| Mark and version | Ignore anything that is not ours, or from another version |
+| Kind | 1 = body, 2 = clue inspected, 3 = notebook and objectives. More are free for the shared world |
+| Counter | Drop old or double messages |
+| Sender's clock in milliseconds | Play the path with the right timing |
+| Position, 3 numbers | Where to walk |
+| Facing, 2 numbers | Which way to look when standing. Sent, but not used yet |
+| State | On foot, in a car, or something else |
+
+## What the receiving PC does
+1. Keep the last 2 seconds of messages as a path, the same kind the F7 test records.
+2. Play it about 200 milliseconds late, so one lost message does not matter. The number is a guess to be tuned.
+3. Steer the partner with the game's own walking functions. TESTED with a recording.
+4. **Hold the partner once, when connecting, and keep holding.** One run that began this way went perfectly (TESTED once).
+5. More than 10 metres off, or stuck after both cures: put them on the path. TESTED, it works but looks jumpy.
+6. No message for 1 second: stand still. The log says so. F9 always lets go.
+7. The other player is in a car or a cutscene: stand still where they were last seen.
+
+**Keeping up when running** is the known weak spot: 3.4 metres behind on average once running started, against 1.3 before that.
+Why (from the run 6 log): you run at about 6.2 metres a second, and "run" moves the partner at about 5.9, so they never catch up.
+The speed order `0x5FC0C0` also takes a ratio that the speed is multiplied by (READ). The game's own calls use 0.5 to 1.2.
+The mirror uses 0.8 to 1.2, aims one second ahead, and reacts to how far behind they are. That the ratio really makes them faster is
+THEORY until test A. The log gives the partner's top speed: about 7 means it works, about 5.9 means it does not.
+
+## Safety
+- Only talk to **one** Steam ID, written by hand in a settings file next to the plugin. Everything else is ignored.
+- That file never goes to GitHub. It holds a friend's Steam ID.
+- A message is only numbers. Check size, version, and that every number is sane (not NaN, inside the city) before use.
+  Nothing in a message can make the plugin run code or open a file.
+- Whether a direct Steam connection shows your internet address to the other player is NOT answered by Valve's page. Only
+  connect to someone you trust.
+- Back up saves on both PCs first. The plugin writes nothing to a save, but the game does.
+
+## Tests, in order
+Each one has to pass before the next.
+
+| # | Test | PCs | Pass | If it fails |
+|---|---|---|---|---|
+| A | **Live mirror.** The partner copies you 2 seconds late, with no recording. The messages go through the real packing and checking code, but stay on one PC | 1 | 5 minutes with walking, running and stops. Under 1.5 m off when walking and 3 m when running. No crash | Tune the running, or read the stuck log |
+| B | **Hello.** Both games send a counter through Steam. Nobody moves | 2 | 5 minutes, under 2% lost, both logs show the delay | Use plain UDP |
+| C | **One way.** Your friend walks, your partner copies them | 2 | 5 minutes, same marks as A plus the delay | Compare both logs |
+| D | **Both ways** | 2 | 10 minutes, no crash on either PC | Find which side stops first |
+| R | **Roles.** Swap the looks on one PC: you look like the partner, the partner looks like the main officer | 1 | Both looks are right for 10 minutes, also after a load. You can still walk, drive and inspect a clue. No crash | Try the real switch |
+| E | **Rough spots.** Alt-tab, pause menu, getting in a car, one player quits | 2 | The other game goes on, the partner just stands | Fix each one |
+| F | **One clue.** The guest inspects a clue in a case | 2 | It is in the host's notebook too, once, and the case goes on | Send the saved bytes of the clue instead of the step |
+| G | **A whole crime scene**, both looking for clues | 2 | Both notebooks match at the end | Log which clue differs |
+
+Test R has STARTED, 2026-12-30: F5 swapped both looks and swapped them back, no crash, both looked right (TESTED, seen by the user).
+It swapped twice, for 62 and 107 seconds, and the looks held both times. Still to do: 10 minutes, a load, driving and a clue.
+
+Test A is BUILT, not run in the game yet: F2 starts and stops it. The log ends with the averages for walking and running.
+A pretend cable holds each message for 1.8 seconds and drops one in 50. The steering then runs 0.2 seconds late, as with a real second PC.
+The long part of test R is put off (user said so, 2026-12-30). It still has to pass before two PCs rely on it.
+
+A and R need only one PC, so they come first. R needs nothing from A. Test B needs no walking code, so it can be built at the same time.
+Before C, both load free roam at the same desk and meet at the same spot.
+
+## Who does what (proposal, not agreed yet)
+| Who | What |
+|---|---|
+| ActuallyToxic | Test A: the live mirror and keeping up when running. Test R: the roles |
+| Abtrifunyun | Test B: the connection file. The clue part of F and G, since it is the shared world |
+| Both | C, D, E, F and G |
+
+## Not known yet
+- If the game puts swapped looks back after a load or at a new case.
+- If the main officer's face still moves right in talks and cutscenes while swapped. Swap back with F5 before a case scene in the first test.
+- Why the partner sometimes gets stuck. 3 of 5 full copies got stuck, the last two did not.
+- What the partner does in fights, on stairs, or when the game wants them for a case.
+- If the game keeps running its Steam call in every menu. If not, messages stop while paused, and rule 6 covers it.
+- If the two games' cities match: same doors, same parked cars. They probably do not. Bodies do not need it.
+
+## Sources
+- https://partner.steamgames.com/doc/api/ISteamNetworking
+- https://partner.steamgames.com/doc/features/multiplayer/networking
+Read 2026-12-29. Part of the first page was read as a summary.

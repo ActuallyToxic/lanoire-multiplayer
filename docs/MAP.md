@@ -150,6 +150,31 @@ Behaviour controllers (READ): `+0x24` is on or off, `+0x25` is off for good. Met
 switches it off. This is what the game's `SetBehaviorControllerStateAction` does. Whether someone acts as the partner
 does not depend on a controller, only on being in the partner slot (`0x6B5B40`).
 
+### Who is the player and who is the partner
+| Address | What | Known by |
+|---|---|---|
+| `0xA39960` | switch the player to another `Actor`: `eax` actor, `ecx` `PlayableCharacterManager`, stack: spot, clear notebook. 7 callers | READ |
+| `0xA39A70` | put a person in the partner slot, stack: manager, person, one yes/no. Lets go of the old one first | READ |
+| `Actor +0xF0` | `PlayerProfession` for the player, `PartnerProfession` for the partner | TESTED |
+| `Actor +0xC` | name, for example `Player` and `ralph_dunn_partner` | TESTED |
+| `Actor +0x148`, `+0x14A`, `+0x150` | links to head, new hat and outfit | READ |
+
+### How someone looks
+| Address | What | Known by |
+|---|---|---|
+| `0x544640` | rebuild how a person looks. Stack: `ActorInstance`, hat on (1 or 0). Cleans up (ret 8) | READ |
+| `0x71B180` | put an object in a 2-byte link and keep the counts right. `edi` link address, `edx` object or 0 | READ |
+| `0x52C020` | what `SetActorAppearanceAction` calls: `ecx` `Actor`, stack: `Appearance`, keep the hat as it is. Sets `+0x152`, then rebuilds | READ |
+| `Actor +0x148` | head. Read again at every rebuild | READ |
+| `Actor +0x14A`, `+0x150` | own hat and own clothes | TESTED |
+| `Actor +0x14C`, `+0x14E` | hat and clothes that win over everything else. Empty for both people when looked at | READ |
+| `Actor +0x152` | `Appearance` (clothes at `+0x24`, hat at `+0x26`). It has no head | READ |
+| `ActorInstance +0x600`, `+0x602` | clothes and hat worn right now | TESTED |
+| `ActorInstance +0x164`, lowest bit | the hat is on | READ |
+
+The player's clothes come from their profession, not from their own slot. So a swap has to use the slots that win.
+The save code of `Actor` (`0x529C80`) does not write these links (READ), so a swap should not end up in a save (THEORY).
+
 ### Walking
 Each person has a movement part at `ActorInstance +0xE40`. Its first value points back to the person (TESTED for player and
 partner). It keeps walking on its own after the behaviour that started it has ended (TESTED).
@@ -157,7 +182,7 @@ partner). It keeps walking on its own after the behaviour that started it has en
 | Function | What | How it is called (READ) |
 |---|---|---|
 | `0x5FDC40` | go to a point | `esi` = movement part, 9 stack values: point, 0, 0, 0, stop distance, path profile, use navigation mesh, 0, 0.3. Cleans up (ret 0x24) |
-| `0x5FC0C0` | set the speed | `ecx` = speed, `al` = 0, stack: movement part, 1.0. Cleans up (ret 8) |
+| `0x5FC0C0` | set the speed | `ecx` = speed, `al` = 0, stack: movement part, ratio. Cleans up (ret 8). The speed is multiplied by the ratio (READ). Of 132 calls in the game 108 pass 1.0, others 0.5 to 1.2 |
 | `0x5FB9E0` | stop walking | `ecx` = movement part, `al` = 1 |
 
 Calling these from the plugin makes the partner walk with normal leg movement (TESTED, seen by the user 2026-12-29).
