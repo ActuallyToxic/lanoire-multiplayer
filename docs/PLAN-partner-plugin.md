@@ -17,7 +17,7 @@ How the game calls it, from its own `TeleportActorAction` (`0x906380`):
     2 reset state             (ResetActorState, or forced on for longer moves)
     3 move their car too      (TeleportVehicle)
     4 always 1 there          meaning not known
-    5 always 1 there          meaning not known, some other callers pass 0
+    5 always 1 there          only looked at when the player is the one being placed (READ)
     6 ClearPerceptionEvents
     7 SkipConstrainedMove
     8 ForceWaitForStreaming
@@ -44,11 +44,20 @@ The order is READ. The names come from the action's fields, so what each one rea
 
 ### 1. A plugin that only watches
 Loads, checks the build, finds a spot that runs once per frame, and logs. It does not move anything.
-- Candidates: methods 1, 2 and 3 of the `LANoire` class (`0x9E9A80`, `0x9EE910`, `0x9EEEE0`). THEORY: one is the frame update.
-- **Pass:** one of them runs about once per frame, always on the same thread, for 5 minutes, with V-Patch on and no crash.
+- **Written: `plugin/watcher.cpp`. Tested in a stand-in program, not in the game yet.**
+- The spot is method 126 of the graphics engine (`0xD4C0F0`). It gets the frame time, so the log can prove it runs once
+  per frame: the frame times must add up to real time.
+- The first idea, methods 1, 2 and 3 of the `LANoire` class, does not work: start-up, the loop itself (called once), and
+  shut-down. See "The main loop" in [MAP.md](MAP.md).
+- Build and test it: `python -I plugin/build.py <llvm-mingw folder> --test --check "<game folder>/LANoire.exe"`
+- Use it: put `plugin/out/lanoire-watcher.asi` in the game's `plugins` folder, play for 5 minutes, read the `.log` next to it.
+- **Pass:** it runs once per frame, always on the same thread, for 5 minutes, with V-Patch on and no crash.
 
 ### 2. Move the partner once
 On foot, in the open, standing still. Press F8: place the partner 2 metres to the player's side, using the game's function.
+Keep value 8 at 0. If it is 1, the function can go into a waiting loop of its own that also handles window messages
+(READ, `0x960E20`). For the player that loop can start by itself on longer moves, for the partner it does not (READ).
+In 25 of the 59 calls the game sets value 2 (reset state) to 1, so try that if the partner looks wrong.
 Values to start with: `matrix, 0, 0, 1, 1, 0, 0, 0`. At least six of the game's own calls use this set (READ).
 - **Pass:** the partner appears there, on the ground, can walk after, and 10 presses in a row do not crash.
 

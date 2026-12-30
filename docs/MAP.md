@@ -60,6 +60,24 @@ Travel matched the third row at 0.86 out of 1. Check: `tools/watch.py`.
 
 `+0x60` also holds a 4x4 block, but its numbers jump around. What it is for is not known.
 
+## The main loop (READ)
+| Address | What it does |
+|---|---|
+| `0x9E9A80` | `LANoire` method 1: start-up |
+| `0x9EE910` | method 2: the main loop. Called once, it jumps back to its own start through `0x9EED40` and never returns |
+| `0x9EEEE0` | method 3: shut-down |
+| `0x9EE930` | the work of one frame. Called directly by the loop, so it is in no method table |
+
+Inside one frame, in this order:
+1. The loop waits for an event, then handles window messages.
+2. `I3DEngine` method 126 (`0xD4C0F0`) is called with the frame time in seconds. `DX9_Engine` and `DX11_Engine` share it.
+3. Triggers, props, actors, cinematics and vehicles get their direct calls.
+4. A job with the function `0x9E8B50` is handed out, then drawing starts (`I3DEngine` methods 5 and 6).
+
+THEORY: the job is the world update and runs on another thread while the picture is drawn. Then step 2 is the safest
+moment to change something, because the last update is finished and the next one has not started.
+Steps 2 to 4 are skipped while the game window is not active (THEORY, from a yes/no it checks first).
+
 ## Pieces multiplayer could use
 The game's missions already do these things, so a mod may be able to call them. Fields are READ, using them is THEORY.
 

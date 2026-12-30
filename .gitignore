@@ -9,3 +9,4 @@ HISTORY.txt
 *.big
 *.dmp
 __pycache__/
+plugin/out/
