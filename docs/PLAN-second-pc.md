@@ -180,7 +180,7 @@ Sent 20 times a second. 36 bytes, so under 1 KB a second each way. BUILT: `plugi
 
 ## What the receiving PC does
 1. Keep the last 3 seconds of messages as a path, the same kind the F7 test records.
-2. Play it about 200 milliseconds late, so one lost message does not matter. The number is a guess to be tuned.
+2. Play it 600 milliseconds late (200 before 2026-12-30), so the steering sees a run coming and one lost message does not matter.
 3. Steer the partner with the game's own walking functions. TESTED with a recording.
 4. **Hold the partner once, when connecting, and keep holding.** One run that began this way went perfectly (TESTED once).
 5. More than 10 metres off, or stuck after both cures: put them on the path. TESTED, it works but looks jumpy.
@@ -220,8 +220,12 @@ Test R has STARTED, 2026-12-30: F5 swapped both looks and swapped them back, no 
 It swapped twice, for 62 and 107 seconds, and the looks held both times. Still to do: 10 minutes, a load, driving and a clue.
 
 Test A was RUN 2026-12-30 for 5 min 24 s, no crash. F2 starts and stops it. Walking 1.25 m off, PASS. Running 3.53 m off, NOT PASSED.
-Next idea: play the path 0.6 s late instead of 0.2, so the steering sees a run coming.
-A pretend cable holds each message for 1.8 seconds and drops one in 50. The steering then runs 0.2 seconds late, as with a real second PC.
+Looked at again 2026-12-30: 13 of 19 run starts went over 5 m off, straight ones as much as those with a turn. 5 of the 13 were stuck moments. After the
+order to run they often dropped to 0 or 1 m/s first. The old steering also sent them up to 6 m straight ahead, where nobody had walked.
+BUILT 2026-12-30, not run in the game yet: 0.6 s late, sent along the real path (only the last 0.4 s is a guess), a failed path is noticed and logged, and
+every run start is measured. On a made-up partner with the same bad habits the old steering gives 2.8 to 4.3 m while running and 4.5 to 6.4 after a run
+start, like the log (3.53 and 5.7). The new one gives 0.5 to 1.2 and 1.4 to 2.5. Test it with F2 on one PC, because the old numbers are from that too.
+A pretend cable holds each message for 1.8 seconds and drops one in 50. The steering then runs 0.6 seconds late (0.2 in the run of 2026-12-30), as with a real second PC.
 The long part of test R is put off (user said so, 2026-12-30). It still has to pass before two PCs rely on it.
 
 A and R need only one PC, so they come first. R needs nothing from A. Test B needs no walking code, so it can be built at the same time.

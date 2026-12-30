@@ -2,6 +2,14 @@
 #pragma once
 #include "message.h"
 
+// Where the partner should be, and what is coming.
+struct Ahead {
+    float want[3];         // where they should be now
+    float known[3];        // the newest spot the other player really stood on
+    float aim[3];          // where to send them: about a second ahead, on the real path as far as it is known
+    float v[2];            // the speed to go, already up when a run is coming
+};
+
 struct Mirror {
     static const int kMax = 64;                    // a little over 3 seconds
     struct { DWORD t; float p[3]; } s[kMax];       // sender's time
@@ -16,11 +24,12 @@ struct Mirror {
     DWORD Quiet(DWORD now) const { return any ? now - heard : 0xFFFFFFFF; }   // since the last message
     DWORD Time(DWORD now, DWORD behind) const { return now - shift - behind; }
     bool At(DWORD t, float* out) const;            // blends; past the newest it stays there. false if empty
+    bool Look(DWORD t, Ahead* a) const;            // all of the above for time t. false if empty
     void Speed(float* v) const;                    // x and z, metres a second, over the last quarter second
 private:
     int Back(int i) const { return (next + kMax - 1 - i) % kMax; }   // 0 is the newest
 };
 
 struct Order { int speed; float ratio, to[3]; };   // STAND: stop
-// at: where the partner is. want: where they should be. v: how fast the other player goes. was: the last order's speed.
-Order Steer(const float* at, const float* want, const float* v, int was);
+// at: where the partner is. was: the last order's speed.
+Order Steer(const float* at, const Ahead& a, int was);

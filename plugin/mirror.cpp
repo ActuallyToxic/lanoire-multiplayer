@@ -56,12 +56,29 @@ void Mirror::Speed(float* v) const {
     v[0] = x;
     v[1] = z;
 }
+bool Mirror::Look(DWORD t, Ahead* a) const {
+    if (!At(t, a->want)) return false;
+    const auto& b = s[Back(0)];
+    float lead = (int)(b.t - t) / 1000.0f, v[2];
+    memcpy(a->known, b.p, 12);
+    memcpy(a->aim, b.p, 12);
+    Speed(v);
+    memcpy(a->v, v, 8);
+    float more = lead < 0 ? 1 : lead < 1 ? 1 - lead : 0;
+    a->aim[0] += v[0] * more;                  // only the part of the second that is not known yet is a guess
+    a->aim[2] += v[1] * more;
+    if (lead < 0.1f) return true;
+    float x = (b.p[0] - a->want[0]) / lead, z = (b.p[2] - a->want[2]) / lead, f = x * x + z * z;
+    if (f > v[0] * v[0] + v[1] * v[1] && f <= 144) { a->v[0] = x; a->v[1] = z; }   // they stopped or slowed down, but the partner is not there yet
+    return true;
+}
 
 static float Clamp(float x, float lo, float hi) { return x < lo ? lo : x > hi ? hi : x; }
 
-Order Steer(const float* at, const float* want, const float* v, int was) {
+Order Steer(const float* at, const Ahead& a, int was) {
     // Seen in the run 6 log: about 1.7 walking, 2.8 jogging, 5.9 running. The game itself uses ratios from 0.5 to 1.2.
     static const float kPace[3] = {1.7f, 2.8f, 5.9f};
+    const float *want = a.want, *v = a.v;
     Order o = {STAND, 1, {want[0], want[1], want[2]}};
     float dx = want[0] - at[0], dz = want[2] - at[2], off = sqrtf(dx * dx + dz * dz), fast = sqrtf(v[0] * v[0] + v[1] * v[1]), need;
     if (fast < 0.4f) {
@@ -71,8 +88,7 @@ Order Steer(const float* at, const float* want, const float* v, int was) {
         float behind = (dx * v[0] + dz * v[1]) / fast;     // along the way they go. Below 0: too far ahead
         if (off > 2 && behind < off / 2) behind = off / 2;
         need = fast + Clamp(behind, -2, 6) * 0.9f;
-        o.to[0] += v[0];                                   // aim a second ahead, so they do not slow down for the spot
-        o.to[2] += v[1];
+        memcpy(o.to, a.aim, 12);                           // ahead, so they do not slow down for the spot
         if (need < 0.6f) return o;
     }
     // Changing between walk, jog and run costs time, so near a border they keep what they have.

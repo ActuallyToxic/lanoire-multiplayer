@@ -24,9 +24,10 @@ struct Follow {
     DWORD partner;         // who is being steered, 0: nobody
     Mirror mirror;         // give it every message, also while nobody is steered
     struct { double sum; int n; float worst; } off[3];   // the other player standing, walking, running
-    int orders, begins;
+    int orders, begins, failed, slow;   // failed, slow: orders the game found no way for, or was still working on at the next one
     DWORD far_;
     float fastest;
+    struct { int n, quick; double after, off; } starts;   // runs: how many, how many got up to speed within 3 s, after how long, worst distance
     Cure cure;
 
     void Clear(const Game& g, const Legs& l, const char* who, DWORD say);
@@ -37,6 +38,11 @@ struct Follow {
 private:
     DWORD t0, tick, said, spoke;
     int was, off_foot;
-    float before[3], spot[3];
+    float before[3], sent[3];
+    Ahead look;
+    DWORD run_at, run_quick;
+    float run_off;
+    bool running, timing;              // timing: in the first 3 seconds of a run
     bool have, quiet;
+    void RunStart(float fast, float going, float d, DWORD now);
 };
