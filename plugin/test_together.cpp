@@ -157,6 +157,10 @@ int main() {
     Check("partner gone, as in a load: let go, not touched", !held[0] && t[0].role);
     manager[0][5] = P(0, 2); Go(5);
     Check("another partner after it: goes on with that one", held[0] == P(0, 2));
+    Both(10); manager[0][5] = 0; Go(1); manager[0][4] = 0xDEAD0000; Go(5);
+    Check("your own person is gone too, as in a load: nothing is read from them", !held[0] && t[0].role && Says(0, "no player"));
+    manager[0][4] = P(0, 0); manager[0][5] = P(0, 1); Go(5);
+    Check("both are back after the load: it goes on", held[0] == P(0, 1));
     Both(10); manager[1][5] = P(1, 2); Go(12);
     Check("guest gets another partner: old look back, then swapped again", undressed[1] == 1 && dressed[1] == 2);
 
@@ -171,7 +175,7 @@ int main() {
     Check("both pressed F3: nothing starts, and both are told", !held[0] && !held[1] && !dressed[0] && !dressed[1] && Says(0, "both pressed F3") && Says(1, "both pressed F3"));
     World(10); no_dress = "their bodies are not the same kind"; Begin(0, HOST); Begin(1, GUEST); Go(60);
     size_t n = 0, at = 0; while ((at = lines[1].find("Looks not swapped", at)) != std::string::npos) { n++; at++; }
-    Check("the look can not be swapped: said once, walking still works", n == 1 && held[1]);
+    Check("the look cannot be swapped: said once, walking still works", n == 1 && held[1]);
     World(10); Begin(0, HOST); Go(5); One(0, KEY_END); Go(2);
     Check("no friend: ends cleanly", !t[0].role && Says(0, "never seen"));
 

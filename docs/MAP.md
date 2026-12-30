@@ -236,10 +236,8 @@ Best first idea (THEORY): take over the partner. The game already spawns, animat
 - Whether two bodies far apart work, since the city loads around one player
 - What the 373 fields without an owner belong to
 
-## Next tests, in order
-1. Read only: find the current animation or movement state, and the car a person is in.
-2. Change the game for the first time: a small plugin that moves the partner. Back up saves first.
-3. Drive the partner from recorded movement, then from a second PC.
+## Next tests
+They are in the plans: [two PCs](PLAN-second-pc.md) for the bodies, [one shared world](PLAN-true-multiplayer.md) for the case.
 
 ## Field type codes
 Guesses from the names: 3 decimal number, 4 yes/no, 5 vector, 7 position and rotation, 30 pointer, 40 link to another object.

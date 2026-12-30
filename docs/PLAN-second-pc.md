@@ -1,6 +1,6 @@
 # Plan: two PCs, the host is the main officer and the guest is the partner
 
-Written 2026-12-29. **Plan only. Nothing here is built.** Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY.
+Written 2026-12-29. **Tests A, B, D and R are built and have run, none of them has fully passed yet. The clue part is not built.** Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY.
 DOCS means Valve's own page says so (sources at the end).
 
 **What the user wants (2026-12-29):**
@@ -68,8 +68,8 @@ This needs both PCs in the same case with the same clues, so it comes after the 
 | Plain UDP | Simple, no Steam needed | Over the internet someone must open a router port, and both see each other's address |
 
 **Choice: Steam.** The game's `steam_api.dll` has `SteamNetworking`, version `SteamNetworking005`, and the game does not use
-it (READ), so we would not be in its way. That it still works for this game is THEORY until test B.
-Keep the connection in one small file, so plain UDP can replace it if test B fails.
+it (READ), so we are not in its way. It works for this game: test B connected two PCs (TESTED).
+The connection is in one small file, so plain UDP can replace it if that is ever needed.
 
 - Steam lets the other side in when it asks, or when we have sent them something ourselves (DOCS). So both PCs simply start sending.
 - Use the send type that never waits for a lost message (`UnreliableNoDelay`). A late position is worthless.
@@ -85,22 +85,22 @@ headers of `SteamNetworking005`. The plugin does nothing if the game's Steam fil
   The longest silence is exactly the longest of these, so the holes were on this side and not in the connection.
 - Before the long one, after 152 seconds with 97.9 seconds of standing still in it: 0.61% lost.
 - The average time there and back (24.5 s) says nothing: messages that waited while the game stood still count as slow.
-- THEORY: the game stops when you alt-tab. So stay in the game for the whole run, against step 5 below. It also means that
-  a player who alt-tabs stops sending, which rule 6 has to cover.
-- ActuallyToxic's log of the same run is not compared yet.
+- The game stops when you alt-tab (READ, see "Leaving the window" below). So without that fix a player who alt-tabs stops sending,
+  which rule 6 has to cover.
+- ActuallyToxic's log of the same run is compared under "How to run test B".
 
 Second run, 00:51, Abtrifunyun's side, meant to be short: 177 seconds, 2391 messages came, **0.33% lost**, direct again. The game stood still once,
 27.2 seconds, in the first 38 seconds. After that it kept running and nothing was slow: about 40 ms there and back, worked out from the
 averages in the log. The plugin says NOT FINISHED, because it wants 5 minutes. So the loss is under the mark, the length is not met.
 
-### Leaving the window (alt-tab): fix built 2026-12-30, not run in the game yet
+### Leaving the window (alt-tab): fix built 2026-12-30, no result in the game yet
 When the game's window is no longer in front, the main loop goes into a waiting loop (`0xC6BBE0`) until it is in front again (READ).
 Nothing else runs then: no world, no Steam call, no messages. The option `-ignorefocus` (Rockstar's own, DOCS) skips that. See [MAP.md](MAP.md).
 `plugin/focus.cpp` does the same as the option, but only while the connection is on. So nobody has to set anything, and alone the game pauses as always.
 - The game reads the keyboard only while it is in front, and the mouse only while its window is active (READ). What you type elsewhere does not reach it.
 - But it would keep the last state: a held W would stay down (READ). So the plugin lets go of all keys when you leave.
 - It does not work with `Fullscreen:YES` (READ). The log says so.
-- **Test:** both press F3, one leaves the window for 20 seconds while walking, comes back. The log says how long the game stood still.
+- **Test:** both connect, one leaves the window for 20 seconds while walking, comes back. The log says how long the game stood still.
   Pass: under half a second, and the person stops walking. Both PCs need this version of the plugin.
 
 ### How to run test B
@@ -110,7 +110,7 @@ It takes the place of any other `lanoiremp.asi`. It changes nothing in the game.
 2. Send each other the number in `lanoiremp-my-id.txt`, privately. Never put it on GitHub.
 3. Both put the OTHER person's number in `lanoiremp-friend.txt` and save it.
 4. Both press **F3** again. A beep, and "Your friend is there" in `lanoiremp.log`, mean it works.
-5. Leave both games running for 6 minutes. You can play, open menus and alt-tab.
+5. Leave both games running for 6 minutes. You can play and open menus. No alt-tab with a version without `plugin/focus.cpp`.
 6. Both press **F3** again, before quitting. The log ends with RESULT. Compare both logs.
 
 **First run, 2026-12-30, 6 min 25 s:** Steam connects the two games directly (TESTED). 378 messages came, none lost, best trip under 30 ms.
@@ -159,7 +159,7 @@ Sent 20 times a second. 36 bytes, so under 1 KB a second each way. BUILT: `plugi
 | State | On foot, in a car, or something else |
 
 ## What the receiving PC does
-1. Keep the last 2 seconds of messages as a path, the same kind the F7 test records.
+1. Keep the last 3 seconds of messages as a path, the same kind the F7 test records.
 2. Play it about 200 milliseconds late, so one lost message does not matter. The number is a guess to be tuned.
 3. Steer the partner with the game's own walking functions. TESTED with a recording.
 4. **Hold the partner once, when connecting, and keep holding.** One run that began this way went perfectly (TESTED once).
@@ -190,7 +190,7 @@ Each one has to pass before the next.
 | A | **Live mirror.** The partner copies you 2 seconds late, with no recording. The messages go through the real packing and checking code, but stay on one PC | 1 | 5 minutes with walking, running and stops. Under 1.5 m off when walking and 3 m when running. No crash | Tune the running, or read the stuck log |
 | B | **Hello.** Both games send a counter through Steam. Nobody moves | 2 | 5 minutes, under 2% lost, both logs show the delay | Use plain UDP |
 | C | **One way.** DROPPED, the user does not want it (2026-12-30). D comes instead | - | - | - |
-| D | **Both ways**, with the roles. Chosen by the user, 2026-12-30 | 2 | 10 minutes, 5 of them together, no crash on either PC. Under 1.5 m off when walking, under 2% lost, no silence | Find which side stops first |
+| D | **Both ways**, with the roles. Chosen by the user, 2026-12-30 | 2 | 10 minutes, 5 of them together, no crash on either PC. Under 1.5 m off when walking, counted after a minute of walking. Under 2% lost, under 5 s of silence and under 5 s of standing still in all | Find which side stops first |
 | R | **Roles.** Swap the looks on one PC: you look like the partner, the partner looks like the main officer | 1 | Both looks are right for 10 minutes, also after a load. You can still walk, drive and inspect a clue. No crash | Try the real switch |
 | E | **Rough spots.** Alt-tab, pause menu, getting in a car, one player quits | 2 | The other game goes on, the partner just stands | Fix each one |
 | F | **One clue.** The guest inspects a clue in a case | 2 | It is in the host's notebook too, once, and the case goes on | Send the saved bytes of the clue instead of the step |

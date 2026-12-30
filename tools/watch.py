@@ -28,6 +28,8 @@ while time.time() - t0 < secs:
         print('%3ds player x %.1f y %.1f z %.1f' % ((shown,) + a[12:15]), ' partner %.1f m away' % math.dist(a[12:15], p[12:15]) if p else ' no partner')
     time.sleep(.05)
 rows = [r for r in rows if r[1] and r[2]]
+if len(rows) < 6:
+    sys.exit('Not enough to check. Load a save first, and watch for at least a second.')
 speed = []
 face = {n: [] for n in ('row0', 'row1', 'row2')}
 for a, b in zip(rows[::5], rows[5::5]):

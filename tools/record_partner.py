@@ -1,10 +1,12 @@
 """Read only. Waits for the game, then saves the partner's movement data 20 times a second while the partner is held.
 Each row: time, position (3 floats), 0x200 bytes of the movement part, 0x60 bytes of the idle
 animation part, 20 on/off bytes for the moves (7 = walk, 8 = stand), 0x100 bytes of the animation part at +0xB90.
-Usage: record_partner.py out.bin   Ends when the game closes, or after 90 minutes."""
+Usage: python -I record_partner.py out.bin   Ends when the game closes, or after 90 minutes."""
+import os
 import struct
 import sys
 import time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from live import Game, PCM, PE32, k, walk
 
 ROW = struct.Struct('<d12s512s96s20s256s')

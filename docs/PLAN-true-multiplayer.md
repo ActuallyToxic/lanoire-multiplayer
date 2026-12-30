@@ -1,6 +1,6 @@
 # Plan: true multiplayer, one shared world
 
-Written 2026-12-29. The newest work is on the branch `clue-test`, which has everything from `car-test`. **Tests 1, 2 and 3 passed in the game, and test 5 as far as one PC can show. Nothing has been sent to a second PC yet.**
+Written 2026-12-29. The code is on `main`, new work starts on the branch `clue-test`. **Tests 1, 2 and 3 passed in the game, and test 5 as far as one PC can show. Nothing of the shared world has been sent to a second PC yet.**
 Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. REPORTED means another project's page says so.
 
 ## Who does what (2026-12-29)
@@ -12,13 +12,13 @@ So we do not build the same thing twice. Change this list when it is no longer r
 | Abtrifunyun | The shared world: cars, clues, objectives, through the game's own save code | `clue-test`, this plan |
 
 Both meet when a second PC joins: the body and the world can use the same connection.
-Only one plugin at a time for now. Both take over the same Steam call. Keys: F11 notebook test (was F5 until 2026-12-30), F6 car test. ActuallyToxic's: F2, F3, F5, F7, F8, F9.
+Only one plugin at a time for now. Both take over the same Steam call. Keys: F11 notebook test (was F5 until 2026-12-30), F6 car test. ActuallyToxic's: F2, F3, F4, F5, F7, F8, F9.
 
 ## Why a second plan
 The [partner plan](PLAN-partner-plugin.md) sends positions only. The two people line up, but each PC still runs its own
 traffic, pedestrians, clues and case. Those drift apart and nothing pulls them back together.
 
-**The rule on this branch: one PC, the host, owns the world. The guest shows a copy of it.**
+**The rule in this plan: one PC, the host, owns the world. The guest shows a copy of it.**
 When the two differ, the host is right and the guest gets corrected.
 
 ## What we can take from Seamless Co-op
@@ -46,8 +46,8 @@ Closer to our case is Skyrim Together. Skyrim had no multiplayer either. REPORTE
 | It is plain memory | While saving or loading, the game points it at a `StaticContinuousMemoryStream` (table `0x11AF5CC`), then sets it back to 0. See `0x870770` and `0x870FC0` | READ |
 | Story objects are covered | `Clue`, `CaseClue`, `CaseScene`, `CaseVehicle`, `Actor`, `ObjectiveNotebookEntry`, `Trigger`. Not `Door`, which has no save code of its own | READ |
 | Names for objects | Paths such as `root.cases.homicide.AH003.Acts...`. The same name on both PCs could be the object's ID | READ, use is THEORY |
-| Mission steps | 278 classes come straight from `Action`. Method 2 runs the step (seen in `TeleportActorAction`, `0x906380`) | READ |
-| A way to connect | The game's `steam_api.dll` exports `SteamNetworking`. The game does not use it | READ, use is THEORY |
+| Mission steps | 285 classes come straight from `Action`. Method 2 runs the step (seen in `TeleportActorAction`, `0x906380`) | READ |
+| A way to connect | The game's `steam_api.dll` exports `SteamNetworking`. The game does not use it (READ). Our plugin connects two PCs with it | TESTED |
 
 **The main idea (THEORY):** use the game's own save code as the network format. The host saves one object into our memory,
 we send the bytes, and the guest loads them into the object with the same name.

@@ -3,7 +3,7 @@
 Two players walking around together in L.A. Noire on PC. The host plays the main officer. The player who joins is the partner,
 on both screens.
 
-**Status, 2026-12-30: an early test, not a finished mod.** Two PCs have been in it together once, for 58 seconds. You can not play
+**Status, 2026-12-30: an early test, not a finished mod.** Two PCs have been in it together once, for 58 seconds. You cannot play
 the story together yet. Expect bugs, and back up your saves first.
 
 ## What works
@@ -76,7 +76,7 @@ Then copy `build/together/lanoiremp.asi` into the game's `plugins` folder.
 - [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the first steps, moving the partner on one PC
 - `plugin/`: the source of the plugins and their tests. `build.sh` lists each plugin and its keys
 - `map/`: lists of the game's classes, fields, managers and what it can save
-- `tools/`: the scripts that made those lists. None of them change the game
+- `tools/`: the scripts that made those lists, and some that look at the running game. None of them change the game
 
 Every plugin is called `lanoiremp.asi`, so only one can be in the game at a time.
 

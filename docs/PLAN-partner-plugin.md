@@ -1,6 +1,6 @@
 # Plan: a plugin that moves the partner
 
-Written 2026-12-29. **Steps 0 to 2 are done: our code can place the partner. Step 3 works in a short test: the partner stays put while held.** Labels are the same as in [MAP.md](MAP.md).
+Written 2026-12-29. **Steps 0 to 2 are done: our code can place the partner. Step 3 works in a short test: the partner stays put while held. Step 4 passed once at walking speed, running is still too far off. Step 5 has its own plan, and ran once on two PCs.** Labels are the same as in [MAP.md](MAP.md).
 
 **The question to answer:** can our code put the partner where we want, and do they stay there without a crash?
 If yes, a second player can control that body.
@@ -166,7 +166,7 @@ Speeds are picked from metres a second: walk under 2.2, jog under 3.8, run under
 - **Pass:** they walk the whole path with moving legs, on average within 1.5 metres of the right spot. No crash.
 
 ### 5. Second PC
-Planned in [PLAN-second-pc.md](PLAN-second-pc.md). Nothing is built.
+It has its own plan: [PLAN-second-pc.md](PLAN-second-pc.md). Built, and run once on two PCs on 2026-12-30.
 
 ## What could go wrong
 | Problem | What we do |
@@ -178,5 +178,6 @@ Planned in [PLAN-second-pc.md](PLAN-second-pc.md). Nothing is built.
 | Partner missing in some scenes | Do nothing until they are back |
 
 ## Not planned yet
-Cars, shooting, cases, joining over the internet, and two players far apart.
+Shooting, and two players far apart. Joining over the internet is in [PLAN-second-pc.md](PLAN-second-pc.md), cars and cases are in
+[PLAN-true-multiplayer.md](PLAN-true-multiplayer.md).
 V-Patch's code has a non-commercial licence. We only read it to see how plugins load, and copy none of it.

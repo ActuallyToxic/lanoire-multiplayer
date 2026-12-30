@@ -161,10 +161,10 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
         }
     } else if (why) {
         fine = now;
-        bool far_away = follow.mirror.any && Flat(follow.mirror.last, player ? Pos(player) : follow.mirror.last) > kNear;
+        bool far_away = me && follow.mirror.any && Flat(follow.mirror.last, Pos(player)) > kNear;
         if (why != told && !(told && !strcmp(why, told))) { Log("Not walking together: %s", why); near_said = now - 10000; }
         told = why;
-        if (far_away && me && hello.their_front != 2 && now - near_said >= 10000) {
+        if (far_away && hello.their_front != 2 && now - near_said >= 10000) {
             near_said = now;
             const float *a = Pos(player), *b = follow.mirror.last;
             Log("  %.0f m apart. You %.0f %.0f %.0f, your friend %.0f %.0f %.0f", Flat(a, b), a[0], a[1], a[2], b[0], b[1], b[2]);
