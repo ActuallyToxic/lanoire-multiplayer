@@ -1,0 +1,36 @@
+# Test logs of Second Badge
+
+This branch only holds logs. The code is on `main`. Never merge this branch into `main`.
+
+## How things are named
+
+    runs/run04_2026-12-30_1722_59fc296/host_secondbadge.log
+         |     |          |    |       |    |
+         |     |          |    |       |    the name the game gave the file
+         |     |          |    |       host, guest or alone
+         |     |          |    version both played: the first 7 characters of the commit
+         |     |          start time of the host's log, 24 hours
+         |     date, year first
+         number of the test, two digits
+
+- One folder for each test. Both players put their files in the same folder.
+- `host_` is the one who opened the game, `guest_` the one who joined, `alone_` a test on one PC.
+- Two files each: `secondbadge.log` (short) and `secondbadge-events.log` (everything that happened).
+- Upload the files as they are. Do not change or replace a log that is already here.
+- New test: take the next number and add a line to the list below.
+
+## Before you upload
+
+This repository is public, so everybody can read these files.
+- Never upload `secondbadge-friend.txt` or `secondbadge-my-id.txt`. They hold Steam IDs.
+- Search the logs for `7656119` (that is how a Steam ID starts), your name and `Users\`. There should be nothing.
+
+## How to add your files
+
+On GitHub: pick the branch `logs`, open the folder of the test, then **Add file > Upload files**. Rename them on your PC first.
+
+## The tests
+
+| Test | Date and start | Version | Here | Missing | In short, from the logs here |
+|---|---|---|---|---|---|
+| run04 | 2026-12-30 17:22 | `59fc296` | host, both files | guest, both files | No crash. Joined through the pause menu. The host's PC saw 8 fence jumps of the guest: the partner jumped 5 himself, was put over 1 time and stayed 1 time because the guest came back. When he jumped, he was over 2.1 to 5.5 seconds after the guest had landed. Put back on the path 15 times. One ladder climbed, 5.0 m, after the guest was already up. Running 3.16 m off on average, walking 0.98 m |
