@@ -209,6 +209,17 @@ From the guest's log (Abtrifunyun). 8 min 52 s, no crash, neither game stood sti
 
 It says NOT FINISHED only because it was shorter than 10 minutes.
 
+From the host's log (ActuallyToxic), the same run:
+
+| What | Result |
+|---|---|
+| Game | No crash, never stood still, 60 fps, all 386 listeners in place. 0.07% lost |
+| Walking | 1.45 m off on average, running 2.79 m |
+| Fences | The guest jumped 29 times, some of them on the spot. The partner jumped 3 times |
+| Standing on something | At 16:37:51 to 16:38:11 the guest stood on top of something 1.7 m high (`-945.3 102.5 3508.1`). **The partner did not get up there.** They stayed on the ground beside it and were stuck 3 times (TESTED). Not looked into yet |
+| Too far off | Put back on the path 8 times |
+| Cars | The same mistake: "there is no empty car near" with parked cars around. The fix is in 727b335, not tried in the game yet |
+
 ### The event log (built 2026-12-30, works in the game)
 `secondbadge-events.log`, next to the plugin. The last five games are kept, 32 MB each at most. It only listens. To send one over: it holds no Steam IDs.
 

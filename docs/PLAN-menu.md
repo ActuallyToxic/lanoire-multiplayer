@@ -1,6 +1,6 @@
 # Plan: a multiplayer menu with friend invites
 
-Written 2026-12-30. **Step M1 works in the game: 1 of the 3 times it needs.** The rest is not built. Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. DOCS means Valve's own page says so.
+Written 2026-12-30. **Step M1 works in the game: 1 of the 3 times it needs.** M2 is done, M3 is built and not tried in the game yet. Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. DOCS means Valve's own page says so.
 HEADER means it comes from a public copy of Steam's headers for the exact version this game has.
 
 **What the user wants (Abtrifunyun, 2026-12-30):** nobody should need a Steam ID. A real menu, and invites from your own Steam friends list.
@@ -62,9 +62,46 @@ In `build/together`, source `plugin/party.cpp` (who may join, and when) and `plu
 - No answer from the host for a minute: the friend stops trying, and the log says why.
 - A host that is open keeps running when they leave the window. Else it would not notice the friend.
 
-**Test in the game, alone:** press F8, wait half a minute, F8 again. The game goes on, and the log does not say that Steam refused the button. Any Steam friend who is online can
+### M2, read on 2026-12-30
+Everything is in [MAP.md](MAP.md), "The pause menu and the yes or no box". In short: confirm on the Social Club tab only opens Rockstar's overlay, through one address in a
+list. So that address is the one to answer. The game's own yes or no box takes our words.
+
+### M3 as built
+Source `plugin/menu.cpp`. The Social Club tab is now called **Multiplayer**. It asks one question at a time in the game's own box. The left button does it, the right one is
+Next or Back, and Escape leaves.
+
+| When | It asks |
+|---|---|
+| A friend is in the game and has it open for others | "NAME has an open game. Join them?" **Join** |
+| A friend is in the game | "NAME is in L.A. Noire. Invite them?" **Invite**. This opens your game and sends Steam's own invite |
+| Nobody is | "Open your game, so one can join later?" **Open** |
+| Your game is open | "Waiting for a friend." **Close**, then the friends again |
+| You play together | "You are playing with NAME." **Leave**, then "Swap the looks?" **Swap** |
+
+- The friend does not need Steam's window: they open the same tab and pick Join. Their menu reads what Steam shows about the host (methods 36 and 8, HEADER).
+- Rockstar's Social Club overlay cannot be opened from the pause menu any more while the plugin is in.
+- F8, F5, F3 and F4 still work. If the menu is not as expected, the log says so and only the keys are there.
+- Names only show in the box, never in the log. Letters the game's font may not have are left out.
+
+**Tested outside the game:** `plugin/test_menu.cpp`, with a made-up menu, and with the game's own code from `LANoire.exe` run by the test: its pause menu frame, its text
+function and its function that opens a box. **Not shown yet:** how it looks, and if the tab's label is of the kind we know. The log says that the first time you pause.
+
+**Test with two:** at the end of this page.
+
+**Test in the game, alone (old, before all tests were done by two):** press F8, wait half a minute, F8 again. The game goes on, and the log does not say that Steam refused the button. Any Steam friend who is online can
 look if your name has Join Game in between. You cannot see it on yourself.
 **Test with two:** the table above, M1. Both need this version.
+
+## Test M3 with two
+Both need the same build, the same place in free roam and a partner each. Nobody presses F8.
+1. Both press Escape. The tab says Multiplayer, not Social Club.
+2. The host picks it, sees the friend's name and picks **Invite**.
+3. The friend opens the same tab and picks **Join**. Both close the menu. After a few seconds both walk with their friend.
+4. Go on playing (cars, walking, a high climb). In the middle the friend picks **Swap** once, and once more.
+5. The friend picks **Leave**, then joins again the same way. That is also the second time for M1.
+6. At the end the host picks **Leave**.
+
+Pass: all of it without a function key. If a step fails, F8 still works. Keep both logs.
 
 ## Rules
 - Only Steam friends can join. Everyone else is ignored, as now.
@@ -77,7 +114,7 @@ look if your name has Join Game in between. You cannot see it on yourself.
 - If Steam shows Join Game for this old game. It should (DOCS), but nobody has tried it here.
 - If you can press Join Game while your own game is still closed. Steam would start it with our text on the command line (DOCS), but the game starts through its
   own launcher first. So for now both start the game first.
-- What happens in the game when the pause menu's Social Club tab is chosen, and if another action can take its place.
+- If Steam gives a friend's text (`connect`) to the other player's game right away. The Join button in our menu needs that.
 
 ## Known since
 - Opening the pause menu does not stop our plugin (TESTED on one PC, 2026-12-30: paused for about 10 seconds with F3 on, and the log shows no stop).

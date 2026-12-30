@@ -159,6 +159,23 @@ to save or method 5 to load. The game's own save code does exactly this. TESTED 
 
 `PCKeyboard` (table `0x1238988`) and `PCMouse` (`0x123899C`) keep the last state when they cannot be read.
 
+## The pause menu and the yes or no box (READ, used by `plugin/menu.cpp`)
+Every open screen is in a list: manager at `0x1526684`, first at `+0x74`, end at `+0x78`. Its function `0xC6AB50` runs them from the top one down. A screen's state is
+at `+0xB0`: 1 opening, 2 open, 3 closing, 0 gone. Method 12 opens it, method 15 is its frame (seconds, input). A frame that answers yes keeps the input from the screens below.
+
+| What | Where |
+|---|---|
+| The pause menu | `UIPauseMenu`, table `0x12319FC`, pointer at `0x15267D4` |
+| Its tabs | 8 from `+0xE0`, 0x24 bytes each: Map, Log, Outfits, Statistics, **Social Club (`+0x170`)**, Options, Restart, Quit. The first 2 bytes link to the label, byte 2 says if it can be chosen |
+| The chosen tab | `+0x200` |
+| What happens on confirm | a list of 8 addresses at `0xBFA2D8`. Social Club's is at `0xBFA2E8` and goes to `0xBF9F76`, which only opens Rockstar's overlay. Going on at `0xBF9F8C` skips that |
+| The yes or no box | `UIYesNo`, table `0x12316CC`, pointer at `0x15268D0`. Title `+0xE0`, text `+0x104`, left `+0x128`, right `+0x14C`, OK `+0x170` |
+| Its kind | `+0x1F8`: 0 two buttons, 4 only OK. 2 has three, but then the text changes with the button, and we do not use it |
+| Its answer | `+0x20C`: 1 left or OK, 0 right or Escape. Read it when the box has left the list |
+| Own words in it | set `+0x1F7`, then the box does not look its words up. The game does this itself at `0xC045F0` |
+| Write on a label | `0xC6FBE0` (label in ecx; text, 0). Text: a pointer, the length, the room. The label needs something at `+0xD0`, and shows when `+0x88` is 1 |
+| Open a screen | `0xC6C9B0` (manager in eax, screen in edi). Never while it is still in the list |
+
 ## The main loop (READ)
 | Address | What it does |
 |---|---|
