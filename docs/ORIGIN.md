@@ -1,0 +1,37 @@
+# Where this mod comes from
+
+Written 2026-12-30. This is our own work. The commits in this repo show it step by step, from the first map of the game to two PCs walking together.
+
+## Where each part comes from
+| Part | Source |
+|---|---|
+| Addresses, classes and fields of the game | Read from our own copies of `LANoire.exe` with the scripts in `tools/`. Anyone with the game can run them and get the same lists |
+| Walking, placing and changing the look of the partner | The game's own functions, found by reading the program and tested in the game |
+| Saving and loading cars, clues and objectives | The game's own save code, found the same way |
+| Connecting two PCs | Steam, through the file the game already has. The order of its functions is from public Steam headers, the rest from Valve's own pages |
+| All code in `plugin/` and `tools/` | Written for this repo, with help from Claude. No code from another mod is in it |
+
+Read for ideas only, no code taken: V-Patch (how a plugin loads), Seamless Co-op and Skyrim Together (how players share a world).
+
+## Other multiplayer projects for this game
+There is another one, Noire Multiplayer. We found it on 2026-12-30, after our first run with two PCs. Only its public web pages were read, to make sure that
+ours is different. Its program was not downloaded, run or taken apart, and nothing from it is used here.
+
+| | This mod | That project, by its own pages |
+|---|---|---|
+| Made for | Two friends playing the story together | Servers with many players, who write their own roleplay |
+| World | The host's own game, shared through the game's save code | Its own server program |
+| Second player | Takes the place of the partner the game already has | Adds new people to the city |
+| Joining | One Steam friend, no server | A server list in its own launcher |
+| Code | Open | Not public |
+
+## Rules, so it stays this way
+- Do not download, run or take apart the other project's program. Do not copy its text, pictures or names.
+- Write down where a finding comes from, as in [MAP.md](MAP.md).
+- No code from other mods, unless its licence allows it and it is named here.
+- Never use Rockstar's logos, art or music. This is a fan project, not made or approved by Rockstar Games.
+
+## Still to do
+- ActuallyToxic has to confirm that this page is right for their part too.
+- Our files are called `lanoiremp`. The other project uses the same word in its server settings. It is just short for "L.A. Noire multiplayer", but ours gets
+  another name so nobody mixes them up.

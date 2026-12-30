@@ -75,6 +75,7 @@ Then copy `build/together/lanoiremp.asi` into the game's `plugins` folder.
 - [docs/PLAN-true-multiplayer.md](docs/PLAN-true-multiplayer.md): one shared world, with the host in charge
 - [docs/PLAN-menu.md](docs/PLAN-menu.md): a menu with invites from the Steam friends list, so nobody needs a Steam ID. Only a plan
 - [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the first steps, moving the partner on one PC
+- [docs/ORIGIN.md](docs/ORIGIN.md): where every part of this mod comes from
 - `plugin/`: the source of the plugins and their tests. `build.sh` lists each plugin and its keys
 - `map/`: lists of the game's classes, fields, managers and what it can save
 - `tools/`: the scripts that made those lists, and some that look at the running game. None of them change the game
