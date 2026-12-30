@@ -7,10 +7,12 @@ the partner 10 metres ahead with F8, and stop them following with F9.
 
 - [docs/MAP.md](docs/MAP.md): what is inside the game and what multiplayer would use
 - [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the next step, a plugin that moves the partner
+- [docs/PLAN-true-multiplayer.md](docs/PLAN-true-multiplayer.md): the other route, one shared world with the host in charge
 - `map/classes.csv`: game classes, with method table address and parents
 - `map/fields.csv`: named fields, with their offset inside the object
 - `map/singletons.csv`: where each manager's global pointer probably is
 - `plugin/`: the plugins' source and tests. `build.sh` builds ActuallyToxic's partner plugin, `build.py` the frame watcher
+- `map/save_objects.csv`: classes the game can save, with their save and load code
 - `tools/`: the scripts that made these. None of them change the game
 
 ## Remake the map
@@ -18,6 +20,7 @@ You need your own copy of the game, build 2675.1, and Python 3. Nothing else to 
 
     python -I tools/class_map.py "<game folder>/LANoire.exe" map/classes.csv
     python -I tools/field_map.py "<game folder>/LANoire.exe" map/classes.csv map/fields.csv map/singletons.csv
+    python -I tools/save_map.py "<game folder>/LANoire.exe" map/classes.csv map/save_objects.csv
 
 ## Look at the running game
 These open the game with read rights only. Load a save first.

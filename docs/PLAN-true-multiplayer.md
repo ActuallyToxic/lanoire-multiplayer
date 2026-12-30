@@ -1,0 +1,109 @@
+# Plan: true multiplayer, one shared world
+
+Written 2026-12-29 on the branch `true-multiplayer`. **Nothing here is built or tested in the running game yet.**
+Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. REPORTED means another project's page says so.
+
+## Why a second plan
+The [partner plan](PLAN-partner-plugin.md) sends positions only. The two people line up, but each PC still runs its own
+traffic, pedestrians, clues and case. Those drift apart and nothing pulls them back together.
+
+**The rule on this branch: one PC, the host, owns the world. The guest shows a copy of it.**
+When the two differ, the host is right and the guest gets corrected.
+
+## What we can take from Seamless Co-op
+Elden Ring was sold with online co-op (REPORTED, Wikipedia). L.A. Noire was not, and no player-to-player code was found
+in it. So we can copy the ideas, not the method.
+
+| Idea | Where | Use it here |
+|---|---|---|
+| One host, and the host's progress counts | Seamless docs | Yes |
+| Same game version and mod version for everyone | Seamless docs | Yes, check it when joining |
+| A separate save file for co-op | Seamless settings | Yes, a guest must never write over their own save |
+| Story flags are the weak spot, quests can go wrong | Seamless docs | Expect it. Send full state again, not only changes |
+
+Closer to our case is Skyrim Together. Skyrim had no multiplayer either. REPORTED by its wiki:
+- Position, animation and inventory are sent for every character. One PC owns each character, the others get updates.
+- A party leader decides dialogue and weather.
+- Several menus no longer pause the game. Random encounters can still differ between players.
+- Crashes and broken quests are still there after years of work.
+
+## What the game already has
+| Part | What was found | Known by |
+|---|---|---|
+| Save code per object | 332 classes come from `SaveObject`, and 231 of them have their own save and load code. Method 4 writes one object, method 5 reads it back. List: `map/save_objects.csv` | READ |
+| One shared stream | The pointer to it is at `0x13F1264`. 200 of the save functions and 218 of the load functions use it directly | READ |
+| It is plain memory | While saving or loading, the game points it at a `StaticContinuousMemoryStream` (table `0x11AF5CC`), then sets it back to 0. See `0x870770` and `0x870FC0` | READ |
+| Story objects are covered | `Clue`, `CaseClue`, `CaseScene`, `CaseVehicle`, `Actor`, `ObjectiveNotebookEntry`, `Trigger`. Not `Door`, which has no save code of its own | READ |
+| Names for objects | Paths such as `root.cases.homicide.AH003.Acts...`. The same name on both PCs could be the object's ID | READ, use is THEORY |
+| Mission steps | 278 classes come straight from `Action`. Method 2 runs the step (seen in `TeleportActorAction`, `0x906380`) | READ |
+| A way to connect | The game's `steam_api.dll` exports `SteamNetworking`. The game does not use it | READ, use is THEORY |
+
+**The main idea (THEORY):** use the game's own save code as the network format. The host saves one object into our memory,
+we send the bytes, and the guest loads them into the object with the same name.
+
+## Who owns what
+| Thing | Owner | Sent |
+|---|---|---|
+| Your own body | You | About 20 times a second: position, facing, movement |
+| Cars | The driver. Host if empty | About 20 times a second while moving |
+| Partner, suspects, case people | Host | About 10 times a second |
+| Clues, objectives, notebook, doors | Host | When it changes, and a full copy now and then |
+| Interviews and cutscenes | Host starts them for both | Start, choice, end |
+| Traffic and pedestrians | Host. Version 1: both off | Later |
+| Time and weather | Host | Every few seconds |
+
+The numbers are starting points to try, not measured.
+
+## How a desync gets fixed
+1. The host makes a short check number from each story object's saved bytes and sends the list every few seconds.
+2. The guest does the same and compares.
+3. If one differs, the guest asks for that object and loads the host's bytes.
+4. If that fails, the guest loads the host's whole case state.
+
+Every mismatch is logged with the object's name, so we can see what drifts.
+
+## What the guest must stop doing
+Starting its own mission steps, spawning its own traffic and pedestrians, and saving. Without this the guest's game keeps
+making its own story. How to turn each one off is not known yet.
+
+## Tests, in order
+Each step has to pass before the next one. The safety rules in the partner plan apply here too.
+
+| # | Test | Pass | If it fails |
+|---|---|---|---|
+| 0 | No code. Load the same save on both PCs | Same case, objective and clues on both | Look at what differs first |
+| 1 | The watcher plugin from the partner plan | One spot runs every frame on one thread | Try other spots |
+| 2 | Save one object (a `CaseVehicle`) into our memory, twice | Same bytes both times, no crash | Check when the game itself calls it |
+| 3 | Move that car, then load the bytes back | The car returns, no crash | Try during a load screen, then only story objects |
+| 4 | Send the bytes to the second PC and load them there | The car moves on the other PC | Compare names and bytes of both |
+| 5 | Same with a clue and an objective | The guest's notebook matches the host's | Send the mission step instead of the state |
+| 6 | Stop the guest's own mission steps | 10 minutes in one case, no mismatch in the log | Log which step still ran |
+| 7 | A body for the second player that is not the partner | Both players and the partner in one scene | Use the partner for now |
+| 8 | One short case from start to end | Both reach the same ending | Fix what the log names |
+
+**Test 3 decides it.** The game normally loads objects behind a load screen. If loading one in the middle of play works, this
+plan is realistic. If not, we send mission steps instead, which is more work.
+
+Test 0 copies a save file. Back up the saves on both PCs first, and switch cloud saves off for it.
+
+## Hard parts
+- **Two places at once.** The city loads around one player. Version 1: both stay in the same area.
+- **Interviews.** They take over the screen. Version 1: the host asks, the guest watches.
+- **Pausing.** Notebook and menus may stop the game. Then the other player's world must wait or go on without them.
+- **Links between objects.** Saved bytes may hold addresses that only fit one PC. Test 4 shows it.
+- **Plain bugs.** Skyrim Together still has broken quests after years. Expect the same.
+
+## Another way, if this fails
+Run one game only. The host's PC runs both bodies and sends the guest a picture. It cannot desync, because there is only one
+world. The problem is that both would share one camera, unless the game can draw two views. Only class names were searched
+for that, and nothing was found.
+
+## Shared with the partner plan
+The watcher plugin, and placing a body with `0x541340`. That work is useful for both, so it should stay on `main`.
+
+## Sources
+- Seamless Co-op: https://ersc-docs.github.io/faq/
+- Skyrim Together: https://wiki.tiltedphoques.com/tilted-online/ (technical overview and features)
+- Elden Ring's own online play: https://en.wikipedia.org/wiki/Elden_Ring
+
+Skyrim Together's code is GPLv3. We take ideas only and copy no code.
