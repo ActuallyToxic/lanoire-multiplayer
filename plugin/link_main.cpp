@@ -1,9 +1,10 @@
 // Test B for L.A. Noire build 2675.1. F3 says hello to one friend through Steam, F3 again ends it. It changes nothing in the game:
-// no person, no car, no save. It sends 28 bytes 20 times a second, only to the Steam ID in lanoiremp-friend.txt.
-// lanoiremp-my-id.txt gets this PC's own ID, to give to that friend. The log never has an ID in it.
+// no person, no car, no save. It sends 28 bytes 20 times a second, only to the Steam ID in partners-friend.txt.
+// partners-my-id.txt gets this PC's own ID, to give to that friend. The log never has an ID in it.
 #include "focus.h"
 #include "friend.h"
 #include "hello.h"
+#include "name.h"
 #include "support.h"
 #include "watch.h"
 
@@ -53,5 +54,5 @@ void Start() {
     if (!g_can_stay) Log("The game stops when you leave its window, so stay in it");
     g_steam = (void(__cdecl*)()) * slot;
     if (!SwapOne(slot, (void*)SteamHook)) { Log("Could not swap the entry. Doing nothing."); return; }
-    Log("Ready. F3 says hello to the friend in lanoiremp-friend.txt, F3 again ends it. It works in menus too.");
+    Log("Ready. F3 says hello to the friend in " MOD "-friend.txt, F3 again ends it. It works in menus too.");
 }

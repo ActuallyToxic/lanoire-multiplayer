@@ -1,21 +1,24 @@
 #!/bin/sh
 # Builds the plugins and their tests into build/. Needs llvm-mingw unpacked in compiler/.
-#   build/watch/lanoiremp.asi   only watches
-#   build/move/lanoiremp.asi    F8 sends the partner 10 m ahead, F9 stops them following, F7 copies your walk, F5 swaps your looks, F2 live mirror
-#   build/world/lanoiremp.asi   F6 saves and restores a car, F11 keeps your notebook in a file and loads it after a restart
-#   build/link/lanoiremp.asi    F3 says hello to one friend through Steam. Changes nothing in the game
-#   build/together/lanoiremp.asi  two PCs, both walk: F3 host, F4 guest, F5 looks, F9 lets the partner go
+#   build/watch/partners.asi   only watches
+#   build/move/partners.asi    F8 sends the partner 10 m ahead, F9 stops them following, F7 copies your walk, F5 swaps your looks, F2 live mirror
+#   build/world/partners.asi   F6 saves and restores a car, F11 keeps your notebook in a file and loads it after a restart
+#   build/link/partners.asi    F3 says hello to one friend through Steam. Changes nothing in the game
+#   build/together/partners.asi  two PCs, both walk: F3 host, F4 guest, F5 looks, F9 lets the partner go
+# The file name comes from plugin/name.h.
 # Another compiler folder: CXX=/path/to/i686-w64-mingw32-clang++ sh plugin/build.sh
 cd "$(dirname "$0")/.." && mkdir -p build/watch build/move build/world build/link build/together
+N=$(sed -n 's/^#define MOD "\([a-z-]*\)".*/\1/p' plugin/name.h)
+[ -n "$N" ] || { echo "No name in plugin/name.h"; exit 1; }
 CXX=${CXX:-compiler/bin/i686-w64-mingw32-clang++}
 F="-std=c++17 -O2 -Wall -Wextra -static"
 S="plugin/support.cpp plugin/watch.cpp plugin/place.cpp plugin/hold.cpp plugin/walk.cpp plugin/look.cpp plugin/message.cpp plugin/mirror.cpp plugin/follow.cpp plugin/disguise.cpp plugin/attach.cpp"
 P=
-"$CXX" $F -shared -o build/watch/lanoiremp.asi plugin/main.cpp $S -ladvapi32 & P="$P $!"
-"$CXX" $F -shared -o build/move/lanoiremp.asi plugin/move.cpp $S -ladvapi32 & P="$P $!"
-"$CXX" $F -shared -o build/world/lanoiremp.asi plugin/world_main.cpp plugin/world.cpp plugin/car.cpp plugin/notes.cpp plugin/notes_file.cpp $S -ladvapi32 & P="$P $!"
-"$CXX" $F -shared -o build/link/lanoiremp.asi plugin/link_main.cpp plugin/friend.cpp plugin/link.cpp plugin/hello.cpp plugin/focus.cpp plugin/place.cpp plugin/support.cpp plugin/watch.cpp -ladvapi32 & P="$P $!"
-"$CXX" $F -shared -o build/together/lanoiremp.asi plugin/together_main.cpp plugin/together.cpp plugin/focus.cpp plugin/friend.cpp plugin/link.cpp plugin/hello.cpp $S -ladvapi32 & P="$P $!"
+"$CXX" $F -shared -o build/watch/$N.asi plugin/main.cpp $S -ladvapi32 & P="$P $!"
+"$CXX" $F -shared -o build/move/$N.asi plugin/move.cpp $S -ladvapi32 & P="$P $!"
+"$CXX" $F -shared -o build/world/$N.asi plugin/world_main.cpp plugin/world.cpp plugin/car.cpp plugin/notes.cpp plugin/notes_file.cpp $S -ladvapi32 & P="$P $!"
+"$CXX" $F -shared -o build/link/$N.asi plugin/link_main.cpp plugin/friend.cpp plugin/link.cpp plugin/hello.cpp plugin/focus.cpp plugin/place.cpp plugin/support.cpp plugin/watch.cpp -ladvapi32 & P="$P $!"
+"$CXX" $F -shared -o build/together/$N.asi plugin/together_main.cpp plugin/together.cpp plugin/focus.cpp plugin/friend.cpp plugin/link.cpp plugin/hello.cpp $S -ladvapi32 & P="$P $!"
 "$CXX" $F -o build/test_together.exe plugin/test_together.cpp plugin/link.cpp plugin/hello.cpp plugin/follow.cpp plugin/disguise.cpp plugin/message.cpp plugin/mirror.cpp plugin/walk.cpp plugin/place.cpp & P="$P $!"
 "$CXX" $F -o build/test_link.exe plugin/test_link.cpp plugin/link.cpp plugin/hello.cpp plugin/message.cpp & P="$P $!"
 "$CXX" $F -o build/test_focus.exe plugin/test_focus.cpp plugin/focus.cpp plugin/place.cpp & P="$P $!"

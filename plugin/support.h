@@ -2,6 +2,6 @@
 #pragma once
 #include <windows.h>
 
-void Log(const char* fmt, ...);   // a line in lanoiremp.log, next to the plugin
+void Log(const char* fmt, ...);   // a line in partners.log, next to the plugin
 bool RightBuild();                // is this program L.A. Noire build 2675.1?
 void Start();                     // each plugin writes its own. Runs on its own thread

@@ -104,12 +104,12 @@ Nothing else runs then: no world, no Steam call, no messages. The option `-ignor
   Pass: under half a second, and the person stops walking. Both PCs need this version of the plugin.
 
 ### How to run test B
-Both PCs need the game on Steam and `build/link/lanoiremp.asi` in the game's `plugins` folder (with an ASI loader, as for the other plugins).
-It takes the place of any other `lanoiremp.asi`. It changes nothing in the game.
+Both PCs need the game on Steam and `build/link/partners.asi` in the game's `plugins` folder (with an ASI loader, as for the other plugins).
+It takes the place of any other `partners.asi`. It changes nothing in the game.
 1. Both start the game and press **F3** once. That makes two text files next to the plugin and says so in the log.
-2. Send each other the number in `lanoiremp-my-id.txt`, privately. Never put it on GitHub.
-3. Both put the OTHER person's number in `lanoiremp-friend.txt` and save it.
-4. Both press **F3** again. A beep, and "Your friend is there" in `lanoiremp.log`, mean it works.
+2. Send each other the number in `partners-my-id.txt`, privately. Never put it on GitHub.
+3. Both put the OTHER person's number in `partners-friend.txt` and save it.
+4. Both press **F3** again. A beep, and "Your friend is there" in `partners.log`, mean it works.
 5. Leave both games running for 6 minutes. You can play and open menus. No alt-tab with a version without `plugin/focus.cpp`.
 6. Both press **F3** again, before quitting. The log ends with RESULT. Compare both logs.
 
@@ -124,7 +124,7 @@ In the second run the first player had alt-tabbed and saw no hang (they said so)
 
 ### How to run test D, both walk
 BUILT 2026-12-30, `plugin/together.cpp`. First run the same day, see below. On one PC two made-up games pass, joined by a made-up Steam.
-Both PCs need `build/together/lanoiremp.asi` from the same version, in place of the other `lanoiremp.asi`. The friend files from test B stay.
+Both PCs need `build/together/partners.asi` from the same version, in place of the other `partners.asi`. The friend files from test B stay.
 1. Back up the saves on both PCs.
 2. Both load the same place, on foot, each with a partner. Free roam is best. Else the same case, at the same spot.
 3. The main officer presses **F3**, the partner presses **F4**. One each.

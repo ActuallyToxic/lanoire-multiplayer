@@ -20,6 +20,9 @@ There is another one, Noire Multiplayer. We found it on 2026-12-30, after our fi
 ours is different. Its program was not downloaded, run or taken apart, and nothing from it is used here.
 Abtrifunyun had never heard of it before that day, and says that neither of us ever used its program or code.
 
+Our files were called `lanoiremp` until that day, short for "L.A. Noire multiplayer". The other project has the same word in its server settings, so ours are
+now called `partners`, and nobody mixes them up.
+
 | | This mod | That project, by its own pages |
 |---|---|---|
 | Made for | Two friends playing the story together | Servers with many players, who write their own roleplay |
@@ -36,5 +39,3 @@ Abtrifunyun had never heard of it before that day, and says that neither of us e
 
 ## Still to do
 - ActuallyToxic still has to confirm this page for their own part.
-- Our files are called `lanoiremp`. The other project uses the same word in its server settings. It is just short for "L.A. Noire multiplayer", but ours gets
-  another name so nobody mixes them up.

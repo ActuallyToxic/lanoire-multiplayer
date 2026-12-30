@@ -1,7 +1,7 @@
 // Test D for L.A. Noire build 2675.1: two PCs, both walk, live.
 // F3 you are the host, the main officer. F4 you are the guest, the partner. F3 or F4 again ends it.
 // F5 swaps the looks or puts them back. F9 lets the partner go, F9 again goes on.
-// It sends your own spot 20 times a second, only to the Steam ID in lanoiremp-friend.txt. The log never has an ID in it.
+// It sends your own spot 20 times a second, only to the Steam ID in partners-friend.txt. The log never has an ID in it.
 #include "attach.h"
 #include "focus.h"
 #include "friend.h"

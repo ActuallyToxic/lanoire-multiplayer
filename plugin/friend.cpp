@@ -1,4 +1,5 @@
 #include "friend.h"
+#include "name.h"
 #include <string.h>
 #include <wchar.h>
 
@@ -24,7 +25,7 @@ static void WriteNew(const wchar_t* path, const char* text) {   // never touches
 static SteamId Friend() {
     wchar_t path[MAX_PATH];
     char text[2048] = "";
-    if (!PathOf(L"lanoiremp-friend.txt", path)) return 0;
+    if (!PathOf(L"" MOD "-friend.txt", path)) return 0;
     WriteNew(path, "Put your friend's Steam ID on the next line: 17 digits, it starts with 7656. Then save this file.\r\n\r\n");
     HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0);
     if (f == INVALID_HANDLE_VALUE) return 0;
@@ -40,7 +41,7 @@ static void GiveMyId(SteamId me) {
     int i = sizeof t - 1;
     t[i] = 0;
     for (; me; me /= 10) t[--i] = '0' + me % 10;
-    if (PathOf(L"lanoiremp-my-id.txt", path)) WriteNew(path, t + i);
+    if (PathOf(L"" MOD "-my-id.txt", path)) WriteNew(path, t + i);
 }
 
 const char* LinkToFriend(Link* l) {
@@ -48,8 +49,8 @@ const char* LinkToFriend(Link* l) {
     void* net = g_get_net();
     if (!net || !me) return "Steam is not ready";
     GiveMyId(me);
-    if (!with) return "no friend yet. Put their Steam ID in lanoiremp-friend.txt, next to this log, and press the key again. Yours is in lanoiremp-my-id.txt";
-    if (with == me) return "lanoiremp-friend.txt has your own Steam ID in it. It needs your friend's";
+    if (!with) return "no friend yet. Put their Steam ID in " MOD "-friend.txt, next to this log, and press the key again. Yours is in " MOD "-my-id.txt";
+    if (with == me) return MOD "-friend.txt has your own Steam ID in it. It needs your friend's";
     *l = {net, with, 0};
     return 0;
 }

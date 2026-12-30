@@ -1,4 +1,5 @@
 #include "support.h"
+#include "name.h"
 #include <wincrypt.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -61,7 +62,7 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD why, void*) {
         GetModuleFileNameW(self, g_log, MAX_PATH);
         wchar_t* cut = wcsrchr(g_log, L'\\');
         if (!cut || cut - g_log > MAX_PATH - 20) return TRUE;
-        wcscpy(cut + 1, L"lanoiremp.log");
+        wcscpy(cut + 1, L"" MOD ".log");
         // The stubs must stay in memory as long as the game runs, so pin this file.
         HMODULE x;
         GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)&DllMain, &x);

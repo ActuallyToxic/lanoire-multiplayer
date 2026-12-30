@@ -1,4 +1,5 @@
 #include "car.h"
+#include "name.h"
 #include "notes.h"
 #include "support.h"
 #include "watch.h"
@@ -75,7 +76,7 @@ static bool FindRun() {
     DWORD n = GetModuleFileNameW(self, g_file, MAX_PATH);
     wchar_t* cut = wcsrchr(g_file, L'\\');
     if (!n || !cut || cut - g_file > MAX_PATH - 40) return false;
-    wcscpy(cut + 1, L"lanoiremp-notebook.bin");
+    wcscpy(cut + 1, L"" MOD "-notebook.bin");
     if (!GetProcessTimes(GetCurrentProcess(), &born, &a, &b, &c)) return false;
     g_run = {GetCurrentProcessId(), born.dwLowDateTime, born.dwHighDateTime, (DWORD)GetModuleHandleW(0)};
     return true;

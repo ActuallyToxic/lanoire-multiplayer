@@ -30,7 +30,7 @@ the story together yet. Expect bugs, and back up your saves first.
 - Only use it with someone you trust. Steam connects the two PCs directly if it can. Valve's page does not say if that
   shows your internet address to the other player.
 - Your friend's Steam ID is kept in a text file on your PC. Never post that file. The log has no Steam IDs in it.
-- To remove it: quit the game and delete `lanoiremp.asi` from the `plugins` folder.
+- To remove it: quit the game and delete `partners.asi` from the `plugins` folder.
 
 ## Try it
 There is no download. You have to build it yourself.
@@ -46,12 +46,15 @@ There is no download. You have to build it yourself.
 
     sh plugin/build.sh
 
-Then copy `build/together/lanoiremp.asi` into the game's `plugins` folder.
+Then copy `build/together/partners.asi` into the game's `plugins` folder.
+
+**Had a version from before 2026-12-31?** Its files were called `lanoiremp`. Delete `lanoiremp.asi`, and rename `lanoiremp-friend.txt` to
+`partners-friend.txt`.
 
 **Connect, the first time**
 1. Both start the game and press F3. That makes two text files in the `plugins` folder.
-2. Send each other the number in `lanoiremp-my-id.txt`, privately.
-3. Put your friend's number in `lanoiremp-friend.txt` and save it.
+2. Send each other the number in `partners-my-id.txt`, privately.
+3. Put your friend's number in `partners-friend.txt` and save it.
 
 **Play**
 1. Both load the same place, on foot, each with a partner. Stay within 40 metres of each other.
@@ -65,7 +68,7 @@ Then copy `build/together/lanoiremp.asi` into the game's `plugins` folder.
 | F5 | Swap the looks, or put them back. Use it before a story scene |
 | F9 | Let the partner go. F9 again goes on |
 
-`lanoiremp.log` in the `plugins` folder says what happened. More about this test:
+`partners.log` in the `plugins` folder says what happened. More about this test:
 [docs/PLAN-second-pc.md](docs/PLAN-second-pc.md).
 
 ## What is in here
@@ -80,7 +83,7 @@ Then copy `build/together/lanoiremp.asi` into the game's `plugins` folder.
 - `map/`: lists of the game's classes, fields, managers and what it can save
 - `tools/`: the scripts that made those lists, and some that look at the running game. None of them change the game
 
-Every plugin is called `lanoiremp.asi`, so only one can be in the game at a time.
+Every plugin is called `partners.asi`, so only one can be in the game at a time.
 
 ### Remake the map
 You need your own copy of the game, build 2675.1, and Python 3.

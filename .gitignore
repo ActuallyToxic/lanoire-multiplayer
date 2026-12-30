@@ -2,7 +2,8 @@
 PROJECT_BRIEF.txt
 HISTORY.txt
 # Steam IDs
-lanoiremp-*.txt
+*-friend.txt
+*-my-id.txt
 # never commit game files
 *.exe
 *.dll
