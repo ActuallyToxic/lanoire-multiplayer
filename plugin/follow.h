@@ -24,6 +24,7 @@ struct Follow {
     DWORD partner;         // who is being steered, 0: nobody
     Mirror mirror;         // give it every message, also while nobody is steered
     struct { double sum; int n; float worst; } off[3];   // the other player standing, walking, running
+    int jumps, climbs;     // by the partner, after the other player
     int orders, begins, failed, slow;   // failed, slow: orders the game found no way for, or was still working on at the next one
     DWORD far_;
     float fastest;
@@ -38,6 +39,10 @@ struct Follow {
 private:
     DWORD t0, tick, said, spoke;
     int was, off_foot;
+    Hop hop;
+    bool climbing;
+    DWORD climb_at;
+    float climb_from;
     float before[3], sent[3];
     Ahead look;
     DWORD run_at, run_quick;

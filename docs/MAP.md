@@ -61,7 +61,7 @@ Travel matched the third row at 0.86 out of 1. Check: `tools/watch.py`.
 
 States inside `ActorInstance` (TESTED that they are there): `Actor_OnFoot +0x1A60`, `Actor_Vehicle +0x1CC4`, `Actor_Brawling +0x1690`,
 `Actor_Climbing +0x16D0`, `Actor_Cover +0x1760`, `Actor_Shooting +0x1804`, `Actor_Dead +0x1830`, `Actor_Falling +0x1860`,
-`Actor_Seated +0x1B60`. `+0x1CD4` is a 2-byte link to the car: player and partner in one car had the same value (TESTED once).
+`Actor_Seated +0x1B60`, `Actor_Ledge +0x1950`, `Actor_OnGround +0x1B10`, `Actor_PlayAnimation +0x1B18`, `Actor_Tackle +0x1BE0`. `+0x1CD4` is a 2-byte link to the car: player and partner in one car had the same value (TESTED once).
 
 `+0x60` also holds a 4x4 block, but its numbers jump around. What it is for is not known.
 
@@ -219,11 +219,15 @@ partner). It keeps walking on its own after the behaviour that started it has en
 
 | Function | What | How it is called (READ) |
 |---|---|---|
-| `0x5FDC40` | go to a point | `esi` = movement part, 9 stack values: point, 0, 0, 0, stop distance, path profile, use navigation mesh, 0, 0.3. Cleans up (ret 0x24) |
+| `0x5FDC40` | go to a point | `esi` = movement part, 9 stack values: point, 0, 0, 0, stop distance, priority, use navigation mesh, 0, 0.3. Cleans up (ret 0x24). The priority was called "path profile" here before 2026-12-30, that was wrong |
 | `0x5FC0C0` | set the speed | `ecx` = speed, `al` = 0, stack: movement part, ratio. Cleans up (ret 8). The speed is multiplied by the ratio (READ). Of 132 calls in the game 108 pass 1.0, others 0.5 to 1.2 |
 | `0x5FB9E0` | stop walking | `ecx` = movement part, `al` = 1 |
 
 Calling these from the plugin makes the partner walk with normal leg movement (TESTED, seen by the user 2026-12-29).
+
+The 20 moves in the list at movement part `+0x78`, by class name (TESTED, read live 2026-12-30): 0 SitDown, 1 StandUp, 2 EnterCar, 3 ExitCar,
+4 EnterHiding, 5 ExitHiding, 6 ExitCover, 7 Walk, 8 Stand, 9 FleeFromCar, 10 Reposition, 11 Strafe, 12 GetUp, 13 PedestrianWander, 14 Climbable,
+15 EnterTrolleyCar, 16 ExitTrolleyCar, 17 Spline, 18 ShuffleCar, 19 GetOutOfTheWay. `tools/record_climb.py` records them with the state.
 
 Speeds, from the game's own text: -2 stand, 0 walk, 1 jog, 2 run, 3 sprint. With `al` = 0 the speed function turns sprint into run (READ),
 so sprint has not been tried yet.
@@ -232,6 +236,24 @@ The path (READ 2026-12-30, not watched in the running game yet): the movement pa
 Its state is at path `+0xEC`: 0 the game is still working on it, a slice each frame, 2 ready, below 0 no way was found.
 Every "go to a point" with a new point drops the old path. If the old path had failed, the function first stops the person completely.
 So sending someone to a spot that cannot be reached, 5 times a second, can keep them standing still (THEORY for part of the stuck moments).
+
+### Fences and climbing (2026-12-30)
+Recorded in the running game with `tools/record_climb.py`, one person playing, the partner following by himself:
+- A jump over a low fence keeps the state "on foot" the whole time. Only the height shows it: 1.75 to 2.1 m up, 1.1 to 1.9 s long, and
+  up to a second nearly still on top. TESTED on 13 jumps by the player and 7 by the partner.
+- A drainpipe or ladder is the state `Actor_Climbing`. The partner climbs after the player by himself: 5 m in 4.7 s. TESTED.
+- So the game's partner can do both. He needs no special order for it, only a spot on the other side or up there (READ and TESTED for the game's own following,
+  THEORY for our orders until it is seen in the game).
+- The path setting used is the number at movement part `+0x1A8` and `+0x1AC`. `PartnerBehavior` sets it when it begins (`0x6B5B70`, from its settings `+0x218`) and puts 1 there
+  when it ends (`0x6B5C00`). Read live it was 1 both ways, so taking the partner over does not change it. (READ, and TESTED once)
+- There are 32 `PathFinderProfile` objects (table `0x1235F94`). `+0x114` is a list of crossings to leave out: 24 climbing, 26 door, 30 window, 31 and 32 jumps.
+  `Partner`, `Chase` and `Default` leave out nothing. `Patroller`, `injured` and most `Pedestrian` ones leave out jumps and climbing. (TESTED, read live.) Which one number 1 is, is not known.
+
+### Street events
+- A street event is an `UnassignedCase`. `+0x40` points to its name, `+0xC8` is its own number: "Boxing Clever" is 12, "Gangfight" 30, "Hotel Bandits" 52. TESTED, read live.
+- `CaseManager +0x5E` was the link to the event while it ran and `0xFFFF` after it. `+0x60` got that link at the end. `+0x5C` is the `AssignedCase`. TESTED once.
+- `CaseManager +0x8` is the start of a list of pointers to all 70 cases.
+- `MakeUnassignedCaseAvailableAction` (its fields are set up at `0x8E3C70`) takes a case. Idea (THEORY): the host sends the number, the guest's game makes the same event available.
 
 Best first idea (THEORY): take over the partner. The game already spawns, animates, seats and moves them.
 

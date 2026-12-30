@@ -10,6 +10,7 @@ static DWORD WINAPI FakePid(HWND, DWORD* p) { *p = GetCurrentProcessId(); return
 #define GetWindowThreadProcessId FakePid
 #define MessageBeep(x) ((void)0)
 #include "move.cpp"
+#include <math.h>
 #include <stdio.h>
 
 static int bad;
@@ -37,6 +38,21 @@ static void __attribute__((thiscall)) LivePlace(DWORD who, const float* m, int, 
     memcpy((void*)(who + 0x1A0), m, 64);
 }
 static void Set(int i, DWORD off, DWORD v) { *(DWORD*)(body[i] + off) = v; }
+// A made-up fence across the way at z = t_fence. The partner jumps it like the real one did on 2026-12-30: 0.4 s up, 1 s nearly still
+// on top, 0.4 s down. THEORY, not seen in the game: a stop in the middle breaks the jump, and they are back where they began.
+static float t_fence, t_from[3];
+static int t_jump, t_jumps, t_broken;          // frame of the jump, 0: none
+static void Fence(float before) {
+    float* p = P(1);
+    if (!t_jump && t_fence && l_walk && before < t_fence && p[2] >= t_fence) { t_jump = 1; memcpy(t_from, p, 12); t_from[2] = before; l_stops = 0; }
+    if (!t_jump) return;
+    if (l_stops) { t_broken++; t_jump = 0; memcpy(p, t_from, 12); p[2] -= 0.6f; return; }
+    float s = t_jump++ / 60.0f, up = s < 0.4f ? s / 0.4f : s < 1.4f ? 1 : s < 1.8f ? (1.8f - s) / 0.4f : 0;
+    p[0] = t_from[0];
+    p[1] = t_from[1] + 2.08f * up;
+    p[2] = t_from[2] + (s < 0.4f ? s * 2 : s < 1.4f ? 0.8f + (s - 0.4f) * 0.2f : 1 + (s - 1.4f) * 3);
+    if (s >= 1.8f) { t_jump = 0; t_jumps++; p[1] = t_from[1]; }
+}
 static void Fresh() {
     memset(body, 0, sizeof body);
     for (int i = 0; i < 2; i++) {
@@ -47,6 +63,7 @@ static void Fresh() {
     global = (DWORD)manager; manager[4] = (DWORD)body[0]; manager[5] = (DWORD)body[1];
     g_game = {(DWORD)&global, (DWORD)vt, (DWORD)&LivePlace};
     g_legs = {(DWORD)LiveGo, (DWORD)LiveSpeed, (DWORD)LiveStop, (DWORD)&LiveIdle};
+    t_fence = 0; t_jump = t_jumps = t_broken = 0;
     l_stops = l_places = 0; l_walk = l_frozen = false; sp = 0;
 }
 // Seconds of play at 60 frames a second, the player going at vx, vz.
@@ -55,11 +72,22 @@ static void Go(float seconds, float vx, float vz) {
         t_now += f % 3 ? 17 : 16;
         P(0)[0] += vx / 60; P(0)[2] += vz / 60;
         static const float pace[4] = {1.7f, 2.8f, 5.9f, 5.9f};
-        float d = Flat(P(1), l_to), g = l_walk && d > 0.3f && l_speed >= 0 ? pace[l_speed] * l_ratio : 0;
+        float z = P(1)[2], d = Flat(P(1), l_to), g = l_walk && d > 0.3f && l_speed >= 0 ? pace[l_speed] * l_ratio : 0;
         sp += (g - sp) / 30;
-        if (d > 0.05f && !l_frozen) { P(1)[0] += (l_to[0] - P(1)[0]) / d * sp / 60; P(1)[2] += (l_to[2] - P(1)[2]) / d * sp / 60; }
+        if (d > 0.05f && !l_frozen && !t_jump) { P(1)[0] += (l_to[0] - P(1)[0]) / d * sp / 60; P(1)[2] += (l_to[2] - P(1)[2]) / d * sp / 60; }
+        Fence(z);
         Frame();
     }
+}
+// You jump a fence yourself: up in 0.3 s, a moment on top, down on the other side.
+static void Jump() {
+    float y = P(0)[1];
+    for (int f = 1; f <= 66; f++) {
+        float s = f / 60.0f;
+        P(0)[1] = y + 2 * (s < 0.3f ? s / 0.3f : s < 0.8f ? 1 : s < 1.1f ? (1.1f - s) / 0.3f : 0);
+        Go(0.016f, 0, 2.4f);
+    }
+    P(0)[1] = y;
 }
 static void Press(int k) { t_key[k] = true; Go(0.05f, 0, 0); t_key[k] = false; Go(0.05f, 0, 0); }
 
@@ -115,6 +143,28 @@ int main() {
     Check("broken movement part: ends without touching it", !g_live && !Held() && l_stops == s);
     Fresh(); Press(VK_F2); Go(4, 0, 1.7f); Set(1, 0x18C, b + 0x1CC4); Go(7, 0, 0);
     Check("partner in a car: let go after 5 seconds", !g_live && !Held());
+    int jumps = 0, broken = 0, puts = 0, said = 0;
+    for (int i = 0; i < 12; i++) {                             // walking or running up to it, each time a little later
+        Fresh(); Press(VK_F2); Go(4 + i * 0.03f, 0, i % 2 ? 5.9f : 1.7f);
+        t_fence = P(0)[2] + 0.3f;
+        Jump(); Go(i % 3 ? 3 : 0.5f, 0, i % 2 ? 5.9f : 1.7f); Go(6, 0, 0);
+        jumps += t_jumps; broken += t_broken; puts += l_places; said += g_follow.jumps;
+        if (Flat(P(0), P(1)) > 1.6f || P(1)[2] < t_fence) broken += 100;
+        Press(VK_F2);
+    }
+    printf("     12 fences: jumped %d, broken off %d, put on the path %d times, noticed %d\n", jumps, broken, puts, said);
+    Check("fences: the partner jumps every one after you, none is broken off, nobody is put anywhere", jumps == 12 && !broken && !puts && said == 12);
+
+    Fresh(); Press(VK_F2); Go(4, 0, 1.7f); Go(5, 0, 0);
+    Set(0, 0x18C, (DWORD)body[0] + 0x16D0);
+    for (int i = 0; i < 50; i++) { P(0)[1] += 0.1f; Go(0.1f, 0, 0); }
+    Set(0, 0x18C, (DWORD)body[0] + 0x1A60); s = l_places; Go(2.2f, 0, 0);          // the messages come 1.4 s late here
+    Check("you climbed 5 m up: they are sent after you, although they are right below", g_live && l_walk && fabsf(l_to[1] - P(0)[1]) < 0.1f && l_places == s);
+    Set(1, 0x18C, b + 0x16D0); int orders = g_follow.orders, stops = l_stops;
+    for (int i = 0; i < 90; i++) { P(1)[1] += 5.0f / 90; Go(0.1f, 0, 0); }
+    Check("they climb for 9 s: not let go, not stopped, no orders", g_live && g_follow.orders == orders && l_stops == stops && Held() == b);
+    Set(1, 0x18C, b + 0x1A60); Go(2, 0, 0); Go(6, 0, 1.7f);
+    Check("up there they go on", g_live && g_follow.climbs == 1 && l_walk && !g_follow.cure.put && Flat(P(0), P(1)) < 5 && fabsf(P(0)[1] - P(1)[1]) < 0.1f);   // 2 s behind you, 3.4 m
     Fresh(); Set(0, 0x18C, 0); Press(VK_F2);
     Check("does not start when you are not on foot", !g_live && !Held());
     printf("%d failed\n", bad);

@@ -149,6 +149,22 @@ went back at the end. No crash was reported. After about 15 seconds both games s
 the partners stood still. THEORY: a scene or a car. Not enough numbers to judge the distance: 6 to 8 seconds, walking 3.25 and 2.63 m off.
 The rest of the 10 minutes is still to do, and so is leaving the window with the fix on.
 
+### Test D, second run 2026-12-30 15:20, 13 minutes, one side's log: NOT PASSED
+Joined through Steam with F8, which works. Lost 0.02%, 50 ms, no crash seen, looks held. Walked together for 516 s.
+- Not passed because one PC was silent for 11.3 s, the mark is under 5. Cause unknown.
+- Walking 1.58 m off (mark 1.5), running 3.20. After a run start 5 m on average, 5.7 before, so the fix for late runs did not clearly help.
+- Stuck 15 times, freed by the cures. Only 2 of those had no way to go, so that is not the main cause.
+- The players say: jumping over a fence does not show on the other PC, both ways. Street events pop up for only one.
+
+### Fences and climbing: built, NOT TESTED in the game
+Found by recording the game's own partner: on top of a fence he hardly moves for up to a second. Our check for "stuck" (0.6 s) then told him to stop, in the
+middle of the jump. That would have hit 6 of his 7 recorded jumps. That the stop breaks the jump is a THEORY. Now:
+- While he is over a fence he gets no orders and the check waits. The same while he climbs, for a minute at most. Before, he was let go after 5 s.
+- While the other player is in the air, their spots are not used. The path goes from take-off to landing.
+- Height counts: right below the other player is not "there" any more, so he is sent up after them.
+The message did not change, so both versions can play together. Each PC only shows the jumps if it has the new version itself.
+The log says "the partner jumped" and "the partner climbed", and at the end how often the other player jumped.
+
 ## The message
 Sent 20 times a second. 36 bytes, so under 1 KB a second each way. BUILT: `plugin/message.cpp`.
 

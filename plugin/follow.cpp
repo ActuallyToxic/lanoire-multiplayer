@@ -70,7 +70,8 @@ void Follow::Begin(DWORD p, DWORD now) {
     t0 = said = tick = spoke = now;
     was = STAND;
     off_foot = 0;
-    have = quiet = running = timing = false;
+    have = quiet = running = timing = climbing = false;
+    hop.Reset();
     memcpy(before, Pos(p), 12);
     cure.stage = 0;
     cure.stuck.Reset(Pos(p), now);
@@ -90,6 +91,7 @@ void Follow::Numbers() {
         mirror.got, mirror.lost, mirror.late, orders, cure.put, far_, fastest);
     if (starts.n) Log("  %d run starts: worst %.2f m off on average, %d up to speed within 3 s, after %.1f s on average", starts.n, starts.off / starts.n, starts.quick,
                       starts.quick ? starts.after / starts.quick : 0);
+    if (mirror.hops || jumps || climbs) Log("  fences: the other player jumped %lu times, the partner %d times. The partner climbed %d times", mirror.hops, jumps, climbs);
     Log("  orders the game found no way for: %d, still working on at the next order: %d", failed, slow);
 }
 // Measures the first 3 seconds of every run, counted from the first order that sees it coming.
@@ -116,8 +118,26 @@ const char* Follow::Step(DWORD player, DWORD now) {
     float going = Flat(at, before) / dt;
     memcpy(before, at, 12);
     if (going > fastest && going < 12) fastest = going;
-    if (Read(partner + 0x18C) != partner + 0x1A60) return ++off_foot > 25 ? "the partner is not on foot" : 0;
+    DWORD st = Read(partner + 0x18C) - partner;
+    if (st == 0x16D0 || st == 0x1950 || st == 0x1860) {   // climbing, on a ledge or falling: let the game finish it, an order would break it off
+        if (!climbing) { climbing = true; climb_at = now; climb_from = at[1]; }
+        cure.stuck.Reset(at, now);
+        hop.Reset();
+        running = timing = false;
+        return now - climb_at > 60000 ? "the partner is climbing for over a minute" : 0;
+    }
+    if (st != 0x1A60) return ++off_foot > 25 ? "the partner is not on foot" : 0;
     off_foot = 0;
+    if (climbing) {
+        climbing = false;
+        climbs++;
+        Log("  the partner climbed %.1f m in %.1f s", at[1] - climb_from, (now - climb_at) / 1000.0);
+    }
+    if (hop.Step(at, now) && hop.up && hop.top - hop.base > 0.7f) {
+        jumps++;
+        Log("  the partner jumped: %.1f m up, %.1f s, now at %.2f %.2f %.2f", hop.top - hop.base, (now - hop.since) / 1000.0, at[0], at[1], at[2]);
+    }
+    if (hop.on) { cure.stuck.Reset(at, now); return 0; }   // on top of a fence they hardly move. That is not stuck, and stopping them there breaks the jump
     if (Following(partner)) return 0;                 // give the game a moment to end its own behaviour
     if (!mirror.any) return 0;
     bool lost = mirror.Quiet(now) > 1000, away = mirror.state != ON_FOOT;
@@ -143,6 +163,7 @@ const char* Follow::Step(DWORD player, DWORD now) {
         Log("  %.1f m off, so putting them on the path", d);
         PutOn(game, player, partner, spot);
         StopWalk(legs, partner);
+        hop.Reset();
         far_++;
         was = STAND;
         cure.stuck.Reset(spot, now);
@@ -158,16 +179,23 @@ const char* Follow::Step(DWORD player, DWORD now) {
     }
     if (now - t0 > 5000) RunStart(fast, going, d, now);
     Order o = Steer(at, look, was);
+    bool level = fabsf(spot[1] - at[1]) < 1.5f;
+    if (!level && o.speed == STAND) {                  // right above or below them: there is still a way to go
+        o.speed = JOG;
+        memcpy(o.to, look.known, 12);
+    }
     int path = was == STAND ? NO_PATH : PathState(partner);
     if (path == 0) slow++;
     if (path < 0) {                                    // the game's next step is to stop them, so send them to a spot that is surely fine
         if (failed++ < 20) Log("  no way to %.2f %.2f %.2f (%d), partner at %.2f %.2f %.2f", sent[0], sent[1], sent[2], path, at[0], at[1], at[2]);
         if (o.speed != STAND) memcpy(o.to, look.known, 12);
     }
-    if (o.speed != STAND && fast < 0.4f && Flat(at, Pos(player)) < 1.2f && Flat(spot, Pos(player)) < 1.2f) o.speed = STAND;   // not into you
-    if (o.speed == STAND || (d < 1.2f && !cure.stage)) cure.stuck.Reset(at, now);
+    if (o.speed != STAND && level && fast < 0.4f && Flat(at, Pos(player)) < 1.2f && Flat(spot, Pos(player)) < 1.2f) o.speed = STAND;   // not into you
+    if (o.speed == STAND || (d < 1.2f && level && !cure.stage)) cure.stuck.Reset(at, now);
     if (o.speed != STAND) {
+        int put = cure.put;
         cure.Run(game, legs, player, partner, at, spot, now);
+        if (cure.put != put) hop.Reset();
         GoTo(legs, partner, o.to, o.speed, true, o.ratio);
         memcpy(sent, o.to, 12);
         orders++;

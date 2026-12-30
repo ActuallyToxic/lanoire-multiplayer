@@ -35,7 +35,7 @@ bool LegsOk(DWORD person) { return person && Read(person + kMover) == person; }
 void GoTo(const Legs& f, DWORD person, const float* spot, int speed, bool map, float ratio) {
     alignas(16) float to[4] = {spot[0], spot[1], spot[2], 1};
     const float near_ = 0.3f, last = 0.3f;   // stop distance, and the value the game's own calls end with
-    // The rest is what the game's own calls pass: walk on the navigation mesh, path profile 2.
+    // The rest is what the game's own calls pass: walk on the navigation mesh, priority 2.
     DWORD a[9] = {(DWORD)to, 0, 0, 0, 0, 2, map, 0, 0};
     memcpy(&a[4], &near_, 4);
     memcpy(&a[8], &last, 4);
@@ -101,6 +101,34 @@ void Stuck::Reset(const float* pos, DWORD now) { memcpy(p, pos, 12); since = now
 DWORD Stuck::For(const float* pos, DWORD now) {
     if (Flat(p, pos) > 0.25f) Reset(pos, now);
     return now - since;
+}
+bool Hop::Step(const float* pos, DWORD now) {
+    DWORD d = now - last;
+    if (any && d < 200) return false;
+    bool gap = !any || d > 1000;
+    float v = gap ? 0 : (pos[1] - p[1]) * 1000 / d, go = gap ? 0 : Flat(pos, p) * 1000 / d, was = p[1];
+    memcpy(p, pos, 12);
+    DWORD before = last;
+    last = now;
+    any = true;
+    if (gap || go > 12) { on = false; return false; }      // put somewhere else, not a jump
+    if (!on) {
+        if (fabsf(v) <= 1.5f || fabsf(v) <= go * 0.9f) return false;   // steeper than stairs
+        on = true;
+        up = v > 0;
+        base = was;
+        top = pos[1];
+        since = before;
+        steady = 0;
+        return false;
+    }
+    if (pos[1] > top) top = pos[1];
+    steady = fabsf(v) < 0.5f && (go > 1 || !up) ? steady + 1 : 0;   // on top of a fence they move along for 0.3 s before the way down
+    bool back = fabsf(pos[1] - base) < 0.7f && now - since >= 400;
+    bool level = steady >= (up ? 3 : 2);                   // walking on at another height
+    if (!(fabsf(v) < 1 && (back || level)) && now - since <= 2500) return false;
+    on = false;
+    return true;
 }
 void Trail::Add(const float* pos) {
     if (n && Flat(p[(next + 63) % 64], pos) < 1) return;

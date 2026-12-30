@@ -1,6 +1,7 @@
 // The receiving side: keeps the last messages as a path and decides how the partner should walk along it.
 #pragma once
 #include "message.h"
+#include "walk.h"
 
 // Where the partner should be, and what is coming.
 struct Ahead {
@@ -19,6 +20,8 @@ struct Mirror {
     DWORD got, lost, late;
     BYTE state;
     float last[3];                                 // the newest spot, also in a car
+    Hop hop;                                       // they jump: spots in the air are not kept, the path goes from take-off to landing
+    DWORD hops;
     void Clear();
     bool Take(const Body& b, DWORD now);           // false: old or double
     DWORD Quiet(DWORD now) const { return any ? now - heard : 0xFFFFFFFF; }   // since the last message

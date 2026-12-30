@@ -7,9 +7,9 @@ void Mirror::Clear() { memset(this, 0, sizeof *this); }
 
 bool Mirror::Take(const Body& b, DWORD now) {
     if (any && now - heard > 1000) {           // gone for a while: they may have started again, so start fresh
-        DWORD g = got, l = lost, o = late;
+        DWORD g = got, l = lost, o = late, h = hops;
         Clear();
-        got = g; lost = l; late = o;
+        got = g; lost = l; late = o; hops = h;
     }
     if (any && (int)(b.count - count) <= 0) { late++; return false; }
     if (any) lost += b.count - count - 1;
@@ -23,7 +23,16 @@ bool Mirror::Take(const Body& b, DWORD now) {
     state = b.state;
     memcpy(last, b.p, 12);
     got++;
-    if (state != ON_FOOT) return true;         // the last spot on foot is kept by whoever steers
+    if (state != ON_FOOT) { hop.Reset(); return true; }   // the last spot on foot is kept by whoever steers
+    bool air = hop.on;
+    hop.Step(b.p, b.clock);
+    if (hop.on) {
+        if (!air) {
+            hops++;
+            while (n && (int)(s[Back(0)].t - hop.since) > 0) { next = Back(0); n--; }
+        }
+        return true;
+    }
     s[next].t = b.clock;
     memcpy(s[next].p, b.p, 12);
     next = (next + 1) % kMax;

@@ -55,6 +55,38 @@ static void Path2(float t, float* p) {
     if (k > 1) k = 1;
     p[0] = x[i] + k * (x[i + 1] - x[i]); p[1] = 5; p[2] = z[i] + k * (z[i + 1] - z[i]);
 }
+// Two jumps over a fence as the game really did them (2026-12-30, read from the running game): ms, x, height, z.
+static const float kJump1[][4] = {
+    {24, -.76, -.01, 1.35}, {126, -.45, -.01, .81}, {227, -.12, -.01, .28}, {329, .21, -.01, -.24}, {430, .55, 0, -.76}, {532, .2, 0, -.27}, {600, 0, 0, 0},
+    {668, .26, .58, -.36}, {702, .39, .87, -.53}, {769, .65, 1.46, -.89}, {803, .78, 1.75, -1.07}, {905, .78, 1.75, -1.07}, {1007, .78, 1.75, -1.07},
+    {1110, .78, 1.75, -1.07}, {1211, .78, 1.75, -1.07}, {1313, .94, 1.75, -1.29}, {1415, 1.13, 1.75, -1.55}, {1482, 1.26, 1.62, -1.73}, {1550, 1.38, 1.12, -1.9},
+    {1618, 1.51, .62, -2.07}, {1652, 1.57, .36, -2.15}, {1720, 1.69, -.01, -2.32}, {1821, 1.86, -.01, -2.55}, {1923, 2.04, -.01, -2.8}, {2025, 2.25, -.01, -3.08},
+    {2126, 2.51, -.01, -3.48}, {2229, 2.76, -.01, -3.89}, {2330, 3.0, -.01, -4.3}, {2432, 3.25, -.01, -4.7}, {2534, 3.5, -.01, -5.1}};
+static const float kJump2[][4] = {
+    {24, 2.21, .01, -1.14}, {126, 1.65, .01, -.69}, {227, 1.11, 0, -.37}, {329, .52, 0, -.15}, {430, -.1, 0, -.05}, {532, -.04, 0, -.02}, {600, 0, 0, 0},
+    {668, -.16, .39, -.09}, {769, -.49, 1.17, -.27}, {871, -.82, 1.95, -.45}, {905, -.88, 2.08, -.49}, {1006, -.88, 2.08, -.49}, {1109, -.88, 2.08, -.49},
+    {1210, -.88, 2.08, -.49}, {1312, -.88, 2.08, -.49}, {1414, -.88, 2.08, -.49}, {1516, -.88, 2.08, -.49}, {1618, -1.11, 2.08, -.61}, {1720, -1.33, 2.08, -.74},
+    {1822, -1.56, 2.08, -.86}, {1924, -1.75, 1.36, -.97}, {2027, -1.91, .74, -1.06}, {2128, -2.08, .12, -1.14}, {2230, -2.21, -.19, -1.22}, {2332, -2.39, -.21, -1.32},
+    {2433, -2.64, -.23, -1.46}, {2501, -2.83, -.19, -1.56}, {2602, -2.83, -.2, -1.55}, {2704, -2.83, -.2, -1.55}, {2806, -2.83, -.2, -1.55}};
+// Feeds one of them in after 1 s of standing. What the steering sees must stay on the ground the whole time and end on the other side.
+static bool Jumped(const float (*j)[4], int n, DWORD phase) {
+    static Mirror m;
+    m.Clear();
+    DWORD c = 0, t0 = 5000 + phase;
+    bool ok = true;
+    Ahead a;
+    for (int i = -20; i < n; i++) {
+        const float* s = j[i < 0 ? 0 : i];
+        DWORD t = i < 0 ? t0 + i * 50 : t0 + (DWORD)s[0];
+        Body b = {++c, t, {100 + s[1], 50 + s[2], 200 + s[3]}, {0, 1}, ON_FOOT};
+        ok &= m.Take(b, t + 25);
+        if (!m.Look(m.Time(t + 25, 600), &a)) return false;
+        // half a metre: up to 0.2 s of the way up is seen before it counts as a jump, then it is taken out again
+        if (m.hop.on) ok &= fabsf(a.known[1] - 50) < 0.5f && fabsf(a.aim[1] - 50) < 0.5f && fabsf(a.want[1] - 50) < 0.5f;
+    }
+    float dx = a.known[0] - 100 - j[n - 1][1], dz = a.known[2] - 200 - j[n - 1][3];
+    return ok && m.hops == 1 && !m.hop.on && sqrtf(dx * dx + dz * dz) < 0.1f && isfinite(a.v[0]) && isfinite(a.v[1]);
+}
 struct Result { float avg[3], worst[3], start; int starts, failed; };
 struct Way {
     float lag;                        // the partner reaches a new speed slowly
@@ -206,6 +238,19 @@ int main() {
     }
     Check("every order stays inside the game's own range", all);
 
+    bool j1 = true, j2 = true;
+    for (DWORD ph = 0; ph < 200; ph += 10) { j1 &= Jumped(kJump1, 30, ph); j2 &= Jumped(kJump2, 30, ph); }
+    Check("a real jump over a 1.75 m fence: the path stays on the ground, take-off to landing", j1);
+    Check("a real jump over a 2.08 m fence: the same", j2);
+    Hop h;
+    h.Reset();
+    int over = 0, began = 0;
+    for (int i = 0; i < 600; i++) {                            // 30 s up a stair at 6 m/s, 35 degrees, then along
+        float s = i * 0.05f * 5, y = s < 60 ? s * 0.7f : 42, q[3] = {s, y, 0};
+        over += h.Step(q, 1000 + i * 50);
+        began += h.on;
+    }
+    Check("running up stairs is not a jump", !over && !began);
     Check("made-up walker, quick legs", Show("lag 0.3 s", Run({0.3f, true, 0, 50, false, false, 0})));
     Check("made-up walker, slow legs", Show("lag 0.7 s", Run({0.7f, true, 0, 50, false, false, 0})));
     Check("messages arrive unevenly, 1 in 10 lost", Show("uneven", Run({0.5f, true, 90, 10, false, false, 0})));
