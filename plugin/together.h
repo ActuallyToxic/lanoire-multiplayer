@@ -1,0 +1,34 @@
+// Test D: two PCs, both walk, each sees the other as their partner. The guest looks like the partner on their own screen.
+#pragma once
+#include "disguise.h"
+#include "follow.h"
+#include "hello.h"
+
+enum Role { NOBODY = 0, HOST = 1, GUEST = 2 };
+enum { KEY_END = 1, KEY_LOOKS = 2, KEY_HANDS = 4 };
+
+struct Together {
+    Role role;                 // NOBODY: not running
+    void Start(Role r, const Link& l, const Game& g, const Legs& legs, const Looks& looks, DWORD now);
+    // Once a frame. front: is the game's window in front. away: milliseconds it was not, counted by another thread.
+    void Frame(DWORD now, int keys, bool front, DWORD away);
+
+    Game game;
+    Looks looks;
+    Hello hello;
+    Follow follow;
+    Disguise disguise;
+    DWORD sent, count, bodies;
+private:
+    static bool GotBody(void* me, const BYTE* data, int size, DWORD now);
+    const char* NotWalking(const char* no, bool there, DWORD player, DWORD partner, DWORD now);
+    void Dress(const char* no, bool there, DWORD player, DWORD partner, DWORD now);
+    void Numbers(DWORD now);
+    void Finish(DWORD now);
+    Legs legs;
+    bool hands_off, want_look, was_front, leaving;
+    DWORD frame, was_away, left_at, fine, ready, tried, tries, minute, near_said, start;
+    DWORD quiet_ms, still_ms, stills, away_ms;   // friend silent; this game stood still, how often, and of that out of the window
+    const char *told, *look_told;
+    DWORD their_front;
+};

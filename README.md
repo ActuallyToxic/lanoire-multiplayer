@@ -8,7 +8,7 @@ the partner 10 metres ahead with F8, and stop them following with F9. F5 swaps h
 - [docs/MAP.md](docs/MAP.md): what is inside the game and what multiplayer would use
 - [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the next step, a plugin that moves the partner
 - [docs/PLAN-true-multiplayer.md](docs/PLAN-true-multiplayer.md): the other route, one shared world with the host in charge
-- [docs/PLAN-second-pc.md](docs/PLAN-second-pc.md): how two PCs will see each other walk. The connection test (F3) is built, not run yet
+- [docs/PLAN-second-pc.md](docs/PLAN-second-pc.md): how two PCs will see each other walk. The connection works (tested 2026-12-30). Both walking at once (F3 host, F4 guest) is built, not run yet
 - `map/classes.csv`: game classes, with method table address and parents
 - `map/fields.csv`: named fields, with their offset inside the object
 - `map/singletons.csv`: where each manager's global pointer probably is

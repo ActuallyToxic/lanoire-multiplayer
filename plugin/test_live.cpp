@@ -71,19 +71,19 @@ int main() {
     Go(3, 0, 0);
     Check("you stand: the partner comes, but not into you", Flat(P(0), P(1)) < 3 && Flat(P(0), P(1)) > 0.4f);
     Go(30, 0, 1.7f); Go(20, 0, 6.2f); Go(2, 0, 0); Go(20, 1.7f, 0); Go(20, 6.2f, 0); Go(8, 0, 0);
-    printf("     walking %.2f m off on average, running %.2f, standing %.2f, orders %d\n", g_off[1].sum / g_off[1].n, g_off[2].sum / g_off[2].n,
-           g_off[0].sum / g_off[0].n, g_go);
-    Check("walking under 1.5 m, running under 3 m", g_off[1].n > 200 && g_off[2].n > 150 && g_off[1].sum / g_off[1].n < 1.5 && g_off[2].sum / g_off[2].n < 3);
+    printf("     walking %.2f m off on average, running %.2f, standing %.2f, orders %d\n", g_follow.off[1].sum / g_follow.off[1].n, g_follow.off[2].sum / g_follow.off[2].n,
+           g_follow.off[0].sum / g_follow.off[0].n, g_follow.orders);
+    Check("walking under 1.5 m, running under 3 m", g_follow.off[1].n > 200 && g_follow.off[2].n > 150 && g_follow.off[1].sum / g_follow.off[1].n < 1.5 && g_follow.off[2].sum / g_follow.off[2].n < 3);
     Check("they stop next to you and nobody was put anywhere", !l_walk && !l_places && Flat(P(0), P(1)) < 1.5f);
-    Check("messages: about 20 a second, one in 50 lost", g_mirror.got > 1800 && g_mirror.lost > 30 && g_mirror.lost < 50 && !g_mirror.late);
+    Check("messages: about 20 a second, one in 50 lost", g_follow.mirror.got > 1800 && g_follow.mirror.lost > 30 && g_follow.mirror.lost < 50 && !g_follow.mirror.late);
     int s = l_places;
     l_frozen = true; Go(7, 0, 1.7f);
-    Check("stuck: the cures run, then they are put on your path", g_put > 0 && l_places > s);
+    Check("stuck: the cures run, then they are put on your path", g_follow.cure.put > 0 && l_places > s);
     l_frozen = false; Go(5, 0, 1.7f);
     Check("and they go on", g_live && l_walk && Flat(P(0), P(1)) < 6);
-    s = l_places; int put = g_put;
+    s = l_places; int put = g_follow.cure.put;
     P(1)[0] += 20; Go(0.4f, 0, 1.7f);
-    Check("20 metres off: put on the path at once", l_places == s + 1 && g_put == put && g_far == 1);
+    Check("20 metres off: put on the path at once", l_places == s + 1 && g_follow.cure.put == put && g_follow.far_ == 1);
     Press(VK_F7); Press(VK_F8);
     Check("F7 and F8 do nothing meanwhile", g_live && g_mode == OFF && l_places == s + 1);
     Set(0, 0x18C, (DWORD)body[0] + 0x1CC4); Go(4, 0, 10);
@@ -92,8 +92,8 @@ int main() {
     Check("you are back on foot: they go on", g_live && l_walk);
     s = l_stops; Press(VK_F2);
     Check("F2 ends it, stops them and lets go", !g_live && !Held() && l_stops > s);
-    int go = g_go; Go(3, 0, 1.7f);
-    Check("after that nothing is ordered", g_go == go);
+    int go = g_follow.orders; Go(3, 0, 1.7f);
+    Check("after that nothing is ordered", g_follow.orders == go);
 
     Fresh(); Press(VK_F2); Go(4, 0, 1.7f); Press(VK_F9);
     Check("F9 ends it and lets go, and does not hold again", !g_live && !Held());

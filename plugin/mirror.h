@@ -10,6 +10,7 @@ struct Mirror {
     DWORD count, heard, shift, creep;              // shift: our clock minus theirs, for the fastest message
     DWORD got, lost, late;
     BYTE state;
+    float last[3];                                 // the newest spot, also in a car
     void Clear();
     bool Take(const Body& b, DWORD now);           // false: old or double
     DWORD Quiet(DWORD now) const { return any ? now - heard : 0xFFFFFFFF; }   // since the last message

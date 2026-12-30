@@ -78,6 +78,26 @@ int main() {
     window[0x10] = 1;
     Check("fullscreen is noticed", IsFullscreen(f));
 
+    window[0x10] = 0;
+    option = 0;
+    Fresh(false);
+    Check("not connected: the game may pause, keys are left alone", !Stay(f, false, false) && !option && Now(keyboard)[2] == 2);
+    const char* say = Stay(f, true, true);
+    Check("connected: it says so once, and the switch is on", say && strstr(say, "keeps running") && option == 2 && !Stay(f, true, true) && Now(keyboard)[2] == 2);
+    Stay(f, true, false);
+    Check("connected and away: keys are up", !Now(keyboard)[2] && option == 2);
+    Stay(f, true, true);
+    Now(keyboard)[2] = 2;
+    Stay(f, true, true);
+    Check("back: keys work", Now(keyboard)[2] == 2);
+    Stay(f, true, false);
+    Stay(f, false, false);
+    Check("the connection ends while away: the game may pause again", !option);
+    window[0x10] = 1;
+    say = Stay(f, true, true);
+    Check("fullscreen: it warns", say && strstr(say, "Fullscreen"));
+    Stay(f, false, true);
+
     static BYTE game[0x200];
     DWORD slide = (DWORD)game - 0x9F1B52;
     DWORD at = 0x1394598 + slide;

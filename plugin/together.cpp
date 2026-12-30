@@ -1,0 +1,180 @@
+#include "together.h"
+#include "support.h"
+#include <string.h>
+
+static const float kNear = 40, kFar = 50;   // the partner becomes your friend within the first, and is let go beyond the second
+
+bool Together::GotBody(void* me, const BYTE* data, int size, DWORD now) {
+    Together& t = *(Together*)me;
+    Body b;
+    if (!Unpack(data, size, &b)) return false;
+    t.bodies++;
+    t.follow.mirror.Take(b, now);
+    return true;
+}
+void Together::Start(Role r, const Link& l, const Game& g, const Legs& le, const Looks& lo, DWORD now) {
+    memset(this, 0, sizeof *this);
+    role = r;
+    game = g;
+    legs = le;
+    looks = lo;
+    follow.Clear(g, le, "your friend is", 5000);
+    Log(r == HOST ? "You are the host, the main officer" : "You are the guest, the partner. You will look like the partner once your friend is there");
+    hello.Start(l, now, Log);
+    hello.plain = true;
+    hello.every = 1000;
+    hello.role = r;
+    hello.other = GotBody;
+    hello.me = this;
+    want_look = r == GUEST;
+    was_front = true;
+    frame = fine = ready = minute = near_said = start = now;
+    tried = now - 5000;
+    their_front = 1;
+}
+
+// Why the partner is not (or no longer) your friend. 0: go ahead.
+const char* Together::NotWalking(const char* no, bool there, DWORD player, DWORD partner, DWORD now) {
+    const Mirror& m = follow.mirror;
+    if (!hello.heard) return "waiting for your friend";
+    if (hello.their_front == 2) return "your friend ended it";
+    if (hello.their_role == NOBODY) return "your friend has an older plugin. Both need the same one";
+    if (hello.their_role == (DWORD)role) return role == HOST ? "you both pressed F3. One of you has to press F4" : "you both pressed F4. One of you has to press F3";
+    if (hands_off) return "by F9";
+    if (!m.any) return "your friend is not in the city yet";
+    if (follow.partner) {
+        if (!there || partner != follow.partner) return "the partner changed or is gone";
+        if (m.Quiet(now) > 60000) return "nothing from your friend for a minute";
+        return Flat(m.last, Pos(player)) > kFar ? "your friend is too far away" : 0;
+    }
+    if (no) return no;
+    if (!LegsOk(partner)) return "the partner's movement part does not look right";
+    if (m.Quiet(now) > 1000) return "nothing from your friend right now";
+    if (m.state != ON_FOOT) return "your friend is not on foot";
+    return Flat(m.last, Pos(player)) > kNear ? "your friend is too far away" : 0;
+}
+
+void Together::Dress(const char* no, bool there, DWORD player, DWORD partner, DWORD now) {
+    bool want = want_look && hello.heard && hello.their_front != 2 && hello.their_role && hello.their_role != (DWORD)role;
+    if (disguise.On()) {
+        if (!want) disguise.Off(looks, want_look ? "your friend ended it" : "by F5", there, player, partner);
+        else disguise.Watch(looks, there, player, partner, now);
+        return;
+    }
+    if (!want || no || now - ready < 3000 || now - tried < 5000 || tries >= 20) return;
+    tried = now;
+    tries++;
+    const char* why = disguise.Put(looks, player, partner, now);
+    if (why && why != look_told) Log("Looks not swapped, %s", why);
+    look_told = why;
+}
+
+void Together::Numbers(DWORD now) {
+    double all = (now - start) / 1000.0;
+    Log("  %.0f s: friend silent for %.1f s in all, this game stood still %lu times, %.1f s in all, %.1f s of that out of its window", all, quiet_ms / 1000.0,
+        stills, still_ms / 1000.0, away_ms / 1000.0);
+    if (hello.trips) Log("  there and back: average %.0f ms, best %lu", hello.trip_sum / hello.trips, hello.best);
+    if (hello.bad || hello.link.strangers) Log("  not understood %lu, from strangers %lu", hello.bad, hello.link.strangers);
+    follow.Numbers();
+}
+
+void Together::Finish(DWORD now) {
+    hello.Stop(now);
+    const Mirror& m = follow.mirror;
+    double lost = m.got ? 100.0 * m.lost / (m.got + m.lost) : 100, walked = follow.off[1].n / 5.0, with = (follow.off[0].n + follow.off[1].n + follow.off[2].n) / 5.0;
+    DWORD all = now - start;
+    Log("Ended");
+    Numbers(now);
+    Log("  your friend walked with you for %.0f s, begun %d times. Lost %.2f%%", with, follow.begins, lost);
+    // The marks from the plan, test D. Running is only told, the user said it is good enough as it is.
+    if (!m.got) Log("RESULT: NOT PASSED, your friend was never seen");
+    else if (lost >= 2) Log("RESULT: NOT PASSED, %.2f%% lost, the mark is under 2%%", lost);
+    else if (quiet_ms > 5000) Log("RESULT: NOT PASSED, your friend was silent for %.1f s, the mark is under 5", quiet_ms / 1000.0);
+    else if (still_ms > 5000) Log("RESULT: NOT PASSED, this game stood still for %.1f s, the mark is under 5", still_ms / 1000.0);
+    else if (follow.off[1].n && follow.off[1].sum / follow.off[1].n >= 1.5) Log("RESULT: NOT PASSED, %.2f m off while walking, the mark is under 1.5", follow.off[1].sum / follow.off[1].n);
+    else if (all < 595000 || with < 300 || walked < 60) Log("RESULT: NOT FINISHED, it needs 10 minutes, 5 of them together, 1 of them walking");
+    else Log("RESULT: PASS on this PC. The other PC has its own log");
+    role = NOBODY;
+}
+
+void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
+    if (!role) return;
+    DWORD gap = now - frame, out = away - was_away;
+    frame = now;
+    was_away = away;
+    if (gap > 1000) {
+        stills++;
+        still_ms += gap;
+        away_ms += out < gap ? out : gap;
+        Log("This game stood still for %.1f s. %.1f s of that you were out of its window", gap / 1000.0, (out < gap ? out : gap) / 1000.0);
+    } else if (hello.heard && hello.their_front != 2 && follow.mirror.any && follow.mirror.Quiet(now) > 1000) {
+        quiet_ms += gap;
+    }
+    if (front != was_front) Log(front ? "You are back in the game" : "You left the game's window");
+    was_front = front;
+
+    if (leaving) {                                     // say goodbye a few times, then close
+        hello.Frame(now);
+        if (now - left_at >= 500) Finish(now);
+        return;
+    }
+    DWORD player, partner;
+    const char* no = WhyNot(game, &player, &partner);
+    bool me = player && Read(player) == game.actor_vtable, there = me && partner && Read(partner) == game.actor_vtable;
+    if (!there || no) ready = now;
+
+    if (keys & KEY_END) {
+        if (follow.partner) follow.End(there && partner == follow.partner);
+        if (disguise.On()) disguise.Off(looks, "it ended", there, player, partner);
+        leaving = true;
+        left_at = now;
+        hello.front = 2;
+        hello.every = 100;
+        MessageBeep(MB_ICONEXCLAMATION);
+        return;
+    }
+    if (keys & KEY_LOOKS) { want_look = !want_look; tries = 0; tried = now - 5000; Log(want_look ? "F5: swap the looks" : "F5: own looks"); }
+    if (keys & KEY_HANDS) { hands_off = !hands_off; Log(hands_off ? "F9: the partner is let go, F9 again goes on" : "F9: going on"); }
+
+    hello.front = front;
+    hello.Frame(now);
+    if (hello.heard && hello.their_front != their_front) {
+        their_front = hello.their_front;
+        Log(their_front == 2 ? "Your friend ended it" : their_front ? "Your friend is back in the game" : "Your friend left the game's window");
+    }
+    if (me && hello.open && hello.heard && now - sent >= 50) {
+        sent = now;
+        BYTE b[kBodySize];
+        Pack(BodyOf(player, ++count, now), b);
+        Send(hello.link, b, kBodySize, false);
+    }
+
+    const char* why = NotWalking(no, there, player, partner, now);
+    if (follow.partner) {
+        bool same = there && partner == follow.partner;
+        if (!why) why = follow.Step(player, now);
+        if (why) {
+            follow.End(same && Read(partner + 0x18C) == partner + 0x1A60);
+            Log("The partner is let go: %s", why);
+            told = why;
+            fine = now;
+        }
+    } else if (why) {
+        fine = now;
+        bool far_away = follow.mirror.any && Flat(follow.mirror.last, player ? Pos(player) : follow.mirror.last) > kNear;
+        if (why != told && !(told && !strcmp(why, told))) { Log("Not walking together: %s", why); near_said = now - 10000; }
+        told = why;
+        if (far_away && me && hello.their_front != 2 && now - near_said >= 10000) {
+            near_said = now;
+            const float *a = Pos(player), *b = follow.mirror.last;
+            Log("  %.0f m apart. You %.0f %.0f %.0f, your friend %.0f %.0f %.0f", Flat(a, b), a[0], a[1], a[2], b[0], b[1], b[2]);
+        }
+    } else if (now - fine >= 3000) {                   // all good for 3 seconds, so not in the middle of a load
+        follow.Begin(partner, now);
+        told = 0;
+        Log("The partner is your friend now, %.0f m from you", Flat(follow.mirror.last, Pos(player)));
+        MessageBeep(MB_OK);
+    }
+    Dress(no, there, player, partner, now);
+    if (now - minute >= 60000) { minute = now; Numbers(now); }
+}

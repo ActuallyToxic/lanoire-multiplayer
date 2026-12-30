@@ -54,3 +54,20 @@ int LetGoOfKeys(const Focus& f, bool away) {
     released = away;
     return found;
 }
+
+const char* Stay(const Focus& f, bool connected, bool front) {
+    static bool was_connected, was_away;
+    const char* say = 0;
+    if (connected != was_connected) {
+        was_connected = connected;
+        bool on = KeepRunning(f, connected);
+        if (connected && !on) say = "The game stops when you leave its window, so stay in it";
+        else if (connected && IsFullscreen(f)) say = "Fullscreen is on, so the game still stops when you leave it. Set Fullscreen:NO in settings.ini";
+        else if (connected && LetGoOfKeys(f, false) != 2) say = "The game keeps running when you leave its window, but a held key may stay down";
+        else if (connected) say = "The game keeps running when you leave its window";
+    }
+    bool away = connected && !front;
+    if (away || was_away) LetGoOfKeys(f, away);
+    was_away = away;
+    return say;
+}
