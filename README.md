@@ -103,4 +103,8 @@ and reset its settings.
 - Never put game files in it, and never a Steam ID.
 - Mark every finding as read from the file, tested in the game, or theory.
 
+## Licence
+[MIT No Attribution](LICENSE). Do what you want with it: use it, change it, share it, sell it. You do not have to ask or name us.
+It covers our own code and text. L.A. Noire and everything in it belongs to its owners.
+
 This is a free fan project. It is not sold and takes no donations. It is not made or approved by Rockstar Games or Valve.
