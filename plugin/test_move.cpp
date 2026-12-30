@@ -2,6 +2,7 @@
 #include "hold.h"
 #include "place.h"
 #include "support.h"
+#include "walk.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -30,6 +31,19 @@ static void Fresh() {
     Person(0, 100, 20, -50, 0.7f); Person(1, 105, 20, -50, 2.0f);
     manager[4] = P(0); manager[5] = P(1); global = (DWORD)manager;
 }
+
+// Stand-ins for the game's walking functions. They note the registers and values, spoil the registers a function
+// may change, and remove the same number of values from the stack as the real ones do.
+extern "C" { DWORD w_esi, w_ecx, w_eax, w_args[9], w_n; void FakeGo(); void FakeSpeed(); void FakeStop(); }
+__asm__(".intel_syntax noprefix\n"
+        ".globl _FakeGo\n_FakeGo:\n mov [_w_esi], esi\n mov ecx, 9\n"
+        "1: mov eax, [esp+ecx*4]\n mov [_w_args+ecx*4-4], eax\n dec ecx\n jnz 1b\n"
+        "mov edx, 0x55555555\n mov eax, edx\n inc dword ptr [_w_n]\n ret 36\n"
+        ".globl _FakeSpeed\n_FakeSpeed:\n mov [_w_ecx], ecx\n mov [_w_eax], eax\n mov eax, [esp+4]\n mov [_w_args], eax\n"
+        "mov eax, [esp+8]\n mov [_w_args+4], eax\n mov edx, 0x55555555\n mov ecx, edx\n inc dword ptr [_w_n]\n ret 8\n"
+        ".globl _FakeStop\n_FakeStop:\n mov [_w_ecx], ecx\n mov [_w_eax], eax\n mov edx, 0x55555555\n mov ecx, edx\n"
+        "inc dword ptr [_w_n]\n ret\n.att_syntax prefix\n");
+extern "C" void __cdecl CallGo(DWORD, DWORD, const DWORD*);
 
 struct Fake {   // same shape as PartnerBehavior's question: third method, two values, answer 0 or 1
     DWORD yes = P(1);
@@ -83,6 +97,53 @@ int main() {
     Check("held person gets no, others are not affected", pass && HoldAnswers() == 100000 && Held() == b);
     f->yes = b; Hold(0);
     Check("letting go brings the game's answer back", f->Wants(b, f) == 1);
+
+    Fresh(); Set(1, 0xE40, P(1));
+    Check("movement part is checked", LegsOk(b) && !LegsOk(a) && !LegsOk(0));
+    Legs legs = {(DWORD)&FakeGo, (DWORD)&FakeSpeed, (DWORD)&FakeStop};
+    DWORD nine[9] = {11, 12, 13, 14, 15, 16, 17, 18, 19};
+    CallGo(legs.go, 77, nine);
+    Check("go-there gets its nine values in order", w_esi == 77 && !memcmp(w_args, nine, sizeof nine));
+    float spot[3] = {1, 2, 3}, sum = 0;
+    w_n = 0;
+    for (int i = 0; i < 100000; i++) { GoTo(legs, b, spot, JOG); sum += 1; }
+    float one = 1;
+    Check("walk order sets the speed, stack and registers stay level", w_n == 200000 && sum == 100000 && w_ecx == JOG && !(w_eax & 0xFF) &&
+          w_args[0] == b + 0xE40 && !memcmp(&w_args[1], &one, 4) && w_esi == b + 0xE40);
+    StopWalk(legs, b);
+    Check("stop order gets the right values", w_ecx == b + 0xE40 && w_eax == 1);
+
+    static Track tr;
+    tr.Clear();
+    for (int i = 0; i <= 200; i++) { float q[3] = {i * 0.15f, 5, 0}; tr.Add(i * 100, q); }   // 1.5 m/s for 20 s
+    float mid[3], end[3];
+    tr.At(1050, mid); tr.At(99999, end);
+    Check("path blends between samples and stops at its end", fabsf(mid[0] - 1.575f) < 1e-4f && fabsf(end[0] - 30) < 1e-3f && mid[1] == 5);
+    Check("path length, distance and speed", tr.Length() == 20000 && fabsf(tr.Distance() - 30) < 1e-2f && fabsf(tr.SpeedAt(0) - 1.5f) < 1e-3f &&
+          fabsf(tr.SpeedAt(10000) - 1.5f) < 1e-2f && fabsf(tr.SpeedAt(20000) - 1.5f) < 1e-2f);
+    Check("a full recording takes no more", !tr.Add(20100, end));
+    tr.Clear(); tr.At(5, mid);
+    Check("an empty path is safe", mid[0] == 0 && tr.SpeedAt(5) == 0 && tr.Length() == 0);
+    GoTo(legs, b, spot, WALK);
+    bool with = w_args[6] == 1 && w_args[5] == 2;
+    GoTo(legs, b, spot, WALK, false);
+    Check("walking map can be on or off", with && w_args[6] == 0 && w_args[5] == 2);
+    Stuck st;
+    float s0[3] = {0, 0, 0}, s1[3] = {0.1f, 9, 0}, s2[3] = {0.5f, 0, 0};
+    st.Reset(s0, 1000);
+    Check("standing still counts up, height is ignored", st.For(s0, 1600) == 600 && st.For(s1, 2600) == 1600);
+    Check("moving starts the count again", st.For(s2, 2700) == 0 && st.For(s2, 2900) == 200);
+    static Trail trail;
+    float here[3] = {0, 50, 0};
+    Check("no trail gives no spot", !trail.Near(here, 10));
+    trail.Add(here);
+    Check("a spot too close is not used", !trail.Near(here, 10));
+    for (int i = 0; i <= 200; i++) { float q[3] = {i * 0.1f, 50 + i * 0.01f, 0}; trail.Add(q); }
+    const float* hit = trail.Near(here, 10);
+    Check("spot about 10 metres back, with its own height", hit && fabsf(hit[0] - 10) < 0.6f && fabsf(hit[1] - 50 - hit[0] / 10) < 1e-3f);
+    for (int i = 0; i < 500; i++) { float q[3] = {100 + i * 2.0f, 0, 0}; trail.Add(q); }
+    Check("a long trail stays in its space and drops old spots", trail.n == 64 && !trail.Near(here, 10));
+    Check("speeds map to the game's names", SpeedName(0) == STAND && SpeedName(1.5f) == WALK && SpeedName(3) == JOG && SpeedName(5) == RUN && SpeedName(7) == SPRINT);
     Check("this test program is not taken for the game", !RightBuild());
     printf("%d failed\n", bad);
     return bad;
