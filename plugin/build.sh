@@ -1,10 +1,10 @@
 #!/bin/sh
 # Builds the plugins and their tests into build/. Needs llvm-mingw unpacked in compiler/.
-#   build/watch/partners.asi   only watches
-#   build/move/partners.asi    F8 sends the partner 10 m ahead, F9 stops them following, F7 copies your walk, F5 swaps your looks, F2 live mirror
-#   build/world/partners.asi   F6 saves and restores a car, F11 keeps your notebook in a file and loads it after a restart
-#   build/link/partners.asi    F3 says hello to one friend through Steam. Changes nothing in the game
-#   build/together/partners.asi  two PCs, both walk: F8 lets a Steam friend join, F5 looks, F9 lets the partner go. Old way: F3 host, F4 guest
+#   build/watch/secondbadge.asi   only watches
+#   build/move/secondbadge.asi    F8 sends the partner 10 m ahead, F9 stops them following, F7 copies your walk, F5 swaps your looks, F2 live mirror
+#   build/world/secondbadge.asi   F6 saves and restores a car, F11 keeps your notebook in a file and loads it after a restart
+#   build/link/secondbadge.asi    F3 says hello to one friend through Steam. Changes nothing in the game
+#   build/together/secondbadge.asi  two PCs, both walk: F8 lets a Steam friend join, F5 looks, F9 lets the partner go. Old way: F3 host, F4 guest
 # The file name comes from plugin/name.h.
 # Another compiler folder: CXX=/path/to/i686-w64-mingw32-clang++ sh plugin/build.sh
 cd "$(dirname "$0")/.." && mkdir -p build/watch build/move build/world build/link build/together

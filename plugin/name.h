@@ -1,3 +1,3 @@
 #pragma once
 
-#define MOD "partners"
+#define MOD "secondbadge"

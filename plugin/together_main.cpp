@@ -2,7 +2,7 @@
 // F8 lets a Steam friend join: they right-click your name in Steam and pick Join Game. You are the main officer, they are the partner. F8 again ends it.
 // F3 and F4 are the old way, with the Steam ID in a text file: F3 you are the main officer, F4 you are the partner. F3 or F4 again ends it.
 // F5 swaps the looks or puts them back. F9 lets the partner go, F9 again goes on.
-// It sends your own spot 20 times a second, only to the friend who joined, or the Steam ID in partners-friend.txt. The log never has an ID in it.
+// It sends your own spot 20 times a second, only to the friend who joined, or the Steam ID in secondbadge-friend.txt. The log never has an ID in it.
 #include "attach.h"
 #include "focus.h"
 #include "friend.h"

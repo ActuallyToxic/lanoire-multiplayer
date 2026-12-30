@@ -1,4 +1,4 @@
-# L.A. Noire multiplayer (experiment)
+# Second Badge, a co-op mod for L.A. Noire
 
 Two players walking around together in L.A. Noire on PC. The host plays the main officer. The player who joins is the partner,
 on both screens.
@@ -31,7 +31,7 @@ the story together yet. Expect bugs, and back up your saves first.
 - Only use it with someone you trust. Steam connects the two PCs directly if it can. Valve's page does not say if that
   shows your internet address to the other player.
 - The old way to connect keeps your friend's Steam ID in a text file on your PC. Never post that file. The log has no Steam IDs in it.
-- To remove it: quit the game and delete `partners.asi` from the `plugins` folder.
+- To remove it: quit the game and delete `secondbadge.asi` from the `plugins` folder.
 
 ## Try it
 There is no download. You have to build it yourself.
@@ -47,10 +47,10 @@ There is no download. You have to build it yourself.
 
     sh plugin/build.sh
 
-Then copy `build/together/partners.asi` into the game's `plugins` folder.
+Then copy `build/together/secondbadge.asi` into the game's `plugins` folder.
 
-**Had a version from before 2026-12-31?** Its files were called `lanoiremp`. Delete `lanoiremp.asi`, and rename `lanoiremp-friend.txt` to
-`partners-friend.txt`.
+**Had an older version?** Its files were called `lanoiremp` or `partners`. Delete that `.asi`, and rename its `-friend.txt` file to
+`secondbadge-friend.txt`.
 
 **Play**
 1. You have to be friends on Steam. Both start the game with the plugin.
@@ -61,8 +61,8 @@ Then copy `build/together/partners.asi` into the game's `plugins` folder.
 
 **If Join Game does not show up**, use the old way:
 1. Both press F3 once. That makes two text files in the `plugins` folder.
-2. Send each other the number in `partners-my-id.txt`, privately.
-3. Put your friend's number in `partners-friend.txt` and save it.
+2. Send each other the number in `secondbadge-my-id.txt`, privately.
+3. Put your friend's number in `secondbadge-friend.txt` and save it.
 4. The host presses **F3**, the one who joins presses **F4**. The same key again ends it.
 
 | Key | What it does |
@@ -73,7 +73,7 @@ Then copy `build/together/partners.asi` into the game's `plugins` folder.
 | F5 | Swap the looks, or put them back. Use it before a story scene |
 | F9 | Let the partner go. F9 again goes on |
 
-`partners.log` in the `plugins` folder says what happened. More about this test:
+`secondbadge.log` in the `plugins` folder says what happened. More about this test:
 [docs/PLAN-second-pc.md](docs/PLAN-second-pc.md).
 
 ## What is in here
@@ -88,7 +88,7 @@ Then copy `build/together/partners.asi` into the game's `plugins` folder.
 - `map/`: lists of the game's classes, fields, managers and what it can save
 - `tools/`: the scripts that made those lists, and some that look at the running game. None of them change the game
 
-Every plugin is called `partners.asi`, so only one can be in the game at a time.
+Every plugin is called `secondbadge.asi`, so only one can be in the game at a time.
 
 ### Remake the map
 You need your own copy of the game, build 2675.1, and Python 3.

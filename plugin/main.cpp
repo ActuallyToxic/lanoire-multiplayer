@@ -1,5 +1,5 @@
 // Watch-only plugin for L.A. Noire build 2675.1. It moves nothing in the game.
-// It writes partners.log next to itself: how often the game calls three outside functions, on which thread,
+// It writes secondbadge.log next to itself: how often the game calls three outside functions, on which thread,
 // and whether the player and partner pointers are good.
 #include "place.h"
 #include "support.h"

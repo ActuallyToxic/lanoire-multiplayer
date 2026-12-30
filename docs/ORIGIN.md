@@ -1,4 +1,4 @@
-# Where this mod comes from
+# Where Second Badge comes from
 
 Written 2026-12-30. This is our own work. The commits in this repo show it step by step, from the first map of the game to two PCs walking together.
 
@@ -21,7 +21,7 @@ ours is different. Its program was not downloaded, run or taken apart, and nothi
 Abtrifunyun had never heard of it before that day, and says that neither of us ever used its program or code.
 
 Our files were called `lanoiremp` until that day, short for "L.A. Noire multiplayer". The other project has the same word in its server settings, so ours are
-now called `partners`, and nobody mixes them up.
+now called `secondbadge`, after the name of this mod, and nobody mixes them up.
 
 | | This mod | That project, by its own pages |
 |---|---|---|
