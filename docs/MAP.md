@@ -95,7 +95,7 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 `TB::StaticContinuousMemoryStream` (table `0x11AF5CC`, data `+8`, size `+0xC`, position `+0x10`), then call the object's method 4
 to save or method 5 to load. The game's own save code does exactly this. TESTED from our plugin, in the middle of play.
 
-## The notebook and how it is saved (READ)
+## The notebook and how it is saved (READ. Saving, loading and adding an entry are TESTED from our plugin)
 | In a `NotebookEntry` (clue, place, person, objective) | What |
 |---|---|
 | `+0xC` | pointer to its name |

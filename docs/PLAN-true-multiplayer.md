@@ -1,6 +1,6 @@
 # Plan: true multiplayer, one shared world
 
-Written 2026-12-29. The work is on the branch `car-test`. **Tests 1, 2 and 3 passed in the game, on one PC. Nothing has been sent to a second PC yet.**
+Written 2026-12-29. The work is on the branch `car-test`. **Tests 1, 2 and 3 passed in the game, and test 5 as far as one PC can show. Nothing has been sent to a second PC yet.**
 Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. REPORTED means another project's page says so.
 
 ## Who does what (2026-12-29)
@@ -92,12 +92,16 @@ Each step has to pass before the next one. The safety rules in the partner plan 
 | 7 | A body for the second player that is not the partner | Both players and the partner in one scene | Use the partner for now |
 | 8 | One short case from start to end | Both reach the same ending | Fix what the log names |
 
-### Test 5, clues and objectives: built, not run in the game yet
+### Test 5, clues and objectives: PASSED on one PC, 2026-12-29 23:44
 The whole notebook can be saved and loaded in one call, see "The notebook" in [MAP.md](MAP.md). Source `plugin/notes.cpp`.
 Press F5 on foot in a real case. The game quietly adds one clue and one objective that were not found yet, and saves the notebook:
 that plays the host. Then the old notebook is loaded, so both are gone, and then the host's bytes, so both are there again.
 The normal pop-up shows it. F5 again puts the old notebook back.
 - **Pass:** both show up in the notebook from bytes only, and are gone after the second press. No crash.
+- **Result:** one run, case `AT002`. The whole notebook, 17 clues and 8 objectives, is 927 bytes. The clue `01_dewey_bros_wrench` and the
+  objective `02_discover_deweys` came from the host's 987 bytes, and were gone after the second press. No crash while it ran.
+- **Not shown:** a second PC, a look inside the notebook (the second press came 2 seconds after the first), and whether the case
+  itself reacts to a clue that was given this way, for example with a new question or a new step.
 
 ### What tests 2 and 3 found (2026-12-29)
 - **Test 1 passed.** See the partner plan.
