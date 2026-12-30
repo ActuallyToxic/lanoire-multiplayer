@@ -89,6 +89,13 @@ headers of `SteamNetworking005`. The plugin does nothing if the game's Steam fil
   a player who alt-tabs stops sending, which rule 6 has to cover.
 - ActuallyToxic's log of the same run is not compared yet.
 
+Second run, 00:51, Abtrifunyun's side, meant to be short: 177 seconds, 2391 messages came, **0.33% lost**, direct again. The game stood still once,
+27.2 seconds, in the first 38 seconds. After that it kept running and nothing was slow: about 40 ms there and back, worked out from the
+averages in the log. The plugin says NOT FINISHED, because it wants 5 minutes. So the loss is under the mark, the length is not met.
+
+V-Patch's own notes say the game pauses on purpose when you alt-tab, unless it is started with `-ignorefocus` (Rockstar's option, DOCS).
+Not tried yet. Both players would need it.
+
 ### How to run test B
 Both PCs need the game on Steam and `build/link/lanoiremp.asi` in the game's `plugins` folder (with an ASI loader, as for the other plugins).
 It takes the place of any other `lanoiremp.asi`. It changes nothing in the game.
