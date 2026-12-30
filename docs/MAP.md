@@ -78,6 +78,21 @@ THEORY: the job is the world update and runs on another thread while the picture
 moment to change something, because the last update is finished and the next one has not started.
 Steps 2 to 4 are skipped while the game window is not active (THEORY, from a yes/no it checks first).
 
+## Free roam and the debug menu
+- No test map was found. `out.wad.pc` names 65 cases, all of them story, street crime, tutorial or free roam. (READ)
+- Free roam is a normal case, one per desk except Patrol: `root.cases.traffic.trafficfreeroam`, and the same for `homicide`,
+  `vice` and `arson`. The game's own text says finishing a desk unlocks it. (READ)
+- The developers' debug menu is still in the game: classes `DebugMenu` and `DebugMenuItem...`, and its item list in
+  `out.wad.pc`. No key for it was found in `out.wad.pc`. (READ)
+- Help text mentions a `--case` launch option. It was not found among the options the game registers. Not tried yet.
+
+| Debug item | Code (READ) | Use (THEORY) |
+|---|---|---|
+| Unlock All Cases For Replay | `0x7F1D90`, calls `0x7F57D0` | makes free roam available. That function leads to save code, so it probably writes to the save |
+| Generate a partner | `0x7A9800`, calls `0xA39BF0` with `PlayableCharacterManager` in edi and 0 in ecx | a body for the second player |
+
+The list also has a police car, god mode, time of day, weather and "always incognito". All of it is untested in the game.
+
 ## Pieces multiplayer could use
 The game's missions already do these things, so a mod may be able to call them. Fields are READ, using them is THEORY.
 
