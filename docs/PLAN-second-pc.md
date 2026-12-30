@@ -211,12 +211,13 @@ The long part of test R is put off (user said so, 2026-12-30). It still has to p
 A and R need only one PC, so they come first. R needs nothing from A. Test B needs no walking code, so it can be built at the same time.
 Before D, both load free roam at the same desk and meet at the same spot.
 
-## Who does what (proposal, not agreed yet)
+## Who does what (2026-12-30)
 | Who | What |
 |---|---|
-| ActuallyToxic | Test A: the live mirror and keeping up when running. Test R: the roles |
-| Abtrifunyun | Runs test B on the second PC (ActuallyToxic built it, 2026-12-30). The clue part of F and G, since it is the shared world |
-| Both | D, E, F and G |
+| ActuallyToxic | The bodies: a full 10 minutes of test D, runs that start in time, and why the partner gets stuck. Then the rest of test R |
+| Abtrifunyun | The menu, see [PLAN-menu.md](PLAN-menu.md), and sharing clues: F and G |
+| Both | Running D, E, F and G on two PCs |
+| Nobody yet | Seeing each other in a car. ActuallyToxic would like to do it after the walking, but cars are on Abtrifunyun's list. To be agreed |
 
 ## Not known yet
 - If the game puts swapped looks back after a load or at a new case.

@@ -10,15 +10,19 @@ Written 2026-12-30. This is our own work. The commits in this repo show it step 
 | Addresses, classes and fields of the game | Read from our own copies of `LANoire.exe` with the scripts in `tools/`. Anyone with the game can run them and get the same lists |
 | Walking, placing and changing the look of the partner | The game's own functions, found by reading the program and tested in the game |
 | Saving and loading cars, clues and objectives | The game's own save code, found the same way |
-| Connecting two PCs | Steam, through the file the game already has. The order of its functions is from public Steam headers, the rest from Valve's own pages |
+| Connecting two PCs | Steam, through the file the game already has. The order of its functions is from public Steam headers (open-steamworks, SteamworksSDK by rlabrecque, Proton), the rest from Valve's own pages |
 | All code in `plugin/` and `tools/` | Written for this repo, with help from Claude. No code from another mod is in it |
 
 Read for ideas only, no code taken: V-Patch (how a plugin loads), Seamless Co-op and Skyrim Together (how players share a world).
+Three source files of V-Patch were read on 2026-12-29. Its licence is CC BY-NC 4.0, so its code may not go in here. Compared on 2026-12-30: all 18 of its
+source files against ours, and no line of 22 characters or more is the same.
 
 ## Other multiplayer projects for this game
 There is another one, Noire Multiplayer. We found it on 2026-12-30, after our first run with two PCs. Only its public web pages were read, to make sure that
 ours is different. Its program was not downloaded, run or taken apart, and nothing from it is used here.
 Abtrifunyun had never heard of it before that day, and says that neither of us ever used its program or code.
+On ActuallyToxic's side a web search on 2026-12-29, before the first line of code, found no multiplayer mod for this game, only wishes for one. The notes and
+work records of that side do not mention the other project before this page did. ActuallyToxic says they never used it (2026-12-30).
 
 Our files were called `lanoiremp` until that day, short for "L.A. Noire multiplayer". The other project has the same word in its server settings, so ours are
 now called `secondbadge`, after the name of this mod, and nobody mixes them up.
@@ -36,6 +40,3 @@ now called `secondbadge`, after the name of this mod, and nobody mixes them up.
 - Write down where a finding comes from, as in [MAP.md](MAP.md).
 - No code from other mods, unless its licence allows it and it is named here.
 - Never use Rockstar's logos, art or music. This is a fan project, not made or approved by Rockstar Games.
-
-## Still to do
-- ActuallyToxic still has to confirm this page for their own part.
