@@ -3,11 +3,12 @@
 Goal: see a second player walk around the city in L.A. Noire on PC. Co-op cases would come much later, if at all.
 
 **Status: there is no mod to play yet.** The player and partner can be read live. A test plugin can send
-the partner 10 metres ahead with F8, and stop them following with F9. Another one saves and restores a car with F6.
+the partner 10 metres ahead with F8, and stop them following with F9. F5 swaps how you and the partner look (works, longer test still to do), F2 makes the partner copy you live (works for walking, falls behind when a run starts). Another one saves and restores a car with F6.
 
 - [docs/MAP.md](docs/MAP.md): what is inside the game and what multiplayer would use
 - [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the next step, a plugin that moves the partner
 - [docs/PLAN-true-multiplayer.md](docs/PLAN-true-multiplayer.md): the other route, one shared world with the host in charge
+- [docs/PLAN-second-pc.md](docs/PLAN-second-pc.md): how two PCs will see each other walk. The connection test (F3) is built, not run yet
 - `map/classes.csv`: game classes, with method table address and parents
 - `map/fields.csv`: named fields, with their offset inside the object
 - `map/singletons.csv`: where each manager's global pointer probably is

@@ -116,7 +116,38 @@ half in the ground (the user saw it): it used the player's height on sloping gro
 Run 2, same plugin: an 11.6 second walk of 18.5 metres. The partner reached the start in 4.5 seconds and followed for about
 5 seconds, at most 1.6 metres off in the once-a-second lines. Then they stopped at -1836.64, 92.01, 3357.14 and stayed there.
 Average 3.71 metres off, worst 11.32, so it did not pass. Read live afterwards: an order was stored but there was no path.
-THEORY: that ground is not on the game's walking map. Version 2 then tries without the map, and if they still do not move it
+First theory: that ground is not on the game's walking map.
+
+Run 3, same plugin, flat ground: 14.5 seconds, 22.6 metres. They got stuck after about 3 seconds and stayed there, average
+9.11 metres off, worst 19.20. So a slope is not needed to get stuck, and the cause is NOT known.
+Run 4, version 2, flat ground: 20 seconds, 33.6 metres. They ended 1.84 metres from the last spot, but only because the plugin
+put them back on the path 8 times. They walked about 1 second, then got stuck. Turning the walking map off did not help.
+Average 1.89 metres off, worst 4.03. So step 4 is NOT passed.
+Pattern: in runs 2, 3 and 4 they stop about 8 to 10 seconds after the hold starts, however long they had been walking.
+READ: with the hold on, the game's IdleBehavior is next in line. Its start (`0x6A8DE0`) stops walking and starts the
+FeatureAnimationsSystem at `ActorInstance +0x1620` (seen live, with limits of 10 and 20 seconds). THEORY: a fidget from it
+blocks walking. The moves list at `ActorInstance +0xEB8` has on/off bytes: 7 is WalkMove, 8 StandMove.
+
+Run 5, version 2, same place: 19.3 seconds, 15.7 metres with a stop in the middle and turns back. The partner did all of it on
+their own: average 0.57 metres off, worst 1.84, 0.03 metres from the last spot, put back 0 times, no crash. This is a PASS at
+walking speed. Difference from runs 2 to 4: the partner had already been held for about 3 minutes, not taken straight from following.
+So getting stuck seems to happen only soon after a hold starts (THEORY, one good run). Jogging is not tested.
+
+Run 6, version 3, the partner taken straight from following: 20.1 seconds, 53.3 metres, partly running (up to about 6 metres a
+second). They did the whole path on their own: 0 put-backs, 0.48 metres from the last spot, no crash, never stuck, so no cure
+was needed or tested. Average 2.06 metres off, worst 5.28. In the once-a-second lines the walking part (first 13 seconds) was
+1.28 off on average and the part with running 3.36. So it finishes, but misses the 1.5 metre mark when the player runs.
+This shows that getting stuck does NOT happen every time after following. The cause is still not known.
+One difference: when stuck in run 4, bit 0x08 of `ActorInstance +0x1005` was set, in run 6 it was clear all the way. THEORY that it matters.
+
+Version 3: When the partner gets stuck it tries, 0.6 seconds apart: 1) stop and order
+again, 2) the idle behaviour's own ending step (`0x6A8EC0`), stop, order again, 3) put them on the path. The log names the cure
+after which they walked a metre on their own, and shows the movement and idle state each second.
+
+Do not open the game from outside while it starts: with the recorder already running it crashed 3 times in a row within about
+a second, then reset its settings to 1280x720. The same crash happened earlier with the borderless script already running.
+Likely cause, not proven by a run without it. The recorder now waits until the game has been up for a minute (not tested).
+`tools/record_partner.py` saves the partner's movement data during the next run to find it. Version 2 tries without the map, and if they still do not move it
 puts them on the path every half second.
 
 What the user saw, most likely in run 2 (the log has no later run): the partner walked like them, then after the second F7 ran
@@ -135,7 +166,7 @@ Speeds are picked from metres a second: walk under 2.2, jog under 3.8, run under
 - **Pass:** they walk the whole path with moving legs, on average within 1.5 metres of the right spot. No crash.
 
 ### 5. Second PC
-Send the same data over the home network, about 20 times a second. Only planned after step 4 passes.
+Planned in [PLAN-second-pc.md](PLAN-second-pc.md). Nothing is built.
 
 ## What could go wrong
 | Problem | What we do |
