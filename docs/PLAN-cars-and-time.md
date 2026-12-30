@@ -83,7 +83,8 @@ Fixed the same day. Also new:
 - The log counts the cars near your friend and says why each one could not be used.
 
 ### Rehearsal alone
-It goes through everything except the internet, so it finds mistakes before two people meet. Needs a partner, in free roam.
+**Not a step of the plan.** Every test in the game is done by two connected players, from start to end (decided 2026-12-30). This stays in only for looking into one single mistake.
+It goes through everything except the internet. Needs a partner, in free roam.
 1. Get in a car, press **F6**, drive a loop of 20 to 30 seconds, stop near where you began, get out.
 2. Press **F6** on foot. The partner sits down at the wheel of a car where your drive began, and waits 20 seconds.
 3. Go to the car and press **F6** within 8 metres. You sit beside them, and 3 seconds later it drives.
@@ -92,14 +93,14 @@ It goes through everything except the internet, so it finds mistakes before two 
 F9 ends it at any time. Without a partner, the old C1 test runs: the empty car drives alone.
 
 ### Test with two
-Both need the same version. Do it in free roam, on a quiet street, both on foot next to each other.
+Both need the same version and stay connected the whole time. Do it in free roam, on a quiet street, both on foot next to each other.
 1. The host gets in a car and waits 5 seconds. **The guest looks: does the partner sit at the wheel of a car?**
 2. The host drives slowly around the block. The guest watches from the sidewalk.
 3. The host stops next to the guest. The guest presses **F6** and rides along for 5 minutes. **The host looks: does the partner sit next to them?**
 4. The host stops. The guest presses **F6** and is out.
 5. The other way round: the guest drives, the host watches, then rides along.
 6. Each in their own car, one behind the other.
-If something looks wrong, **F9** lets the partner go. Pass: "RESULT CARS: PASS" in both logs, so 5 minutes near each other and 2 metres off at most.
+If something looks wrong, **F9** lets the partner go, and F9 again goes on, without leaving the session. Pass: "RESULT CARS: PASS" in both logs, so 5 minutes near each other and 2 metres off at most.
 
 ### How to run C1
 1. In free roam, get in a car and stand still. Press **F6**.

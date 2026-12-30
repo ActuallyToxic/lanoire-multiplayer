@@ -75,7 +75,7 @@ Then copy `build/together/secondbadge.asi` into the game's `plugins` folder.
 | F3 | The old way: start or end as the host, the main officer |
 | F4 | The old way: start or end as the partner |
 | F5 | Swap the looks, or put them back. Use it before a story scene |
-| F6 | Next to your friend's car: ride along, and F6 again gets you out. Alone it is a rehearsal: in a car it writes down how you drive, on foot your partner drives that road again and you can ride along |
+| F6 | Next to your friend's car: ride along, and F6 again gets you out. Without a friend it only repeats a drive of your own, for looking into mistakes |
 | F9 | Let the partner go. F9 again goes on |
 
 `secondbadge.log` in the `plugins` folder says what happened. More about this test:
