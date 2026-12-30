@@ -1,34 +1,100 @@
 # L.A. Noire multiplayer (experiment)
 
-Goal: see a second player walk around the city in L.A. Noire on PC. Co-op cases would come much later, if at all.
+Two players walking around together in L.A. Noire on PC. The host plays the main officer. The player who joins is the partner,
+on both screens.
 
-**Status: there is no mod to play yet.** The player and partner can be read live. A test plugin can send
-the partner 10 metres ahead with F8, and stop them following with F9. F5 swaps how you and the partner look (works, longer test still to do), F2 makes the partner copy you live (works for walking, falls behind when a run starts). Another one saves and restores a car with F6 and the notebook with F11.
+**Status, 2026-12-30: an early test, not a finished mod.** Two PCs have been in it together once, for 58 seconds. You can not play
+the story together yet. Expect bugs, and back up your saves first.
 
-- [docs/MAP.md](docs/MAP.md): what is inside the game and what multiplayer would use
-- [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the next step, a plugin that moves the partner
-- [docs/PLAN-true-multiplayer.md](docs/PLAN-true-multiplayer.md): the other route, one shared world with the host in charge
-- [docs/PLAN-second-pc.md](docs/PLAN-second-pc.md): how two PCs will see each other walk. The connection works (tested 2026-12-30). Both walking at once (F3 host, F4 guest) is built, not run yet
-- `map/classes.csv`: game classes, with method table address and parents
-- `map/fields.csv`: named fields, with their offset inside the object
-- `map/singletons.csv`: where each manager's global pointer probably is
-- `plugin/`: the plugins' source and tests. `build.sh` builds ActuallyToxic's partner plugin, `build.py` the frame watcher
-- `map/save_objects.csv`: classes the game can save, with their save and load code
-- `tools/`: the scripts that made these. None of them change the game
+## What works
 
-## Remake the map
-You need your own copy of the game, build 2675.1, and Python 3. Nothing else to install.
+| What | How it is known |
+|---|---|
+| Two games connect directly through Steam | Tested on two PCs. About 40 to 50 ms there and back. When both games kept running, under 1% of the messages were lost |
+| Each player's partner becomes the other player and walks where they walk | Tested on two PCs, once, about 15 seconds on foot. Runs of 10 minutes are still to do |
+| The joining player looks like the partner on their own screen | Tested on two PCs, held for 49 seconds and went back at the end |
+| The game keeps running when you leave its window | Built. Passes its tests outside the game. No result in the game yet |
+| A clue and an objective can be loaded from saved bytes | Tested on one PC, in two cases. Not sent to a second PC yet |
+| A car can be saved, moved and put back | Tested on one PC. Not sent to a second PC yet |
+
+## What does not work yet
+- Playing a case together. Each PC still runs its own story, clues, traffic and people.
+- Driving together. If one of you is not on foot, the partner stands still on the other screen.
+- Smooth running. The partner falls behind when a run starts, and sometimes gets stuck for a moment.
+- Scenes and interviews. Nothing keeps the two games in step there.
+
+## Risks
+- **Back up your saves first**, on both PCs. The two-player plugin writes nothing to a save, but the game does.
+  They are in `Documents\Rockstar Games\L.A. Noire`.
+- The game can crash. The plugins call the game's own functions from outside.
+- Only use it with someone you trust. Steam connects the two PCs directly if it can. Valve's page does not say if that
+  shows your internet address to the other player.
+- Your friend's Steam ID is kept in a text file on your PC. Never post that file. The log has no Steam IDs in it.
+- To remove it: quit the game and delete `lanoiremp.asi` from the `plugins` folder.
+
+## Try it
+There is no download. You have to build it yourself.
+
+**Both PCs need**
+- L.A. Noire on Steam, build 2675.1. The plugin checks this and does nothing in any other version.
+- [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader), the 32-bit one, as `dinput8.dll` in the game folder,
+  and a folder named `plugins` next to it.
+- `Fullscreen:NO` in the game's `settings.ini`. In full screen the game stops when you leave its window, and your friend sees you freeze.
+- The same version of the plugin.
+
+**Build it** on Windows with [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) unpacked in a folder named `compiler`, from Git Bash:
+
+    sh plugin/build.sh
+
+Then copy `build/together/lanoiremp.asi` into the game's `plugins` folder.
+
+**Connect, the first time**
+1. Both start the game and press F3. That makes two text files in the `plugins` folder.
+2. Send each other the number in `lanoiremp-my-id.txt`, privately.
+3. Put your friend's number in `lanoiremp-friend.txt` and save it.
+
+**Play**
+1. Both load the same place, on foot, each with a partner. Stay within 40 metres of each other.
+2. The host presses **F3**, the one who joins presses **F4**. After a few seconds a beep means your partner is your friend.
+3. Press the same key again to end it, before you quit the game.
+
+| Key | What it does |
+|---|---|
+| F3 | Start or end as the host, the main officer |
+| F4 | Start or end as the partner |
+| F5 | Swap the looks, or put them back. Use it before a story scene |
+| F9 | Let the partner go. F9 again goes on |
+
+`lanoiremp.log` in the `plugins` folder says what happened. More about this test:
+[docs/PLAN-second-pc.md](docs/PLAN-second-pc.md).
+
+## What is in here
+- [docs/MAP.md](docs/MAP.md): what is inside the game and what multiplayer can use
+- [docs/PLAN-second-pc.md](docs/PLAN-second-pc.md): two PCs that see each other walk
+- [docs/PLAN-true-multiplayer.md](docs/PLAN-true-multiplayer.md): one shared world, with the host in charge
+- [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the first steps, moving the partner on one PC
+- `plugin/`: the source of the plugins and their tests. `build.sh` lists each plugin and its keys
+- `map/`: lists of the game's classes, fields, managers and what it can save
+- `tools/`: the scripts that made those lists. None of them change the game
+
+Every plugin is called `lanoiremp.asi`, so only one can be in the game at a time.
+
+### Remake the map
+You need your own copy of the game, build 2675.1, and Python 3.
 
     python -I tools/class_map.py "<game folder>/LANoire.exe" map/classes.csv
     python -I tools/field_map.py "<game folder>/LANoire.exe" map/classes.csv map/fields.csv map/singletons.csv
     python -I tools/save_map.py "<game folder>/LANoire.exe" map/classes.csv map/save_objects.csv
 
-## Look at the running game
-These open the game with read rights only. Load a save first.
+### Look at the running game
+These open the game with read rights only. Load a save first, and never start them while the game is still starting: it can crash
+and reset its settings.
 
-    python -I tools/live.py          check the managers, player and partner
-    python -I tools/watch.py 15      show positions for 15 seconds
+    python tools/live.py          check the managers, player and partner
+    python tools/watch.py 15      show positions for 15 seconds
 
-## Rules
-- Never put game files in this repo.
+## Rules for this repo
+- Never put game files in it, and never a Steam ID.
 - Mark every finding as read from the file, tested in the game, or theory.
+
+This is a fan project. It is not made or approved by Rockstar Games or Valve.
