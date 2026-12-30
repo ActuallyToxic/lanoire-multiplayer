@@ -95,6 +95,7 @@ averages in the log. The plugin says NOT FINISHED, because it wants 5 minutes. S
 
 ### Leaving the window (alt-tab): fix works on one PC, 2026-12-30
 **TESTED** on one PC, without a friend, 13:49: F3, then out of the window for 19 seconds and for 9 seconds. In 164 seconds the game never stood still for a second or more.
+The person was running when the player left, and stopped by itself (the player said so).
 Not shown yet: the same while connected.
 
 When the game's window is no longer in front, the main loop goes into a waiting loop (`0xC6BBE0`) until it is in front again (READ).
