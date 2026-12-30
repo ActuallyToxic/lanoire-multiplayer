@@ -100,7 +100,8 @@ The normal pop-up shows it. F5 again puts the old notebook back.
 - **Pass:** both show up in the notebook from bytes only, and are gone after the second press. No crash.
 - **Result:** one run, case `AT002`. The whole notebook, 17 clues and 8 objectives, is 927 bytes. The clue `01_dewey_bros_wrench` and the
   objective `02_discover_deweys` came from the host's 987 bytes, and were gone after the second press. No crash while it ran.
-- **Not shown:** a second PC, a look inside the notebook (the second press came 2 seconds after the first), and whether the case
+  The player says the clue showed up on screen.
+- **Not shown:** a second PC, a longer look at the notebook's pages (the second press came 2 seconds after the first), and whether the case
   itself reacts to a clue that was given this way, for example with a new question or a new step.
 
 ### What tests 2 and 3 found (2026-12-29)
