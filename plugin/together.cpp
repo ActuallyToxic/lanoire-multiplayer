@@ -1,4 +1,5 @@
 #include "together.h"
+#include "hold.h"
 #include "support.h"
 #include <string.h>
 
@@ -9,7 +10,7 @@ bool Together::GotBody(void* me, const BYTE* data, int size, DWORD now) {
     Body b;
     if (!Unpack(data, size, &b)) {
         int time = UnpackClock(data, size);
-        if (time < 0) return false;
+        if (time < 0) return t.ride && t.ride->game && t.ride->Take(data, size);
         if (t.role == GUEST) t.their_time = time;
         return true;
     }
@@ -19,8 +20,11 @@ bool Together::GotBody(void* me, const BYTE* data, int size, DWORD now) {
 }
 void Together::Start(Role r, const Link& l, const Game& g, const Legs& le, const Looks& lo, DWORD now) {
     const Clock* keep = clock;
+    Ride* cars = ride;
     memset(this, 0, sizeof *this);
     clock = keep;
+    ride = cars;
+    if (ride) ride->Start(g);
     their_time = -1;
     awake = time_sent = now;
     role = r;
@@ -101,6 +105,25 @@ void Together::Time(DWORD player, DWORD now) {
     }
 }
 
+bool Together::Cars(bool me, bool there, DWORD player, DWORD partner, bool key, DWORD now) {
+    if (!ride || !ride->game) return false;
+    bool on = hello.heard && hello.their_front != 2 && hello.their_role && hello.their_role != (DWORD)role && !hands_off;
+    if (!on) {
+        if (key) Log("F6: %s", hands_off ? "not while F9 has let go" : "your friend is not there");
+        ride->Drop(me ? player : 0, there ? partner : 0, hands_off ? "by F9" : "your friend is gone");
+        return false;
+    }
+    const Mirror& m = follow.mirror;
+    const float* foot = m.any && m.state == ON_FOOT && m.Quiet(now) < 1000 ? m.last : 0;
+    if (me && hello.open) ride->Say(hello.link, player);
+    if (!m.any || m.state != IN_CAR || ride->got) car_since = now;
+    else if (now - car_since > 5000 && !told_cars) {
+        told_cars = true;
+        Log("Your friend is in a car, but nothing comes about it. Do both have the newest version?");
+    }
+    return ride->Frame(me ? player : 0, there ? partner : 0, now - awake >= 3000, !follow.partner, foot, key);
+}
+
 void Together::Numbers(DWORD now) {
     double all = (now - start) / 1000.0;
     Log("  %.0f s: friend silent for %.1f s in all, this game stood still %lu times, %.1f s in all, %.1f s of that out of its window", all, quiet_ms / 1000.0,
@@ -108,6 +131,7 @@ void Together::Numbers(DWORD now) {
     if (hello.trips) Log("  there and back: average %.0f ms, best %lu", hello.trip_sum / hello.trips, hello.best);
     if (hello.bad || hello.link.strangers) Log("  not understood %lu, from strangers %lu", hello.bad, hello.link.strangers);
     follow.Numbers();
+    if (ride) ride->Numbers();
 }
 
 void Together::Finish(DWORD now) {
@@ -126,6 +150,7 @@ void Together::Finish(DWORD now) {
     else if (walked >= 60 && follow.off[1].sum / follow.off[1].n >= 1.5) Log("RESULT: NOT PASSED, %.2f m off while walking, the mark is under 1.5", follow.off[1].sum / follow.off[1].n);
     else if (all < 595000 || with < 300 || walked < 60) Log("RESULT: NOT FINISHED, it needs 10 minutes, 5 of them together, 1 of them walking");
     else Log("RESULT: PASS on this PC. The other PC has its own log");
+    if (ride) ride->Result();
     role = NOBODY;
 }
 
@@ -157,6 +182,9 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
 
     if (keys & KEY_END) {
         if (follow.partner) follow.End(there && partner == follow.partner);
+        if (ride) ride->Drop(me ? player : 0, there ? partner : 0, "it ended");
+        if (in_car) Hold(0);
+        in_car = false;
         if (disguise.On()) disguise.Off(looks, "it ended", there, player, partner);
         leaving = true;
         left_at = now;
@@ -183,8 +211,22 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
 
     Time(me ? player : 0, now);
 
-    const char* why = NotWalking(no, there, player, partner, now);
-    if (follow.partner) {
+    bool cars = Cars(me, there, player, partner, keys & KEY_CAR, now);
+    if (cars) {
+        if (follow.partner) follow.End(there && partner == follow.partner);
+        Hold(partner);
+        in_car = true;
+        told = 0;
+        fine = now - 3000;
+        near_said = now;
+    } else if (in_car) {
+        in_car = false;
+        Hold(0);
+    }
+
+    const char* why = cars ? 0 : NotWalking(no, there, player, partner, now);
+    if (cars) {
+    } else if (follow.partner) {
         bool same = there && partner == follow.partner;
         if (!why) why = follow.Step(player, now);
         if (why) {

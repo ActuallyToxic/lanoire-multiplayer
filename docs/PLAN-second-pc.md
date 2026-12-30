@@ -189,6 +189,8 @@ Why a player sinks is not known yet.
 3. One climbs a ladder or a drainpipe and waits at the top. The partner starts to climb only then.
 4. Compare the light and the shadows: the guest should have the host's time of day.
 5. Walk on until 10 minutes are full. End with F8 before you quit. Keep `secondbadge.log` and `secondbadge-events.log` from both PCs.
+6. If both have a version with `plugin/ride.cpp`, the cars too: "Test with two" in [PLAN-cars-and-time.md](PLAN-cars-and-time.md).
+
 If somebody sinks into the ground, note the time and what they did just before. Street events are not shared yet.
 
 ### The event log (built 2026-12-30, no result in the game yet)

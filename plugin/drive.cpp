@@ -17,12 +17,12 @@ bool FindDrive(DWORD slide, DriveGame* g) {
     return !memcmp((void*)g->place, kPlace, sizeof kPlace) && !memcmp((void*)g->speed, kSet, sizeof kSet) && !memcmp((void*)g->tell, kTell, sizeof kTell);
 }
 
-static float Turned(float a) {
+float Turned(float a) {
     while (a > kPi) a -= 2 * kPi;
     while (a < -kPi) a += 2 * kPi;
     return a;
 }
-static float Heading(const float* m) { return atan2f(m[8], m[10]); }
+float Heading(const float* m) { return atan2f(m[8], m[10]); }
 
 bool Route::Add(float t, const float* matrix) {
     if (n >= kMost || (n && t <= s[n - 1].t)) return false;
@@ -75,8 +75,16 @@ Push Toward(const Want& w, const float* m, const float* speed, const float* spin
     return p;
 }
 
-static __attribute__((noinline)) void PlaceCar(DWORD fn, DWORD car, const float* where) {
+const float* CarMatrix(DWORD car) { return (const float*)(car + kMatrix); }
+const float* CarSpeed(DWORD body) { return (const float*)(body + kSpeed); }
+
+static __attribute__((noinline)) void CallPlace(DWORD fn, DWORD car, const float* where) {
     __asm__ volatile("call *%%edx" : "+a"(where), "+c"(car), "+d"(fn) : : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7");
+}
+void PlaceCar(const DriveGame& g, DWORD car, const float* where) {
+    alignas(16) float to[16];
+    memcpy(to, where, 64);
+    CallPlace(g.place, car, to);
 }
 static __attribute__((noinline)) void SetSpeed(DWORD fn, DWORD body_at, const float* v) {
     __asm__ volatile("pushl %%ecx\n call *%%edx" : "+a"(v), "+c"(body_at), "+d"(fn) : : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7");
@@ -90,28 +98,66 @@ static bool Is(DWORD object, const char* kind) {
     ClassOf(object, t, sizeof t);
     return !strcmp(t, kind);
 }
-static bool InWorld(const DriveGame& g, DWORD car) {
+bool IsCar(DWORD object) { return Is(object, "VehicleInstance"); }
+bool InWorld(const DriveGame& g, DWORD car) {
     DWORD m = Read(g.cars_ptr), a = m ? Read(m + 0x20C) : 0, end = m ? Read(m + 0x210) : 0;
     for (; a && a < end; a += 4)
-        if (Read(a) == car) return Is(car, "VehicleInstance");
+        if (Read(a) == car) return IsCar(car);
     return false;
 }
-static DWORD BodyOfCar(DWORD car) {
+DWORD BodyOfCar(DWORD car) {
     DWORD body = Read(car + kBody), physics = Read(car + kPhysics);
     return body && physics && Read(body + kWorld) && Is(body, "hkpRigidBody") && Is(physics, "CarDynamicsInstance") ? body : 0;
 }
-static DWORD CarOf(DWORD person) {
+DWORD CarOf(DWORD person) {
     if (!person || !Is(Read(person + 0x18C), "Actor_Vehicle")) return 0;
     DWORD car = EventLinked(Read(person + 0x1CD4));
     return car && Is(car, "VehicleInstance") ? car : 0;
+}
+
+Push Steer(const DriveGame& g, DWORD car, DWORD body, const Want& want, float sign, bool* moved) {
+    Push p = Toward(want, CarMatrix(car), CarSpeed(body), (const float*)(body + kSpin), sign);
+    *moved = p.off <= 8;
+    if (!*moved) return p;
+    alignas(16) float v[4] = {p.speed[0], p.speed[1], p.speed[2]}, w[4] = {p.spin[0], p.spin[1], p.spin[2]};
+    SetSpeed(g.speed, car + kBody, v);
+    SetSpin(body, w);
+    ((void(__stdcall*)(DWORD))g.tell)(Read(car + kPhysics));
+    return p;
+}
+
+void Fit::Step(const float* m, DWORD body, float dt) {
+    float h = Heading(m);
+    if (!body || dt > 0.2f) since = 0;
+    if (since > 0) {
+        const float *v = CarSpeed(body), *w = (const float*)(body + kSpin);
+        for (int i = 0; i < 3; i++) gone[i] += v[i] * dt;
+        turned += w[1] * dt;
+        since += dt;
+    }
+    if (since > 0 && since <= 0.33f) return;
+    if (since > 0) {
+        float x = m[12] - before[0], z = m[14] - before[2], turn = Turned(h - heading), fast = sqrtf(x * x + z * z) / since;
+        if (fast < 70) {
+            top += gone[0] * x + gone[2] * z;
+            low += x * x + z * z;
+            turn_top += turned * turn;
+            turn_low += turn * turn;
+            if (fast > fastest) fastest = fast;
+        }
+    }
+    memcpy(before, m + 12, 12);
+    memset(gone, 0, sizeof gone);
+    turned = 0;
+    since = body ? 0.0001f : 0;
+    heading = h;
 }
 
 void Drive::Begin(DWORD c) {
     car = c;
     route.Clear();
     doing = RECORD;
-    fit_top = fit_low = turn_top = turn_low = 0;
-    fastest = since = 0;
+    fit = {};
     asleep = 0;
     good = false;
     char name[60];
@@ -123,13 +169,13 @@ void Drive::Begin(DWORD c) {
 void Drive::Finish(const char* why) {
     doing = NOTHING;
     last_car = car;
-    double fit = fit_low > 1 ? fit_top / fit_low : 0, turn = turn_low > 0.02 ? turn_top / turn_low : 0;
+    double speed = fit.Speed(), turn = fit.Turn();
     const Spot &a = route.s[0], &b = route.s[route.n ? route.n - 1 : 0];
     float dx = b.m[12] - a.m[12], dz = b.m[14] - a.m[14];
-    Log("  written down: %.1f seconds, %d spots, top speed %.0f km/h, the end is %.0f m from the start (%s)", route.Length(), route.n, fastest * 3.6f, sqrtf(dx * dx + dz * dz), why);
-    Log("  the body's speed against the real one: %.3f, its spin against the real turn: %.3f (both should be 1). No body for %d frames", fit, turn, asleep);
+    Log("  written down: %.1f seconds, %d spots, top speed %.0f km/h, the end is %.0f m from the start (%s)", route.Length(), route.n, fit.fastest * 3.6f, sqrtf(dx * dx + dz * dz), why);
+    Log("  the body's speed against the real one: %.3f, its spin against the real turn: %.3f (both should be 1). No body for %d frames", speed, turn, asleep);
     sign = turn < 0 ? -1.0f : 1.0f;
-    good = route.Length() > 2 && fit > 0.8 && fit < 1.2 && (!turn || (fabs(turn) > 0.7 && fabs(turn) < 1.3));
+    good = route.Length() > 2 && speed > 0.8 && speed < 1.2 && (!turn || (fabs(turn) > 0.7 && fabs(turn) < 1.3));
     if (good) Log("  Now step aside and press F6 on foot: the car drives it again by itself");
     else if (route.Length() <= 2) Log("  Too short. Get in and press F6 again");
     else Log("RESULT: STOPPED. The numbers in the car's body are not what was expected, so nothing is moved");
@@ -145,24 +191,21 @@ void Drive::End(const char* why) {
 
 void Drive::Play(const DriveGame& g, double ms) {
     float t = (float)((ms - start) / 1000);
-    const float* m = (const float*)(car + kMatrix);
     DWORD body = BodyOfCar(car);
     if (!body) {
         if (++asleep > 180) End("the car lost its body, too far away?");
         return;
     }
     if (t > route.Length() + 1) { End("the end of the road"); return; }
-    alignas(16) float v[4] = {}, w[4] = {};
+    bool moved;
     Want want = route.At(t);
-    Push p = Toward(want, m, (const float*)(body + kSpeed), (const float*)(body + kSpin), sign);
-    if (p.off > 8) {
+    Push p = Steer(g, car, body, want, sign, &moved);
+    if (!moved) {
         if (++placed > 10) { End("it could not stay on the road"); return; }
         int i = 0;
         while (i < route.n - 1 && route.s[i + 1].t <= t) i++;
-        alignas(16) float to[16];
-        memcpy(to, route.s[i].m, 64);
         Log("  %.1f s: %.1f m off, so putting it on the road", t, p.off);
-        PlaceCar(g.place, car, to);
+        PlaceCar(g, car, route.s[i].m);
         return;
     }
     if (t > 1 && t < route.Length()) {
@@ -180,11 +223,6 @@ void Drive::Play(const DriveGame& g, double ms) {
         Log("  %5.1f s: %.2f m off, %.2f sideways, %.0f degrees, wanted speed %.0f km/h", t, p.off, p.side, p.turn_off * 180 / kPi,
             3.6f * sqrtf(want.speed[0] * want.speed[0] + want.speed[2] * want.speed[2]));
     }
-    memcpy(v, p.speed, 12);
-    memcpy(w, p.spin, 12);
-    SetSpeed(g.speed, car + kBody, v);
-    SetSpin(body, w);
-    ((void(__stdcall*)(DWORD))g.tell)(Read(car + kPhysics));
 }
 
 void Drive::Frame(const DriveGame& g, DWORD player, bool key, double ms) {
@@ -205,9 +243,7 @@ void Drive::Frame(const DriveGame& g, DWORD player, bool key, double ms) {
             sum = sum_side = sum_turn = 0;
             worst = worst_side = worst_turn = 0;
             Log("---- car replay: %.1f seconds, by itself", route.Length());
-            alignas(16) float to[16];
-            memcpy(to, route.s[0].m, 64);
-            PlaceCar(g.place, car, to);
+            PlaceCar(g, car, route.s[0].m);
         }
         return;
     }
@@ -217,35 +253,12 @@ void Drive::Frame(const DriveGame& g, DWORD player, bool key, double ms) {
         last_car = 0;
         return;
     }
-    const float* m = (const float*)(car + kMatrix);
     if (doing == RECORD) {
-        float t = (float)((ms - start) / 1000), h = Heading(m);
+        const float* m = CarMatrix(car);
+        float t = (float)((ms - start) / 1000);
         DWORD body = BodyOfCar(car);
         if (!body) asleep++;
-        if (!route.n || !body || dt > 0.2) since = 0;
-        if (since > 0 && body) {
-            const float *v = (const float*)(body + kSpeed), *w = (const float*)(body + kSpin);
-            for (int i = 0; i < 3; i++) gone[i] += v[i] * (float)dt;
-            turned += w[1] * (float)dt;
-            since += (float)dt;
-        }
-        if (since == 0 || since > 0.33f) {
-            if (since > 0) {
-                float x = m[12] - before[0], z = m[14] - before[2], turn = Turned(h - heading_before), fast = sqrtf(x * x + z * z) / since;
-                if (fast < 70) {
-                    fit_top += gone[0] * x + gone[2] * z;
-                    fit_low += x * x + z * z;
-                    turn_top += turned * turn;
-                    turn_low += turn * turn;
-                    if (fast > fastest) fastest = fast;
-                }
-            }
-            memcpy(before, m + 12, 12);
-            memset(gone, 0, sizeof gone);
-            turned = 0;
-            since = 0.0001f;
-            heading_before = h;
-        }
+        fit.Step(m, body, (float)dt);
         bool full = false;
         if (!route.n || t - route.s[route.n - 1].t >= 0.05f) full = !route.Add(route.n ? t : 0, m) || t >= 60;
         if (key || in != car || full) Finish(key ? "you pressed F6" : full ? "a minute is the most" : "you got out");

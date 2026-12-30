@@ -85,6 +85,7 @@ static void Begin(int c, Role r) { who = c; Link l = {&net[c], c ? A : B, 0}; t[
 static void Step(int c, int keys) { t[c].Frame(Ticks(c), keys, front[c], away[c]); }
 static void (*step)(int c, int keys) = Step;
 static void One(int c, int keys = 0) { who = c; step(c, keys); }
+[[maybe_unused]] static void (*more)(int c, float dt);   // moves other things before each frame
 static void Go(float seconds) {
     static const float pace[4] = {1.7f, 2.8f, 5.9f, 5.9f};
     for (int f = 0; f < seconds * 60; f++) {
@@ -96,6 +97,7 @@ static void Go(float seconds) {
             float d = Flat(At(c, 1), to[c]), g = walking[c] && d > 0.3f && speed[c] >= 0 ? pace[speed[c]] * ratio[c] : 0;
             sp[c] += (g - sp[c]) / 30;
             if (d > 0.05f) { At(c, 1)[0] += (to[c][0] - At(c, 1)[0]) / d * sp[c] / 60; At(c, 1)[2] += (to[c][2] - At(c, 1)[2]) / d * sp[c] / 60; }
+            if (more) more(c, (f % 3 ? 17 : 16) / 1000.0f);
             One(c);
         }
     }

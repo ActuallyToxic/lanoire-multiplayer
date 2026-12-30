@@ -18,8 +18,26 @@ struct Route {
     float Length() const { return n ? s[n - 1].t : 0; }
     Want At(float t) const;
 };
+struct Fit {
+    float before[3], heading, gone[3], turned, since, fastest;
+    double top, low, turn_top, turn_low;
+    void Step(const float* matrix, DWORD body, float dt);
+    double Speed() const { return low > 1 ? top / low : 0; }
+    double Turn() const { return turn_low > 0.02 ? turn_top / turn_low : 0; }
+};
 struct Push { float speed[3], spin[3], off, side, turn_off; };
 Push Toward(const Want& w, const float* matrix, const float* speed, const float* spin, float sign);
+
+float Turned(float angle);
+float Heading(const float* matrix);
+const float* CarMatrix(DWORD car);
+DWORD BodyOfCar(DWORD car);
+const float* CarSpeed(DWORD body);
+DWORD CarOf(DWORD person);
+bool IsCar(DWORD object);
+bool InWorld(const DriveGame& g, DWORD car);
+void PlaceCar(const DriveGame& g, DWORD car, const float* where);
+Push Steer(const DriveGame& g, DWORD car, DWORD body, const Want& w, float sign, bool* moved);
 
 struct Drive {
     enum { NOTHING, RECORD, SETTLE, PLAY } doing;
@@ -32,9 +50,10 @@ private:
     void End(const char* why);
     DWORD car, last_car;
     double start, last, settle;
-    float before[3], heading_before, sign, gone[3], turned, since;
-    double fit_top, fit_low, turn_top, turn_low, sum, sum_side, sum_turn;
-    float worst, worst_side, worst_turn, fastest;
+    float sign;
+    Fit fit;
+    double sum, sum_side, sum_turn;
+    float worst, worst_side, worst_turn;
     int frames, late, placed, asleep;
     bool good;
 };

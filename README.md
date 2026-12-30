@@ -23,7 +23,7 @@ the story together yet. Expect bugs, and back up your saves first.
 ## What does not work yet
 - Playing a case together. Each PC still runs its own story, clues, traffic and people.
 - Fences and climbing. The partner should jump and climb after the other player now, but that is only tested outside the game. In the second test the host sank into the ground, why is not known yet.
-- Driving together. If one of you is not on foot, the partner stands still on the other screen.
+- Driving together. It is built: you see each other drive, and F6 lets you ride along. But it is only tested outside the game.
 - Smooth running. The partner falls behind when a run starts, and sometimes gets stuck for a moment.
 - Scenes and interviews. Nothing keeps the two games in step there.
 
@@ -75,7 +75,7 @@ Then copy `build/together/secondbadge.asi` into the game's `plugins` folder.
 | F3 | The old way: start or end as the host, the main officer |
 | F4 | The old way: start or end as the partner |
 | F5 | Swap the looks, or put them back. Use it before a story scene |
-| F6 | A test, only alone: in a car it writes down how you drive, on foot it lets the empty car drive that road again |
+| F6 | Next to your friend's car: ride along, and F6 again gets you out. Alone it is a test: in a car it writes down how you drive, on foot it lets the empty car drive that road again |
 | F9 | Let the partner go. F9 again goes on |
 
 `secondbadge.log` in the `plugins` folder says what happened. More about this test:

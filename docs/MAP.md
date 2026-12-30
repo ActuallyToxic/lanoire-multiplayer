@@ -105,6 +105,16 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 | `0xE5FAE0` | tells wheels and engine about the new speed. The game calls it after every change | stack: `CarDynamicsInstance`. Cleans the stack |
 | `0xB45BA0` | gives a car a speed in the direction it goes, does all three steps itself | `ecx` car, stack: metres a second |
 
+**Seats (READ, not tried in the game yet):**
+- `VehicleInstance +0x11D0`, 36 bytes for each of 4 seats. `+0xC` bit 2: there is such a seat. `+0xE`: link to who sits in it, `0xFFFF` when empty. Seat 0 is the wheel.
+- Person `+0x1CD8`: the number of their seat, when they are in a car.
+- `VehicleInstance +0x1340` is not 0 when the game's own driver has the car.
+
+| Function | What it does | How it is called |
+|---|---|---|
+| `0x53D110` | puts a person in a seat at once. The game does it with the player (seat 0) and the partner (seat 1) itself, at `0xA3B8B7`. `al` = 0 when the seat is taken | `eax` person, stack: car, seat, 1, 0. Cleans the stack |
+| `0x53D000` | back on foot at once. Leaving the car frees the seat | `eax` person |
+
 A car without a driver is still simulated every frame (`0xB4B1BE`), as long as its body is in the physics world.
 
 **Saving into our own memory:** `0x13F1264` points at the stream everything saves to, and is 0 when nobody saves. Point it at a

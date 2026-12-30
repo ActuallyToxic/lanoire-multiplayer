@@ -1,7 +1,7 @@
 # Plan: the same time of day, and cars you both see
 
 Written 2026-12-30, right after the first 10 minutes on two PCs. Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY.
-Time of day is built. Step C1 of the cars is built. None of it has run in the game yet.
+Time of day is built. The cars are built, C1 to C5. None of it has run in the game yet.
 
 ## Time of day
 The host's clock counts. The guest's game follows it.
@@ -26,7 +26,7 @@ The host's clock counts. The guest's game follows it.
 Both PCs need the same weather by name, because the numbers of objects can differ.
 
 ## Cars
-Today the partner stands still when the other player gets in a car. There are two different cases:
+There are two different cases:
 
 | Case | What each PC has to do |
 |---|---|
@@ -50,7 +50,7 @@ It gives the car's body a speed and a spin in every frame, so that it follows th
 bumps and other cars. Only when it is more than 8 metres off, it is put on the road at once. The addresses are in [MAP.md](MAP.md), "How a car moves".
 
 ### Steps
-Each one has to pass before the next.
+C2 to C5 are built together since 2026-12-30, so that two players can try them in one session. If something breaks, go back to the single steps.
 
 | # | Step | PCs | Pass | If it fails |
 |---|---|---|---|---|
@@ -59,6 +59,32 @@ Each one has to pass before the next.
 | C3 | **You as passenger.** You sit next to the driver while the plugin drives | 1 | The camera is fine and you can get out | Keep each player in their own car |
 | C4 | **On two PCs.** The host drives, the guest rides along | 2 | 5 minutes together, the car within 2 metres, no crash | Lower speed, more messages |
 | C5 | **Each in their own car**, and swapping who drives | 2 | Both see each other drive | - |
+
+### Cars on two PCs, as built
+Source: `plugin/ride.cpp`, tests with two made-up PCs in `plugin/test_ride.cpp`. The message is 64 bytes, 20 times a second, only while someone sits in a car: which seat, where the car
+is and how it is turned, and the name of its type.
+
+| What your friend does | What your PC does |
+|---|---|
+| Gets in a car and drives | Takes an empty car near them, the same kind if there is one, and puts it there. The partner sits at the wheel. The car follows 0.15 s behind |
+| Presses F6 next to your car | On their PC they sit down beside you. On yours the partner does |
+| Gets out | The partner gets out where they are, and walks after them again |
+| Is silent | The car stops. After a minute the partner gets out |
+| Is over 250 m away | The partner is let go, and it goes on when you are within 200 m |
+
+- Each PC only moves its own copy. Whoever sits at the wheel decides where the car is.
+- You stand where the car has to go: it waits until you step aside.
+- An older version can still connect, but shows no cars. The log says so.
+
+### Test with two
+Both need the same version. Do it in free roam, on a quiet street, both on foot next to each other.
+1. The host gets in a car and waits 5 seconds. **The guest looks: does the partner sit at the wheel of a car?**
+2. The host drives slowly around the block. The guest watches from the sidewalk.
+3. The host stops next to the guest. The guest presses **F6** and rides along for 5 minutes. **The host looks: does the partner sit next to them?**
+4. The host stops. The guest presses **F6** and is out.
+5. The other way round: the guest drives, the host watches, then rides along.
+6. Each in their own car, one behind the other.
+If something looks wrong, **F9** lets the partner go. Pass: "RESULT CARS: PASS" in both logs, so 5 minutes near each other and 2 metres off at most.
 
 ### How to run C1
 1. In free roam, get in a car and stand still. Press **F6**.
@@ -69,9 +95,10 @@ Each one has to pass before the next.
 First the plugin compares the numbers in the car's body with the real movement. If they do not fit, it moves nothing.
 
 ### Not known yet
+- If a parked car lets itself be moved. The log has its "kind of motion", 7 would be fixed.
+- If the camera is fine for a player who does not sit at the wheel.
 - If the front wheels turn and the engine sounds right when nobody uses the pedals.
 - What happens when the car is far away from you, and loses its body.
-- If both PCs have the same car at the same spot. The player's own car could be sent by the name of its type (THEORY).
 - What the other PC's traffic does. It is different on each PC, so the friend's car may drive through cars that only you see.
 - Damage, lights and the siren. They can wait.
 

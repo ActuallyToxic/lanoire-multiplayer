@@ -80,7 +80,7 @@ bool Party::Over(DWORD now) {
 }
 
 void Party::Frame(DWORD now, int keys, bool front, DWORD away) {
-    int pass = keys & (KEY_END | KEY_LOOKS | KEY_HANDS);
+    int pass = keys & (KEY_END | KEY_LOOKS | KEY_HANDS | KEY_CAR);
     if (keys & KEY_OPEN) pass |= Toggle();
     if (steam) {
         TakeJoin(now);
