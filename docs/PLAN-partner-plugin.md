@@ -44,7 +44,8 @@ The order is READ. The names come from the action's fields, so what each one rea
 
 ### 1. A plugin that only watches
 Loads, checks the build, finds a spot that runs once per frame, and logs. It does not move anything.
-- **Written: `plugin/watcher.cpp`. Tested in a stand-in program, not in the game yet.**
+- **PASSED in the game, 2026-12-29** (`plugin/watcher.cpp`, build 2675.1, DirectX 11, V-Patch 2.0, free roam): 41985 calls in 304
+  seconds, one thread, frame times add up to 99.0% of real time, no crash. The first 20 seconds or so were in the menu.
 - The spot is method 126 of the graphics engine (`0xD4C0F0`). It gets the frame time, so the log can prove it runs once
   per frame: the frame times must add up to real time.
 - The first idea, methods 1, 2 and 3 of the `LANoire` class, does not work: start-up, the loop itself (called once), and

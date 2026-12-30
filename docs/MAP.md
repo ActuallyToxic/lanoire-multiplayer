@@ -71,6 +71,7 @@ Travel matched the third row at 0.86 out of 1. Check: `tools/watch.py`.
 Inside one frame, in this order:
 1. The loop waits for an event, then handles window messages.
 2. `I3DEngine` method 126 (`0xD4C0F0`) is called with the frame time in seconds. `DX9_Engine` and `DX11_Engine` share it.
+   TESTED on DirectX 11: once per frame, always the same thread, over 304 seconds.
 3. Triggers, props, actors, cinematics and vehicles get their direct calls.
 4. A job with the function `0x9E8B50` is handed out, then drawing starts (`I3DEngine` methods 5 and 6).
 
