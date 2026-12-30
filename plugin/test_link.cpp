@@ -1,6 +1,7 @@
 // Tests the connection and the hello with a made-up Steam between two made-up PCs. Nothing goes on a network.
 #include "hello.h"
 #include "message.h"
+#include "test_steam.h"
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -22,43 +23,11 @@ static void Log(const char* f, ...) {
 }
 static bool Says(int w, const char* t) { return g_log[w].find(t) != std::string::npos; }
 
-static const SteamId A = 0x0110000100001234ull, B = 0x0110000100005678ull, C = 0x0110000100009999ull;
-static DWORD t_now;
-static int t_delay = 40, t_jitter, t_loss, t_error, t_accepts;
-static bool t_up = true;
-struct Letter { DWORD at; SteamId from; std::string text; };
-static std::deque<Letter> box[2];
-
-// The same shape as Steam's object: same order of methods, same way of calling.
-struct Net {
-    int me;
-    virtual bool __thiscall SendP(SteamId to, const void* d, DWORD n, int type, int ch) {
-        if (to != (me ? A : B) || n > 1200 || ch != 7) return false;
-        if (type == 1 && !t_up) return true;                    // thrown away
-        if (t_up && t_loss && rand() % 1000 < t_loss) return true;
-        if (t_up) box[!me].push_back({t_now + t_delay + (t_jitter ? rand() % t_jitter : 0), me ? B : A, std::string((const char*)d, n)});
-        return true;
-    }
-    int Find() { for (size_t i = 0; i < box[me].size(); i++) if ((int)(t_now - box[me][i].at) >= 0) return (int)i; return -1; }
-    virtual bool __thiscall Any(DWORD* n, int ch) { int i = Find(); if (i < 0 || ch != 7) return false; *n = (DWORD)box[me][i].text.size(); return true; }
-    virtual bool __thiscall Read(void* to, DWORD room, DWORD* n, SteamId* from, int) {
-        int i = Find(); if (i < 0) return false;
-        Letter l = box[me][i]; box[me].erase(box[me].begin() + i);
-        *n = l.text.size() < room ? (DWORD)l.text.size() : room;
-        memcpy(to, l.text.data(), *n); *from = l.from; return true;
-    }
-    virtual bool __thiscall Accept(SteamId) { t_accepts++; return true; }
-    virtual bool __thiscall CloseP(SteamId) { closed++; return true; }
-    virtual bool __thiscall CloseCh(SteamId, int) { return false; }
-    virtual bool __thiscall State(SteamId, BYTE* s) { memset(s, 0, 20); s[0] = t_up; s[2] = (BYTE)t_error; s[3] = 1; return true; }
-    int closed;
-};
 struct User {
     virtual int __thiscall H() { return 1; }
     virtual bool __thiscall On() { return true; }
     virtual SteamId* __thiscall Id(SteamId* r) { *r = A; return r; }
 };
-static Net net[2];
 static Hello h[2];
 static void Fresh() {
     for (int i = 0; i < 2; i++) { net[i].me = i; net[i].closed = 0; box[i].clear(); g_log[i].clear(); }
@@ -76,10 +45,11 @@ int main() {
     Check("own ID is read the way the game's compiler returns it", MyId(up) == A && MyId(0) == 0);
     Check("an ID is found in a text file", IdIn("Put it here: 17 digits, starts with 7656.\r\n\r\n76561202255233008\r\n") == 76561202255233008ull);
     Check("things that are not an ID are refused", !IdIn("") && !IdIn("7656") && !IdIn("765612022552330081") && !IdIn("12345678901234567") && !IdIn("abc"));
-    BYTE b[1200]; Hi x = {1, 2, 3, 4, 5}, y;
+    BYTE b[1200]; Hi x = {1, 2, 3, 4, 5, 2, 1}, y;
     PackHi(x, b);
     bool ok = UnpackHi(b, kHiSize, &y) && !memcmp(&x, &y, sizeof x) && !UnpackHi(b, 27, &y) && !UnpackHi(b, 29, &y);
-    for (int i = 0; i < 8; i++) { b[i] ^= 1; ok &= !UnpackHi(b, kHiSize, &y); b[i] ^= 1; }
+    for (int i = 0; i < 6; i++) { b[i] ^= 1; ok &= !UnpackHi(b, kHiSize, &y); b[i] ^= 1; }
+    for (int i = 6; i < 8; i++) { BYTE o = b[i]; b[i] = 3; ok &= !UnpackHi(b, kHiSize, &y); b[i] = o; }
     Body body; ok &= !Unpack(b, kHiSize, &body);
     Check("hello message: in as out, anything else is refused", ok);
 
@@ -99,6 +69,10 @@ int main() {
     Check("1% lost and out of order: counted right, still a pass", ok && Says(0, "RESULT: PASS"));
     Fresh(); t_loss = 50; Begin(0); Begin(1); Go(310000); End();
     Check("5% lost: not passed", Says(0, "RESULT: NOT PASSED") && Says(1, "RESULT: NOT PASSED"));
+    Fresh(); Begin(0); Begin(1); Go(100000);
+    for (int e = 0; e < 1250; e++) { t_now += 16; g_who = 0; h[0].Frame(t_now); }   // the other game stands still for 20 seconds
+    Go(200000); End();
+    Check("5 minutes with a silence of 20 s: not passed, and it does not spoil the average", Says(0, "RESULT: NOT PASSED, nothing came for") && h[0].trip_sum / h[0].trips < 120);
     Fresh(); Begin(0); Begin(1); Go(60000); End();
     Check("one minute: not finished", Says(0, "RESULT: NOT FINISHED"));
     Fresh(); t_up = false; t_error = 1; Begin(0); Begin(1); Go(30000);

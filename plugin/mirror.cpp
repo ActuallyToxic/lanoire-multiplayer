@@ -21,6 +21,7 @@ bool Mirror::Take(const Body& b, DWORD now) {
     count = b.count;
     heard = now;
     state = b.state;
+    memcpy(last, b.p, 12);
     got++;
     if (state != ON_FOOT) return true;         // the last spot on foot is kept by whoever steers
     s[next].t = b.clock;

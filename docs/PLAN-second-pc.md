@@ -89,13 +89,38 @@ It takes the place of any other `lanoiremp.asi`. It changes nothing in the game.
 5. Leave both games running for 6 minutes. You can play, open menus and alt-tab.
 6. Both press **F3** again, before quitting. The log ends with RESULT. Compare both logs.
 
+**First run, 2026-12-30, 6 min 25 s:** Steam connects the two games directly (TESTED). 378 messages came, none lost, best trip under 30 ms.
+Not a pass yet: the second PC stopped sending twice, for 98 and 228 seconds, with no gap in its counter. Its own log shows the
+game did not run our code for the same 98 and 228 seconds (TESTED). The player was alt-tabbed then (they said so). The first PC kept running during one short alt-tab, but see the second run. The plugin wrote PASS because it only looked at lost messages. FIXED since: over 2 seconds of silence is not a pass.
+
+**Second run, 2026-12-30, 170 s:** 2,405 messages came, none lost. For the last 2 minutes 16 a second and about 42 ms there and
+back (TESTED). The second PC got 2,391, with 0.33% lost and about 40 ms. The full 5 minutes are still open.
+In both runs both games stopped running our code right after connecting: 16 to 17 seconds on the first PC, 27 to 31 on the second.
+In the second run the first player had alt-tabbed and saw no hang (they said so). So alt-tab is the likely cause there. The second PC was not asked yet.
+
+### How to run test D, both walk
+BUILT 2026-12-30, not run in the game yet. `plugin/together.cpp`. On one PC two made-up games pass, joined by a made-up Steam.
+Both PCs need `build/together/lanoiremp.asi` from the same version, in place of the other `lanoiremp.asi`. The friend files from test B stay.
+1. Back up the saves on both PCs.
+2. Both load the same place, on foot, each with a partner. Free roam is best. Else the same case, at the same spot.
+3. The main officer presses **F3**, the partner presses **F4**. One each.
+4. Within 40 metres of each other a beep comes after 3 seconds, and the partner is your friend. On the guest's screen the looks swap.
+   Further apart nothing happens yet. The log says how many metres, every 10 seconds.
+5. Walk around together for 10 minutes. No alt-tab. Try walking, running, stopping and corners.
+6. F3 or F4 again ends it, before quitting. The log ends with RESULT.
+
+F5 gives the own look back or swaps again. Use it before a case scene. F9 lets the partner go, F9 again goes on.
+It lets go by itself when they are over 50 metres apart, when the partner changes (a load), or when nothing came for a minute, and starts
+again by itself when all is well for 3 seconds. That it does so after a real load is THEORY.
+The log says for every stop over a second how long it was and how much of that the game was not in front.
+
 ## The message
 Sent 20 times a second. 36 bytes, so under 1 KB a second each way. BUILT: `plugin/message.cpp`.
 
 | Field | Why |
 |---|---|
 | Mark and version | Ignore anything that is not ours, or from another version |
-| Kind | 1 = body, 2 = clue inspected, 3 = notebook and objectives, 4 = hello (test B). More are free for the shared world |
+| Kind | 1 = body, 2 = clue inspected, 3 = notebook and objectives, 4 = hello: once a second, with the role and if the game is in front. More are free for the shared world |
 | Counter | Drop old or double messages |
 | Sender's clock in milliseconds | Play the path with the right timing |
 | Position, 3 numbers | Where to walk |
@@ -133,8 +158,8 @@ Each one has to pass before the next.
 |---|---|---|---|---|
 | A | **Live mirror.** The partner copies you 2 seconds late, with no recording. The messages go through the real packing and checking code, but stay on one PC | 1 | 5 minutes with walking, running and stops. Under 1.5 m off when walking and 3 m when running. No crash | Tune the running, or read the stuck log |
 | B | **Hello.** Both games send a counter through Steam. Nobody moves | 2 | 5 minutes, under 2% lost, both logs show the delay | Use plain UDP |
-| C | **One way.** Your friend walks, your partner copies them | 2 | 5 minutes, same marks as A plus the delay | Compare both logs |
-| D | **Both ways** | 2 | 10 minutes, no crash on either PC | Find which side stops first |
+| C | **One way.** DROPPED, the user does not want it (2026-12-30). D comes instead | - | - | - |
+| D | **Both ways**, with the roles. Chosen by the user, 2026-12-30 | 2 | 10 minutes, 5 of them together, no crash on either PC. Under 1.5 m off when walking, under 2% lost, no silence | Find which side stops first |
 | R | **Roles.** Swap the looks on one PC: you look like the partner, the partner looks like the main officer | 1 | Both looks are right for 10 minutes, also after a load. You can still walk, drive and inspect a clue. No crash | Try the real switch |
 | E | **Rough spots.** Alt-tab, pause menu, getting in a car, one player quits | 2 | The other game goes on, the partner just stands | Fix each one |
 | F | **One clue.** The guest inspects a clue in a case | 2 | It is in the host's notebook too, once, and the case goes on | Send the saved bytes of the clue instead of the step |
@@ -149,14 +174,14 @@ A pretend cable holds each message for 1.8 seconds and drops one in 50. The stee
 The long part of test R is put off (user said so, 2026-12-30). It still has to pass before two PCs rely on it.
 
 A and R need only one PC, so they come first. R needs nothing from A. Test B needs no walking code, so it can be built at the same time.
-Before C, both load free roam at the same desk and meet at the same spot.
+Before D, both load free roam at the same desk and meet at the same spot.
 
 ## Who does what (proposal, not agreed yet)
 | Who | What |
 |---|---|
 | ActuallyToxic | Test A: the live mirror and keeping up when running. Test R: the roles |
 | Abtrifunyun | Runs test B on the second PC (ActuallyToxic built it, 2026-12-30). The clue part of F and G, since it is the shared world |
-| Both | C, D, E, F and G |
+| Both | D, E, F and G |
 
 ## Not known yet
 - If the game puts swapped looks back after a load or at a new case.

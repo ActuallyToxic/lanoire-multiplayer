@@ -4,16 +4,19 @@
 #   build/move/lanoiremp.asi    F8 sends the partner 10 m ahead, F9 stops them following, F7 copies your walk, F5 swaps your looks, F2 live mirror
 #   build/world/lanoiremp.asi   F6 saves and restores a car, F5 gives you a clue and an objective from saved bytes
 #   build/link/lanoiremp.asi    F3 says hello to one friend through Steam. Changes nothing in the game
+#   build/together/lanoiremp.asi  two PCs, both walk: F3 host, F4 guest, F5 looks, F9 lets the partner go
 # Another compiler folder: CXX=/path/to/i686-w64-mingw32-clang++ sh plugin/build.sh
-cd "$(dirname "$0")/.." && mkdir -p build/watch build/move build/world build/link
+cd "$(dirname "$0")/.." && mkdir -p build/watch build/move build/world build/link build/together
 CXX=${CXX:-compiler/bin/i686-w64-mingw32-clang++}
 F="-std=c++17 -O2 -Wall -Wextra -static"
-S="plugin/support.cpp plugin/watch.cpp plugin/place.cpp plugin/hold.cpp plugin/walk.cpp plugin/look.cpp plugin/message.cpp plugin/mirror.cpp"
+S="plugin/support.cpp plugin/watch.cpp plugin/place.cpp plugin/hold.cpp plugin/walk.cpp plugin/look.cpp plugin/message.cpp plugin/mirror.cpp plugin/follow.cpp plugin/disguise.cpp plugin/attach.cpp"
 P=
 "$CXX" $F -shared -o build/watch/lanoiremp.asi plugin/main.cpp $S -ladvapi32 & P="$P $!"
 "$CXX" $F -shared -o build/move/lanoiremp.asi plugin/move.cpp $S -ladvapi32 & P="$P $!"
 "$CXX" $F -shared -o build/world/lanoiremp.asi plugin/world_main.cpp plugin/world.cpp plugin/car.cpp plugin/notes.cpp $S -ladvapi32 & P="$P $!"
-"$CXX" $F -shared -o build/link/lanoiremp.asi plugin/link_main.cpp plugin/link.cpp plugin/hello.cpp plugin/support.cpp plugin/watch.cpp -ladvapi32 & P="$P $!"
+"$CXX" $F -shared -o build/link/lanoiremp.asi plugin/link_main.cpp plugin/friend.cpp plugin/link.cpp plugin/hello.cpp plugin/support.cpp plugin/watch.cpp -ladvapi32 & P="$P $!"
+"$CXX" $F -shared -o build/together/lanoiremp.asi plugin/together_main.cpp plugin/together.cpp plugin/friend.cpp plugin/link.cpp plugin/hello.cpp $S -ladvapi32 & P="$P $!"
+"$CXX" $F -o build/test_together.exe plugin/test_together.cpp plugin/link.cpp plugin/hello.cpp plugin/follow.cpp plugin/disguise.cpp plugin/message.cpp plugin/mirror.cpp plugin/walk.cpp plugin/place.cpp & P="$P $!"
 "$CXX" $F -o build/test_link.exe plugin/test_link.cpp plugin/link.cpp plugin/hello.cpp plugin/message.cpp & P="$P $!"
 "$CXX" $F -o build/test.exe plugin/test.cpp plugin/watch.cpp & P="$P $!"
 "$CXX" $F -o build/test_mirror.exe plugin/test_mirror.cpp $S -ladvapi32 & P="$P $!"
