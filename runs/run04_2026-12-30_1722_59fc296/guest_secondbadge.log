@@ -1,0 +1,483 @@
+17:21:13 ---- two PC test loaded, process 6896
+17:21:13 Everything that happens goes into secondbadge-events.log, 386 of 386 listeners are in place
+17:21:13 Ready. Multiplayer is in the pause menu, where Social Club was. F8: let a Steam friend join, F8 again ends it. F5 looks, F9 lets the partner go. F6: get in your friend's car or out of it. Alone: rehearsal, F6 in a car writes down your drive, F6 on foot plays it. The old way: F3 host, F4 guest, with the text file.
+17:23:03 Pause menu: the Social Club tab says Multiplayer
+17:23:52 Joining your friend through Steam
+17:23:52 You are the guest, the partner. You will look like the partner once your friend is there
+17:23:52 Saying hello. Waiting for your friend
+17:23:52 The game keeps running when you leave its window
+17:23:52 Not walking together: waiting for your friend
+17:23:58 Your friend is there
+17:23:58 Not walking together: your friend is not in the city yet
+17:23:58 Looks swapped
+17:23:58   you: head bekowsky, clothes stefan_bekowsky, hat stefan_bekowsky_hat on
+17:23:58   partner: head phelps, clothes cole_phelps_3_peice_suit, hat cole_phelps_hat on
+17:23:58 Your friend drives a buick_1947_detective_ve. Here it is the buick_1947_detective_ve, 0.0 m from there
+17:23:58 Steam says: connected, directly
+17:23:58 Your friend's time of day: 08:16, yours was 08:33
+17:23:59 Looks: still swapped
+17:24:03 Looks: still swapped
+17:24:03   their car: 0.00 m off, 0 km/h, really 0, 6 m from you, kind of motion 6
+17:24:06 The partner gets out of the car: your friend is on foot
+17:24:06 Not walking together: the partner is not on foot
+17:24:09 The partner is your friend now, 5 m from you
+17:24:10     1.0 s: 4.98 m off, their path's speed 0.0, partner's 3.9, order 2 x 0.84, partner -981.65 99.83 3515.71
+17:24:15     6.1 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:24:19 Looks: still swapped
+17:24:20    11.2 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:24:22 You left the game's window
+17:24:25    16.2 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:24:30    21.3 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:24:35    26.4 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:24:40    31.5 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:24:45    36.6 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:24:51    41.6 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:24:52   60 s: friend silent for 0.0 s in all, this game stood still 0 times, 0.0 s in all, 0.0 s of that out of its window
+17:24:52   there and back: average 88 ms, best 62
+17:24:52   standing: average 0.01 m off, worst 0.01 m, for 38 s
+17:24:52   849 messages used, 1 lost, 0 late, 11 orders, stuck and put back 0 times, too far and put back 0 times, partner's top speed 3.9
+17:24:52   orders the game found no way for: 0, still working on at the next order: 0
+17:24:52   cars: friend drove 8 s, you rode along 0 s of it, friend rode with you 0 s. Messages 131, lost 0, late 0
+17:24:52   their car: average 0.00 m off, worst 0.00, over 2 m in 0.0% of the frames, put back 0 times, no body in 0 frames
+17:24:52   the bodies' speed against the real one: yours 0.000, theirs 0.000. Turns: 0.000 and 0.000
+17:24:53 You are back in the game
+17:24:56    46.7 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:24:57 Your friend's time of day: 09:11, yours was 08:39
+17:25:01    51.8 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:25:06    56.9 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:25:11    62.0 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:25:16    67.0 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:25:21    72.1 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:25:23 Looks: still swapped
+17:25:26    77.2 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:25:31    82.3 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:25:36    87.3 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:25:41    92.4 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:25:46    97.5 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:25:52   102.6 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.05 99.98 3511.46
+17:25:52   120 s: friend silent for 0.0 s in all, this game stood still 0 times, 0.0 s in all, 0.0 s of that out of its window
+17:25:52   there and back: average 91 ms, best 62
+17:25:52   standing: average 0.01 m off, worst 0.01 m, for 97 s
+17:25:52   1784 messages used, 5 lost, 0 late, 11 orders, stuck and put back 0 times, too far and put back 0 times, partner's top speed 3.9
+17:25:52   orders the game found no way for: 0, still working on at the next order: 0
+17:25:52   cars: friend drove 8 s, you rode along 0 s of it, friend rode with you 0 s. Messages 131, lost 0, late 0
+17:25:52   their car: average 0.00 m off, worst 0.00, over 2 m in 0.0% of the frames, put back 0 times, no body in 0 frames
+17:25:52   the bodies' speed against the real one: yours 0.000, theirs 0.000. Turns: 0.000 and 0.000
+17:25:57   107.7 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.04 99.98 3511.46
+17:26:02   112.7 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -979.04 99.98 3511.46
+17:26:07   the partner climbed 0.2 m in 4.3 s
+17:26:07   your friend is not on foot, the partner stands still
+17:26:08   going on
+17:26:08   118.8 s: 1.97 m off, their path's speed 0.0, partner's 0.0, order 0 x 1.16, partner -979.10 100.05 3508.84
+17:26:08   stuck at -979.18 100.04 3508.90: active 1, path yes, speed 0, flags 20017800, moves on 7 8 11 12 19, idle flags 04, idle anim -1, idle object 00000000
+17:26:08   cure 1: stop, then a new order
+17:26:09   walking on their own again after cure 1
+17:26:17   the partner climbed 0.4 m in 4.7 s
+17:26:17   your friend is not on foot, the partner stands still
+17:26:18   going on
+17:26:18   128.6 s: 0.68 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -977.71 100.39 3503.15
+17:26:23   133.7 s: 1.65 m off, their path's speed 3.1, partner's 0.9, order 1 x 0.93, partner -978.88 100.32 3503.86
+17:26:23 Looks: still swapped
+17:26:23   stuck at -978.97 100.31 3503.98: active 1, path yes, speed 1, flags 20017000, moves on 7 8 11 12 19, idle flags 04, idle anim -1, idle object 00000000
+17:26:23   cure 1: stop, then a new order
+17:26:24   walking on their own again after cure 1
+17:26:24   134.9 s: 3.58 m off, their path's speed 5.7, partner's 3.8, order 2 x 1.20, partner -980.89 100.26 3504.54
+17:26:25   run start: not up to speed within 3 s, worst 4.29 m off
+17:26:25   135.9 s: 3.62 m off, their path's speed 0.0, partner's 4.0, order 2 x 0.80, partner -980.64 100.17 3508.43
+17:26:34 The partner is let go: the partner changed or is gone
+17:26:34 Not walking together: your friend is not on foot
+17:26:40 This game stood still for 6.1 s. 1.1 s of that you were out of its window
+17:26:40 You left the game's window
+17:26:44 Not walking together: nothing from your friend right now
+17:26:47 Your friend's time of day: 12:00, yours was 08:07
+17:26:49 Your friend's time of day: 08:02, yours was 12:01
+17:26:50 The partner is your friend now, 0 m from you
+17:26:50 You are back in the game
+17:26:52   180 s: friend silent for 3.0 s in all, this game stood still 1 times, 6.1 s in all, 1.1 s of that out of its window
+17:26:52   there and back: average 99 ms, best 62
+17:26:52   standing: average 0.05 m off, worst 3.62 m, for 115 s
+17:26:52   walking: average 1.05 m off, worst 4.29 m, for 4 s
+17:26:52   running: average 1.84 m off, worst 3.98 m, for 2 s
+17:26:52   2655 messages used, 8 lost, 0 late, 63 orders, stuck and put back 0 times, too far and put back 0 times, partner's top speed 11.9
+17:26:52   1 run starts: worst 4.29 m off on average, 0 up to speed within 3 s, after 0.0 s on average
+17:26:52   fences: the other player jumped 0 times, the partner 0 times. The partner climbed 2 times
+17:26:52   orders the game found no way for: 0, still working on at the next order: 0
+17:26:52   cars: friend drove 8 s, you rode along 0 s of it, friend rode with you 0 s. Messages 131, lost 0, late 0
+17:26:52   their car: average 0.00 m off, worst 0.00, over 2 m in 0.0% of the frames, put back 0 times, no body in 0 frames
+17:26:52   the bodies' speed against the real one: yours 0.999, theirs 0.000. Turns: 0.997 and 0.000
+17:26:53     2.4 s: 3.16 m off, their path's speed 1.7, partner's 0.8, order 2 x 0.80, partner -981.78 100.13 3509.16
+17:26:53   stuck at -981.74 100.13 3509.12: active 1, path yes, speed 2, flags 20017800, moves on 7 8 11 12 19, idle flags 04, idle anim -1, idle object 00000000
+17:26:53   cure 1: stop, then a new order
+17:26:55     5.1 s: 3.39 m off, their path's speed 2.4, partner's 0.0, order 2 x 0.80, partner -980.87 100.15 3509.29
+17:26:56   your friend is not on foot, the partner stands still
+17:26:57 No empty car near your friend. Within 80 m: 15 cars, 1 with people in them, 14 driven by the game, 0 without a body, 0 lying on their side
+17:26:57   so the game is asked for one: Kelsos_Chevrolet
+17:26:57 Your friend is in a car, but a car for them is not there yet
+17:27:07 No empty car near your friend. Within 80 m: 24 cars, 2 with people in them, 22 driven by the game, 0 without a body, 0 lying on their side
+17:27:07 Your friend is in a car, but a car for them is not there yet
+17:27:13   going on
+17:27:13   walking on their own again after cure 1
+17:27:13    23.2 s: 2.70 m off, their path's speed 0.0, partner's 0.0, order 1 x 0.96, partner -982.49 100.06 3511.89
+17:27:14    24.2 s: 3.24 m off, their path's speed 1.7, partner's 3.5, order 1 x 1.20, partner -983.70 100.00 3513.59
+17:27:15    25.2 s: 4.85 m off, their path's speed 3.4, partner's 1.9, order 2 x 0.96, partner -984.15 99.98 3514.10
+17:27:16    26.2 s: 3.41 m off, their path's speed 0.1, partner's 3.9, order 1 x 1.20, partner -982.18 100.08 3511.41
+17:27:21    31.3 s: 1.26 m off, their path's speed 0.1, partner's 0.9, order 0 x 0.80, partner -976.51 100.15 3508.23
+17:27:23 The look was changed by itself
+17:27:23   you: head bekowsky, clothes cole_phelps_3_peice_suit, hat cole_phelps_hat on
+17:27:23   partner: head phelps, clothes stefan_bekowsky, hat stefan_bekowsky_hat on
+17:27:25 No empty car near your friend. Within 80 m: 20 cars, 6 with people in them, 14 driven by the game, 0 without a body, 0 lying on their side
+17:27:25 Your friend is in a car, but a car for them is not there yet
+17:27:25   your friend is not on foot, the partner stands still
+17:27:35 No empty car near your friend. Within 80 m: 19 cars, 3 with people in them, 16 driven by the game, 0 without a body, 0 lying on their side
+17:27:35 Your friend is in a car, but a car for them is not there yet
+17:27:40   going on
+17:27:40   16.1 m off, so putting them on the path
+17:27:40    50.4 s: 0.00 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -980.06 99.73 3521.44
+17:27:46    55.5 s: 0.47 m off, their path's speed 1.6, partner's 1.6, order 0 x 0.90, partner -976.45 99.97 3515.43
+17:27:51    60.5 s: 0.51 m off, their path's speed 0.0, partner's 0.4, order 0 x 0.80, partner -979.97 99.69 3523.31
+17:27:51   run start: up to speed after 1.0 s, worst 1.99 m off
+17:27:52   240 s: friend silent for 3.0 s in all, this game stood still 1 times, 6.1 s in all, 1.1 s of that out of its window
+17:27:52   there and back: average 97 ms, best 62
+17:27:52   standing: average 0.10 m off, worst 3.62 m, for 122 s
+17:27:52   walking: average 1.04 m off, worst 4.98 m, for 19 s
+17:27:52   running: average 1.92 m off, worst 4.85 m, for 4 s
+17:27:52   3581 messages used, 16 lost, 0 late, 171 orders, stuck and put back 0 times, too far and put back 1 times, partner's top speed 11.9
+17:27:52   2 run starts: worst 3.14 m off on average, 1 up to speed within 3 s, after 1.0 s on average
+17:27:52   fences: the other player jumped 0 times, the partner 0 times. The partner climbed 2 times
+17:27:52   orders the game found no way for: 0, still working on at the next order: 0
+17:27:52   cars: friend drove 8 s, you rode along 0 s of it, friend rode with you 0 s. Messages 645, lost 8, late 0
+17:27:52   their car: average 0.00 m off, worst 0.00, over 2 m in 0.0% of the frames, put back 0 times, no body in 0 frames
+17:27:52   the bodies' speed against the real one: yours 0.999, theirs 0.000. Turns: 0.997 and 0.000
+17:27:56    65.6 s: 0.03 m off, their path's speed 0.0, partner's 0.5, order -2 x 1.00, partner -980.01 99.73 3521.99
+17:28:01    70.7 s: 0.33 m off, their path's speed 1.7, partner's 1.3, order 0 x 0.84, partner -980.39 99.78 3519.97
+17:28:13 The partner is let go: the partner changed or is gone
+17:28:19 This game stood still for 6.1 s. 6.1 s of that you were out of its window
+17:28:19 You left the game's window
+17:28:19 Your friend's time of day: 09:28, yours was 12:00
+17:28:19 The partner is your friend now, 17 m from you
+17:28:19   15.0 m off, so putting them on the path
+17:28:19 Your friend's time of day: 09:32, yours was 08:00
+17:28:23 Looks: still not right
+17:28:23     4.5 s: 3.14 m off, their path's speed 4.6, partner's 4.1, order 2 x 1.20, partner -975.49 99.78 3522.56
+17:28:24   no message for a second, the partner stands still
+17:28:27 You are back in the game
+17:28:28   going on
+17:28:28     9.1 s: 3.24 m off, their path's speed 0.0, partner's 0.0, order 1 x 1.16, partner -977.78 99.90 3515.81
+17:28:28   stuck at -977.92 99.90 3515.81: active 1, path yes, speed 1, flags 20017000, moves on 7 8 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:28:28   cure 1: stop, then a new order
+17:28:29   walking on their own again after cure 1
+17:28:33    14.2 s: 1.10 m off, their path's speed 0.0, partner's 1.6, order 0 x 0.80, partner -983.97 99.90 3513.95
+17:28:36    17.3 s: 3.38 m off, their path's speed 6.2, partner's 0.6, order 2 x 1.20, partner -983.86 99.92 3514.46
+17:28:37    18.3 s: 8.26 m off, their path's speed 6.0, partner's 2.0, order 2 x 1.20, partner -983.16 99.91 3515.11
+17:28:38    19.3 s: 8.82 m off, their path's speed 2.0, partner's 4.9, order 2 x 1.20, partner -979.47 99.93 3516.30
+17:28:38   run start: up to speed after 2.6 s, worst 9.70 m off
+17:28:39    20.3 s: 3.80 m off, their path's speed 1.7, partner's 7.1, order 2 x 0.87, partner -973.17 99.92 3518.08
+17:28:46   the other player jumped: 1.4 m up, from -956.59 100.23 3522.98 to -954.01 101.28 3525.16, partner at -956.61 100.24 3522.92
+17:28:50   the partner jumped: 1.4 m up, 2.6 s, now at -954.01 101.28 3525.16
+17:28:50   over it alone after 4.1 s, with a jump
+17:28:50    31.7 s: 4.72 m off, their path's speed 0.0, partner's 0.0, order 2 x 0.80, partner -954.01 101.28 3525.16
+17:28:51   stuck at -953.81 101.28 3525.02: active 1, path yes, speed 2, flags 20017800, moves on 7 8 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:28:51   cure 1: stop, then a new order
+17:28:51   walking on their own again after cure 1
+17:28:51    32.7 s: 5.26 m off, their path's speed 1.7, partner's 4.6, order 2 x 0.80, partner -951.88 101.28 3523.69
+17:28:52   300 s: friend silent for 6.8 s in all, this game stood still 2 times, 12.2 s in all, 7.1 s of that out of its window
+17:28:52   there and back: average 101 ms, best 62
+17:28:52   standing: average 0.15 m off, worst 4.72 m, for 129 s
+17:28:52   walking: average 1.36 m off, worst 9.70 m, for 37 s
+17:28:52   running: average 2.46 m off, worst 9.44 m, for 10 s
+17:28:52   4515 messages used, 19 lost, 0 late, 321 orders, stuck and put back 0 times, too far and put back 2 times, partner's top speed 11.9
+17:28:52   3 run starts: worst 5.33 m off on average, 2 up to speed within 3 s, after 1.8 s on average
+17:28:52   fences: the other player jumped 1 times, the partner 1 times. The partner climbed 2 times
+17:28:52   after them: 1 times over alone, 0 times put over, 0 times they came back first
+17:28:52   orders the game found no way for: 0, still working on at the next order: 0
+17:28:52   cars: friend drove 8 s, you rode along 0 s of it, friend rode with you 0 s. Messages 645, lost 8, late 0
+17:28:52   their car: average 0.00 m off, worst 0.00, over 2 m in 0.0% of the frames, put back 0 times, no body in 0 frames
+17:28:52   the bodies' speed against the real one: yours 0.981, theirs 0.000. Turns: 0.241 and 0.000
+17:28:55   the other player jumped: 1.2 m up, from -955.66 100.44 3522.57 to -953.71 101.28 3523.61, partner at -956.64 100.29 3520.96
+17:28:58   the partner jumped: 1.4 m up, 2.6 s, now at -954.86 101.68 3522.33
+17:28:58   the other player jumped: -0.6 m up, from -955.09 101.37 3522.07 to -955.75 100.29 3521.19, partner at -954.86 101.68 3522.33
+17:28:58   they jumped back, so the partner stays on this side
+17:28:58    39.0 s: 1.26 m off, their path's speed 1.8, partner's 0.7, order 1 x 1.05, partner -954.86 101.68 3522.33
+17:28:59    40.0 s: 4.97 m off, their path's speed 1.4, partner's 3.0, order 2 x 0.80, partner -952.98 101.27 3523.66
+17:29:00    41.0 s: 5.45 m off, their path's speed 1.7, partner's 2.9, order 2 x 0.80, partner -953.59 101.28 3524.89
+17:29:01    42.7 s: 3.27 m off, their path's speed 4.2, partner's 2.2, order 2 x 1.02, partner -953.88 101.28 3524.25
+17:29:02    43.7 s: 6.82 m off, their path's speed 6.2, partner's 3.2, order 2 x 1.20, partner -950.74 101.41 3523.72
+17:29:03    44.7 s: 7.05 m off, their path's speed 3.7, partner's 7.1, order 2 x 1.20, partner -949.19 100.69 3518.69
+17:29:04 Your friend left the game's window
+17:29:04   run start: up to speed after 1.4 s, worst 7.80 m off
+17:29:09    49.8 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.80 100.65 3509.46
+17:29:14    54.8 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.80 100.65 3509.46
+17:29:15 Your friend is back in the game
+17:29:19    59.9 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.80 100.65 3509.46
+17:29:23 Looks: still not right
+17:29:24    65.0 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.80 100.65 3509.46
+17:29:29    70.1 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.80 100.65 3509.46
+17:29:34    75.2 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.80 100.65 3509.46
+17:29:39    80.2 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.80 100.65 3509.46
+17:29:42 Your friend left the game's window
+17:29:44    85.3 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.61 100.73 3508.22
+17:29:49    90.4 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.61 100.76 3508.22
+17:29:52   360 s: friend silent for 6.8 s in all, this game stood still 2 times, 12.2 s in all, 7.1 s of that out of its window
+17:29:52   there and back: average 100 ms, best 62
+17:29:52   standing: average 0.13 m off, worst 4.72 m, for 175 s
+17:29:52   walking: average 1.58 m off, worst 9.70 m, for 42 s
+17:29:52   running: average 3.14 m off, worst 9.44 m, for 12 s
+17:29:52   5444 messages used, 26 lost, 0 late, 364 orders, stuck and put back 0 times, too far and put back 2 times, partner's top speed 11.9
+17:29:52   4 run starts: worst 5.95 m off on average, 3 up to speed within 3 s, after 1.7 s on average
+17:29:52   fences: the other player jumped 3 times, the partner 2 times. The partner climbed 2 times
+17:29:52   after them: 1 times over alone, 0 times put over, 1 times they came back first
+17:29:52   orders the game found no way for: 0, still working on at the next order: 0
+17:29:52   cars: friend drove 8 s, you rode along 0 s of it, friend rode with you 0 s. Messages 645, lost 8, late 0
+17:29:52   their car: average 0.00 m off, worst 0.00, over 2 m in 0.0% of the frames, put back 0 times, no body in 0 frames
+17:29:52   the bodies' speed against the real one: yours 0.981, theirs 0.000. Turns: 0.241 and 0.000
+17:29:54    95.5 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.61 100.77 3508.22
+17:29:59   100.5 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.61 100.77 3508.22
+17:30:01 You left the game's window
+17:30:04   105.6 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.61 100.77 3508.22
+17:30:09   110.7 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.61 100.77 3508.22
+17:30:15   115.8 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.61 100.77 3508.22
+17:30:18 You are back in the game
+17:30:20   120.9 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.61 100.77 3508.22
+17:30:23 Looks: still not right
+17:30:23 Your friend's time of day: 11:34, yours was 11:15
+17:30:25   125.9 s: 0.03 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -948.61 100.77 3508.22
+17:30:26 Your friend is back in the game
+17:30:30   131.0 s: 1.16 m off, their path's speed 6.2, partner's 6.7, order 2 x 1.20, partner -954.83 100.43 3513.05
+17:30:31   run start: up to speed after 1.0 s, worst 1.58 m off
+17:30:34   135.7 s: 3.91 m off, their path's speed 6.2, partner's 0.7, order 2 x 1.20, partner -976.55 99.68 3526.13
+17:30:35   10.1 m off, so putting them on the path
+17:30:37   138.3 s: 3.01 m off, their path's speed 6.2, partner's 3.6, order 2 x 1.20, partner -987.82 99.58 3524.92
+17:30:38   139.3 s: 4.41 m off, their path's speed 6.2, partner's 6.4, order 2 x 1.20, partner -991.91 99.54 3522.85
+17:30:39   140.4 s: 3.31 m off, their path's speed 6.2, partner's 7.3, order 2 x 1.20, partner -998.14 99.64 3518.93
+17:30:43   144.6 s: 3.40 m off, their path's speed 3.2, partner's 0.7, order 2 x 1.05, partner -1008.99 99.92 3502.23
+17:30:44   145.6 s: 3.33 m off, their path's speed 3.1, partner's 3.0, order 2 x 0.80, partner -1007.61 99.91 3501.15
+17:30:45   stuck at -1007.77 99.91 3501.11: active 1, path yes, speed 2, flags 20017000, moves on 7 8 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:30:45   cure 1: stop, then a new order
+17:30:46   walking on their own again after cure 1
+17:30:48   run start: up to speed after 1.4 s, worst 2.73 m off
+17:30:50   150.7 s: 0.70 m off, their path's speed 6.3, partner's 7.1, order 2 x 1.17, partner -998.63 99.66 3519.23
+17:30:52   420 s: friend silent for 6.8 s in all, this game stood still 2 times, 12.2 s in all, 7.1 s of that out of its window
+17:30:52   there and back: average 99 ms, best 62
+17:30:52   standing: average 0.11 m off, worst 4.72 m, for 209 s
+17:30:52   walking: average 1.60 m off, worst 9.70 m, for 44 s
+17:30:52   running: average 2.26 m off, worst 9.44 m, for 35 s
+17:30:52   6379 messages used, 29 lost, 0 late, 485 orders, stuck and put back 0 times, too far and put back 3 times, partner's top speed 11.9
+17:30:52   6 run starts: worst 4.68 m off on average, 5 up to speed within 3 s, after 1.5 s on average
+17:30:52   fences: the other player jumped 3 times, the partner 2 times. The partner climbed 2 times
+17:30:52   after them: 1 times over alone, 0 times put over, 1 times they came back first
+17:30:52   orders the game found no way for: 0, still working on at the next order: 0
+17:30:52   cars: friend drove 8 s, you rode along 0 s of it, friend rode with you 0 s. Messages 645, lost 8, late 0
+17:30:52   their car: average 0.00 m off, worst 0.00, over 2 m in 0.0% of the frames, put back 0 times, no body in 0 frames
+17:30:52   the bodies' speed against the real one: yours 0.981, theirs 0.000. Turns: 0.241 and 0.000
+17:30:53   11.8 m off, so putting them on the path
+17:30:56   13.7 m off, so putting them on the path
+17:30:56   157.0 s: 1.25 m off, their path's speed 6.2, partner's 0.0, order 2 x 1.20, partner -1011.23 98.41 3548.74
+17:30:56   stuck at -1011.31 98.43 3548.83: active 1, path yes, speed 2, flags 20017000, moves on 7 8 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:30:56   cure 1: stop, then a new order
+17:30:57   walking on their own again after cure 1
+17:30:57   158.0 s: 5.85 m off, their path's speed 6.2, partner's 2.9, order 2 x 1.20, partner -1012.35 98.37 3550.00
+17:30:58   159.0 s: 7.63 m off, their path's speed 3.8, partner's 6.1, order 2 x 1.20, partner -1015.31 98.21 3553.37
+17:30:59   160.1 s: 3.69 m off, their path's speed 3.9, partner's 7.1, order 2 x 1.17, partner -1019.54 98.05 3558.85
+17:31:02   run start: up to speed after 0.0 s, worst 2.72 m off
+17:31:04   165.1 s: 0.19 m off, their path's speed 6.2, partner's 6.2, order 2 x 1.03, partner -1040.10 97.98 3584.41
+17:31:06   167.6 s: 4.08 m off, their path's speed 6.2, partner's 0.0, order 2 x 1.20, partner -1046.80 97.90 3592.90
+17:31:07   168.6 s: 6.27 m off, their path's speed 2.6, partner's 5.2, order 2 x 1.20, partner -1049.37 97.78 3595.69
+17:31:12   173.7 s: 1.95 m off, their path's speed 6.2, partner's 4.9, order 2 x 1.20, partner -1060.42 97.18 3608.28
+17:31:14   run start: up to speed after 1.0 s, worst 1.95 m off
+17:31:18   178.8 s: 0.27 m off, their path's speed 6.2, partner's 6.4, order 2 x 1.02, partner -1078.87 96.43 3636.10
+17:31:19   180.6 s: 3.15 m off, their path's speed 6.2, partner's 0.6, order 2 x 1.20, partner -1082.47 96.33 3642.17
+17:31:20   181.6 s: 6.40 m off, their path's speed 6.2, partner's 3.1, order 2 x 1.20, partner -1083.81 96.32 3643.46
+17:31:21   182.6 s: 8.14 m off, their path's speed 6.3, partner's 5.9, order 2 x 1.20, partner -1086.94 96.29 3646.69
+17:31:22   183.6 s: 7.03 m off, their path's speed 6.2, partner's 7.5, order 2 x 1.20, partner -1091.99 96.24 3652.08
+17:31:23 Looks: still not right
+17:31:23   184.6 s: 5.79 m off, their path's speed 4.7, partner's 7.4, order 2 x 1.20, partner -1096.81 96.23 3657.81
+17:31:24 Your friend left the game's window
+17:31:29   189.7 s: 0.00 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1102.78 96.23 3664.40
+17:31:34   194.8 s: 0.00 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1102.78 96.23 3664.40
+17:31:39   199.9 s: 0.00 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1102.78 96.23 3664.40
+17:31:44   205.0 s: 0.00 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1102.78 96.23 3664.40
+17:31:49   210.0 s: 0.00 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1102.78 96.23 3664.40
+17:31:52   480 s: friend silent for 6.8 s in all, this game stood still 2 times, 12.2 s in all, 7.1 s of that out of its window
+17:31:52   there and back: average 97 ms, best 62
+17:31:52   standing: average 0.11 m off, worst 4.72 m, for 237 s
+17:31:52   walking: average 1.72 m off, worst 9.70 m, for 48 s
+17:31:52   running: average 2.34 m off, worst 9.44 m, for 58 s
+17:31:52   7308 messages used, 29 lost, 0 late, 633 orders, stuck and put back 0 times, too far and put back 5 times, partner's top speed 11.9
+17:31:52   8 run starts: worst 4.10 m off on average, 7 up to speed within 3 s, after 1.2 s on average
+17:31:52   fences: the other player jumped 3 times, the partner 2 times. The partner climbed 2 times
+17:31:52   after them: 1 times over alone, 0 times put over, 1 times they came back first
+17:31:52   orders the game found no way for: 0, still working on at the next order: 0
+17:31:52   cars: friend drove 8 s, you rode along 0 s of it, friend rode with you 0 s. Messages 645, lost 8, late 0
+17:31:52   their car: average 0.00 m off, worst 0.00, over 2 m in 0.0% of the frames, put back 0 times, no body in 0 frames
+17:31:52   the bodies' speed against the real one: yours 0.981, theirs 0.000. Turns: 0.241 and 0.000
+17:31:54   215.1 s: 0.00 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1102.78 96.23 3664.40
+17:31:59   220.2 s: 0.00 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1102.78 96.23 3664.40
+17:32:00 You left the game's window
+17:32:04   225.3 s: 0.00 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1102.78 96.23 3664.40
+17:32:05 You are back in the game
+17:32:09   230.3 s: 0.00 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1102.78 96.23 3664.40
+17:32:14   235.4 s: 0.00 m off, their path's speed 0.0, partner's 0.2, order -2 x 1.00, partner -1102.78 96.23 3664.40
+17:32:19   240.5 s: 0.00 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1102.78 96.23 3664.40
+17:32:19 Your friend is back in the game
+17:32:22   243.5 s: 3.22 m off, their path's speed 6.2, partner's 2.8, order 2 x 1.20, partner -1105.73 96.23 3663.31
+17:32:23 Looks: still not right
+17:32:24   15.9 m off, so putting them on the path
+17:32:25   246.2 s: 3.08 m off, their path's speed 6.2, partner's 2.4, order 2 x 1.20, partner -1121.30 96.05 3659.06
+17:32:26   247.2 s: 5.87 m off, their path's speed 6.2, partner's 4.0, order 2 x 1.20, partner -1124.69 96.04 3658.04
+17:32:27   10.2 m off, so putting them on the path
+17:32:29   14.1 m off, so putting them on the path
+17:32:30   251.1 s: 3.16 m off, their path's speed 6.2, partner's 2.4, order 2 x 1.20, partner -1150.58 95.95 3654.36
+17:32:31   252.1 s: 6.01 m off, their path's speed 6.1, partner's 4.0, order 2 x 1.20, partner -1154.04 96.08 3654.41
+17:32:32   253.1 s: 8.49 m off, their path's speed 0.0, partner's 0.4, order 2 x 1.20, partner -1156.05 96.08 3654.50
+17:32:33   254.1 s: 5.66 m off, their path's speed 2.8, partner's 6.1, order 2 x 0.91, partner -1158.76 96.06 3653.38
+17:32:35   255.9 s: 3.16 m off, their path's speed 4.1, partner's 0.0, order 2 x 1.16, partner -1161.57 96.05 3651.96
+17:32:35   stuck at -1161.57 96.05 3651.96: active 1, path yes, speed 2, flags 00017000, moves on 7 8 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:32:35   cure 1: stop, then a new order
+17:32:36   walking on their own again after cure 1
+17:32:36   257.0 s: 3.81 m off, their path's speed 2.2, partner's 3.1, order 2 x 0.80, partner -1163.23 96.04 3651.70
+17:32:37   run start: not up to speed within 3 s, worst 5.28 m off
+17:32:37   stuck at -1164.10 96.04 3651.81: active 1, path no, speed 2, flags 20017000, moves on 7 8 10 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:32:37   cure 1: stop, then a new order
+17:32:37   walking on their own again after cure 1
+17:32:39   the other player jumped: 1.8 m up, from -1160.52 96.06 3654.70 to -1162.73 96.05 3658.31, partner at -1159.90 96.07 3656.80
+17:32:43   the other player jumped: 2.1 m up, from -1167.87 96.04 3662.92 to -1169.71 95.81 3661.04, partner at -1153.03 96.11 3663.06
+17:32:43   not over it after 4.3 s (path 2, at -1155.64 96.09 3663.71), so putting them over
+17:32:47   the partner jumped: 2.1 m up, 2.0 s, now at -1167.90 95.84 3658.64
+17:32:47   over it alone after 3.7 s, with a jump
+17:32:47   268.5 s: 8.25 m off, their path's speed 1.8, partner's 1.1, order 2 x 0.94, partner -1167.90 95.84 3658.64
+17:32:48   stuck at -1167.90 95.85 3658.64: active 1, path yes, speed 2, flags 00017000, moves on 7 8 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:32:48   cure 1: stop, then a new order
+17:32:48   still stuck: active 1, path yes, speed 2, flags 00017000, moves on 7 8 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:32:48   cure 2: end the idle behaviour, stop, then a new order
+17:32:48   269.5 s: 9.37 m off, their path's speed 3.9, partner's 0.0, order 2 x 1.20, partner -1167.90 95.85 3658.64
+17:32:49   cure 3: still stuck, so putting them on the path
+17:32:50   walking on their own again after cure 3
+17:32:50   271.0 s: 3.75 m off, their path's speed 6.2, partner's 2.3, order 2 x 1.20, partner -1178.36 96.11 3665.55
+17:32:51   no way to -1191.87 96.09 3667.26 (-12), partner at -1181.31 96.11 3665.67
+17:32:51   272.0 s: 5.76 m off, their path's speed 6.2, partner's 0.0, order 2 x 1.20, partner -1181.31 96.11 3665.67
+17:32:51   no way to -1193.59 96.31 3667.80 (-12), partner at -1181.53 96.11 3665.70
+17:32:51   stuck at -1181.53 96.11 3665.70: active 1, path yes, speed 2, flags 00017000, moves on 7 8 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:32:51   cure 1: stop, then a new order
+17:32:51   no way to -1192.71 95.86 3668.07 (-12), partner at -1182.03 96.10 3665.77
+17:32:52   run start: up to speed after 0.6 s, worst 11.54 m off
+17:32:52   walking on their own again after cure 1
+17:32:52   273.0 s: 9.50 m off, their path's speed 6.2, partner's 4.2, order 2 x 1.20, partner -1183.54 96.09 3665.98
+17:32:52   540 s: friend silent for 6.8 s in all, this game stood still 2 times, 12.2 s in all, 7.1 s of that out of its window
+17:32:52   there and back: average 95 ms, best 62
+17:32:52   standing: average 0.13 m off, worst 8.90 m, for 263 s
+17:32:52   walking: average 1.84 m off, worst 9.70 m, for 52 s
+17:32:52   running: average 2.77 m off, worst 11.54 m, for 72 s
+17:32:52   8240 messages used, 33 lost, 0 late, 731 orders, stuck and put back 1 times, too far and put back 8 times, partner's top speed 11.9
+17:32:52   10 run starts: worst 4.96 m off on average, 8 up to speed within 3 s, after 1.1 s on average
+17:32:52   fences: the other player jumped 5 times, the partner 3 times. The partner climbed 2 times
+17:32:52   after them: 2 times over alone, 1 times put over, 1 times they came back first
+17:32:52   orders the game found no way for: 3, still working on at the next order: 11
+17:32:52   cars: friend drove 8 s, you rode along 0 s of it, friend rode with you 0 s. Messages 645, lost 8, late 0
+17:32:52   their car: average 0.00 m off, worst 0.00, over 2 m in 0.0% of the frames, put back 0 times, no body in 0 frames
+17:32:52   the bodies' speed against the real one: yours 0.981, theirs 0.000. Turns: 0.241 and 0.000
+17:32:53   no way to -1191.88 95.91 3674.23 (-12), partner at -1187.45 96.09 3666.52
+17:32:53   no way to -1192.17 95.92 3673.86 (-12), partner at -1187.51 96.09 3666.54
+17:32:53   274.0 s: 8.64 m off, their path's speed 0.2, partner's 0.3, order 2 x 1.20, partner -1187.51 96.09 3666.54
+17:32:53   no way to -1192.17 95.92 3673.86 (-12), partner at -1187.51 96.09 3666.54
+17:32:53   no way to -1192.17 95.92 3673.86 (-12), partner at -1187.51 96.09 3666.54
+17:32:53   stuck at -1187.51 96.09 3666.54: active 1, path yes, speed 2, flags 00017000, moves on 7 8 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:32:53   cure 1: stop, then a new order
+17:32:53   no way to -1192.17 95.92 3673.86 (-12), partner at -1187.51 96.09 3666.54
+17:32:54   no way to -1191.98 95.92 3673.88 (-12), partner at -1187.51 96.09 3666.54
+17:32:54   no way to -1191.63 95.92 3673.93 (-12), partner at -1187.51 96.09 3666.54
+17:32:54   still stuck: active 1, path yes, speed 2, flags 00017000, moves on 7 8 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:32:54   cure 2: end the idle behaviour, stop, then a new order
+17:32:54   275.0 s: 8.68 m off, their path's speed 1.5, partner's 0.0, order 2 x 0.91, partner -1187.51 96.09 3666.54
+17:32:54   no way to -1191.36 95.92 3673.99 (-12), partner at -1187.51 96.09 3666.54
+17:32:54   no way to -1191.04 95.92 3674.09 (-12), partner at -1187.51 96.09 3666.54
+17:32:54   no way to -1190.69 95.92 3674.21 (-12), partner at -1187.51 96.09 3666.54
+17:32:55   your friend is not on foot, the partner stands still
+17:33:01   going on
+17:33:01   walking on their own again after cure 3
+17:33:01   281.9 s: 3.83 m off, their path's speed 0.0, partner's 0.0, order 2 x 0.80, partner -1190.27 95.92 3674.36
+17:33:01   stuck at -1190.13 95.92 3674.48: active 1, path yes, speed 2, flags 20017000, moves on 7 8 10 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:33:01   cure 1: stop, then a new order
+17:33:07   the partner climbed 5.1 m in 5.5 s
+17:33:07   walking on their own again after cure 1
+17:33:07   288.2 s: 7.13 m off, their path's speed 5.4, partner's 3.2, order 2 x 1.20, partner -1186.86 101.05 3672.85
+17:33:08   289.2 s: 9.76 m off, their path's speed 5.9, partner's 4.3, order 2 x 1.20, partner -1185.16 101.05 3670.94
+17:33:08   10.1 m off, so putting them on the path
+17:33:13   294.3 s: 0.33 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1175.08 100.99 3659.34
+17:33:14 Your friend left the game's window
+17:33:18   299.4 s: 0.33 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1175.08 100.99 3659.34
+17:33:23 Looks: still not right
+17:33:23   304.5 s: 0.33 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1175.08 100.99 3659.34
+17:33:28   309.6 s: 0.33 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1175.08 100.99 3659.34
+17:33:30 Your friend is back in the game
+17:33:33   314.6 s: 1.76 m off, their path's speed 6.2, partner's 3.1, order 2 x 1.20, partner -1175.52 101.05 3656.42
+17:33:34   315.7 s: 3.31 m off, their path's speed 6.2, partner's 6.0, order 2 x 1.20, partner -1177.81 101.05 3652.22
+17:33:36   316.9 s: 3.09 m off, their path's speed 5.1, partner's 4.8, order 2 x 1.19, partner -1182.92 101.05 3646.87
+17:33:36   run start: up to speed after 1.0 s, worst 3.31 m off
+17:33:40   your friend is not on foot, the partner stands still
+17:33:46   going on
+17:33:46   327.0 s: 2.18 m off, their path's speed 6.7, partner's 0.0, order 2 x 1.20, partner -1192.52 100.99 3649.15
+17:33:52   the partner climbed 4.9 m in 5.5 s
+17:33:52   332.7 s: 7.27 m off, their path's speed 1.7, partner's 4.8, order 2 x 1.20, partner -1194.08 105.99 3651.02
+17:33:52   600 s: friend silent for 6.8 s in all, this game stood still 2 times, 12.2 s in all, 7.1 s of that out of its window
+17:33:52   there and back: average 94 ms, best 62
+17:33:52   standing: average 0.17 m off, worst 8.90 m, for 286 s
+17:33:52   walking: average 2.01 m off, worst 9.70 m, for 60 s
+17:33:52   running: average 2.82 m off, worst 11.54 m, for 78 s
+17:33:52   9164 messages used, 39 lost, 0 late, 809 orders, stuck and put back 2 times, too far and put back 9 times, partner's top speed 11.9
+17:33:52   11 run starts: worst 4.81 m off on average, 9 up to speed within 3 s, after 1.1 s on average
+17:33:52   fences: the other player jumped 5 times, the partner 3 times. The partner climbed 4 times
+17:33:52   after them: 2 times over alone, 1 times put over, 1 times they came back first
+17:33:52   orders the game found no way for: 13, still working on at the next order: 11
+17:33:52   cars: friend drove 8 s, you rode along 0 s of it, friend rode with you 0 s. Messages 645, lost 8, late 0
+17:33:52   their car: average 0.00 m off, worst 0.00, over 2 m in 0.0% of the frames, put back 0 times, no body in 0 frames
+17:33:52   the bodies' speed against the real one: yours 0.981, theirs 0.000. Turns: 0.241 and 0.000
+17:33:53   stuck at -1195.34 105.97 3651.76: active 1, path yes, speed 2, flags 20017000, moves on 7 8 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:33:53   cure 1: stop, then a new order
+17:33:53   333.7 s: 8.46 m off, their path's speed 1.8, partner's 0.8, order 2 x 1.20, partner -1195.34 105.97 3651.76
+17:33:53   10.0 m off, so putting them on the path
+17:33:55   walking on their own again after cure 1
+17:33:58   338.8 s: 0.46 m off, their path's speed 1.4, partner's 1.6, order 0 x 0.80, partner -1202.36 106.01 3643.74
+17:34:03   343.9 s: 1.90 m off, their path's speed 6.2, partner's 4.3, order 2 x 1.20, partner -1203.47 106.01 3642.28
+17:34:05   your friend is not on foot, the partner stands still
+17:34:07   going on
+17:34:08   349.0 s: 0.45 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1217.29 105.99 3630.56
+17:34:10   your friend is not on foot, the partner stands still
+17:34:11   going on
+17:34:13   354.0 s: 0.83 m off, their path's speed 0.3, partner's 1.0, order 0 x 0.80, partner -1216.63 106.01 3630.89
+17:34:18   359.1 s: 0.13 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1215.16 105.99 3631.69
+17:34:22   run start: up to speed after 0.8 s, worst 2.22 m off
+17:34:23 Looks: still not right
+17:34:23   364.2 s: 0.08 m off, their path's speed 6.1, partner's 6.5, order 2 x 1.02, partner -1197.99 106.01 3647.16
+17:34:26   your friend is not on foot, the partner stands still
+17:34:30   going on
+17:34:30   371.1 s: 2.32 m off, their path's speed 4.9, partner's 0.0, order 2 x 1.19, partner -1193.37 106.01 3649.94
+17:34:36   the partner climbed -5.3 m in 5.5 s
+17:34:36   10.3 m off, so putting them on the path
+17:34:36   377.0 s: 0.01 m off, their path's speed 0.0, partner's 0.0, order -2 x 1.00, partner -1185.15 101.04 3641.26
+17:34:37   stuck at -1184.09 101.05 3640.40: active 1, path yes, speed 0, flags 20017000, moves on 7 8 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:34:37   cure 1: stop, then a new order
+17:34:38   still stuck: active 1, path no, speed 0, flags 20017000, moves on 7 8 10 11 12 19, idle flags 00, idle anim -1, idle object 00000000
+17:34:38   cure 2: end the idle behaviour, stop, then a new order
+17:34:41   382.1 s: 0.85 m off, their path's speed 1.2, partner's 0.0, order 0 x 1.10, partner -1185.68 101.00 3642.45
+17:34:44 Menu: leave or close
+17:34:44 Closed. Nobody can join through Steam now
+17:34:44 Looks swapped back, it ended
+17:34:44   you: head phelps, clothes cole_phelps_3_peice_suit, hat cole_phelps_hat on
+17:34:44   partner: head bekowsky, clothes stefan_bekowsky, hat stefan_bekowsky_hat on
+17:34:44 Ended
+17:34:44   652 s: friend silent for 6.8 s in all, this game stood still 2 times, 12.2 s in all, 7.1 s of that out of its window
+17:34:44   there and back: average 94 ms, best 62
+17:34:44   standing: average 0.18 m off, worst 8.90 m, for 299 s
+17:34:44   walking: average 1.85 m off, worst 9.75 m, for 74 s
+17:34:44   running: average 2.63 m off, worst 11.54 m, for 88 s
+17:34:44   9963 messages used, 42 lost, 0 late, 931 orders, stuck and put back 4 times, too far and put back 11 times, partner's top speed 11.9
+17:34:44   12 run starts: worst 4.59 m off on average, 10 up to speed within 3 s, after 1.1 s on average
+17:34:44   fences: the other player jumped 5 times, the partner 3 times. The partner climbed 5 times
+17:34:44   after them: 2 times over alone, 1 times put over, 1 times they came back first
+17:34:44   orders the game found no way for: 13, still working on at the next order: 11
+17:34:44   cars: friend drove 8 s, you rode along 0 s of it, friend rode with you 0 s. Messages 645, lost 8, late 0
+17:34:44   their car: average 0.00 m off, worst 0.00, over 2 m in 0.0% of the frames, put back 0 times, no body in 0 frames
+17:34:44   the bodies' speed against the real one: yours 0.981, theirs 0.000. Turns: 0.241 and 0.000
+17:34:44   your friend walked with you for 460 s, begun 3 times. Lost 0.42%
+17:34:44 RESULT: NOT PASSED, your friend was silent for 6.8 s, the mark is under 5
+17:34:44 RESULT CARS: NOT FINISHED, your friend has to drive for 5 minutes near you, it was 8 s
