@@ -7,7 +7,9 @@
 #include <wchar.h>
 
 static const char kSha[] = "47faed877e2561187b391aee0781d4695e4371e1de2d27861878fa4a0a8b3681";
-static wchar_t g_log[MAX_PATH];
+static wchar_t g_log[MAX_PATH], g_where[MAX_PATH];
+void (*LogToo)(const char* text);
+const wchar_t* LogFolder() { return g_where; }
 
 void Log(const char* fmt, ...) {
     char line[512];
@@ -19,6 +21,8 @@ void Log(const char* fmt, ...) {
     int k = vsnprintf(line + n, sizeof line - n - 2, fmt, a);
     va_end(a);
     n = k < 0 ? n : (n + k > (int)sizeof line - 3 ? (int)sizeof line - 3 : n + k);
+    line[n] = 0;
+    if (LogToo) LogToo(line + 9);
     line[n++] = '\r';
     line[n++] = '\n';
     HANDLE f = CreateFileW(g_log, FILE_APPEND_DATA, FILE_SHARE_READ, 0, OPEN_ALWAYS, 0, 0);
@@ -62,6 +66,8 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD why, void*) {
         GetModuleFileNameW(self, g_log, MAX_PATH);
         wchar_t* cut = wcsrchr(g_log, L'\\');
         if (!cut || cut - g_log > MAX_PATH - 20) return TRUE;
+        cut[1] = 0;
+        wcscpy(g_where, g_log);
         wcscpy(cut + 1, L"" MOD ".log");
         // The stubs must stay in memory as long as the game runs, so pin this file.
         HMODULE x;

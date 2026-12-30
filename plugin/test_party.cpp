@@ -45,7 +45,7 @@ static void PartyStep(int c, int keys) {
         if (!t_let[c]) Tell(c, 1, &id);
     }
     if (extra[c]) { Tell(c, 1, &extra[c]); extra[c] = 0; }
-    p[c].Frame(Clock(c), keys, front[c], away[c]);
+    p[c].Frame(Ticks(c), keys, front[c], away[c]);
 }
 static void Fresh(int c) {
     who = c;
@@ -161,7 +161,7 @@ int main() {
     Check("the game keeps running while it waits for a friend", p[0].Busy());
 
     New(10);
-    for (int c = 0; c < 2; c++) { who = c; Link l = {&net[c], c ? A : B, 0}; p[c].Direct(c ? GUEST : HOST, l, Clock(c)); }
+    for (int c = 0; c < 2; c++) { who = c; Link l = {&net[c], c ? A : B, 0}; p[c].Direct(c ? GUEST : HOST, l, Ticks(c)); }
     Go(8);
     Check("the old way with F3 and F4 still works", Paired());
     One(0, KEY_OPEN); Go(1);

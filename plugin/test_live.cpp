@@ -165,6 +165,28 @@ int main() {
     Check("they climb for 9 s: not let go, not stopped, no orders", g_live && g_follow.orders == orders && l_stops == stops && Held() == b);
     Set(1, 0x18C, b + 0x1A60); Go(2, 0, 0); Go(6, 0, 1.7f);
     Check("up there they go on", g_live && g_follow.climbs == 1 && l_walk && !g_follow.cure.put && Flat(P(0), P(1)) < 5 && fabsf(P(0)[1] - P(1)[1]) < 0.1f);   // 2 s behind you, 3.4 m
+    if (g_live) Press(VK_F2);
+    // The second test on two PCs: the other player sank through the ground, 1 m/s, still "on foot", first standing and then running in circles.
+    static BYTE none[0x200];
+    *(int*)(none + 0xEC) = -4;
+    for (int k = 0; k < 2; k++) {
+        Fresh(); Press(VK_F2); Go(4, 0, 1.7f); Go(4, 0, 0);
+        Set(1, 0xE40 + 0x1A0, (DWORD)none); l_frozen = true;
+        float up = P(1)[1];
+        for (int i = 0; i < 300; i++) { P(0)[1] -= 0.1f; Go(0.1f, k && i > 80 ? 6 * sinf(i * 0.12f) : 0, k && i > 80 ? 6 * cosf(i * 0.12f) : 0); }
+        printf("     sinking %s for 30 s: partner %.2f m lower, put somewhere %d times, stayed up %d times\n", k ? "and running" : "on the spot", up - P(1)[1], l_places, g_follow.sunk);
+        Check("the other player sinks into the ground: the partner stays up and is not let go", g_live && !l_places && P(1)[1] == up && g_follow.sunk >= 1);
+        P(0)[1] = up; P(0)[0] = P(1)[0]; P(0)[2] = P(1)[2] + 3;
+        Set(1, 0xE40 + 0x1A0, 0); l_frozen = false; Go(3, 0, 1.7f); Go(4, 0, 0);
+        Check("  back on the ground: they go on together", g_live && Flat(P(0), P(1)) < 1.6f);
+        Press(VK_F2);
+    }
+    Fresh(); Press(VK_F2); Go(4, 0, 1.7f); Go(4, 0, 0);
+    Set(1, 0xE40 + 0x1A0, (DWORD)none); l_frozen = true;
+    Set(0, 0x18C, (DWORD)body[0] + 0x1860); for (int i = 0; i < 10; i++) { P(0)[1] -= 0.4f; Go(0.1f, 0, 2); }
+    Set(0, 0x18C, (DWORD)body[0] + 0x1A60); Go(4, 0, 1.7f); s = l_places; Go(6, 0, 0);
+    Check("you dropped 4 m down where they find no way: after a while they are put next to you", g_live && l_places > 0 && fabsf(P(0)[1] - P(1)[1]) < 0.1f);
+    Press(VK_F2);
     Fresh(); Set(0, 0x18C, 0); Press(VK_F2);
     Check("does not start when you are not on foot", !g_live && !Held());
     printf("%d failed\n", bad);

@@ -70,7 +70,8 @@ void Follow::Begin(DWORD p, DWORD now) {
     t0 = said = tick = spoke = now;
     was = STAND;
     off_foot = 0;
-    have = quiet = running = timing = climbing = false;
+    have = quiet = running = timing = climbing = waiting = false;
+    no_way = 0;
     hop.Reset();
     memcpy(before, Pos(p), 12);
     cure.stage = 0;
@@ -92,6 +93,7 @@ void Follow::Numbers() {
     if (starts.n) Log("  %d run starts: worst %.2f m off on average, %d up to speed within 3 s, after %.1f s on average", starts.n, starts.off / starts.n, starts.quick,
                       starts.quick ? starts.after / starts.quick : 0);
     if (mirror.hops || jumps || climbs) Log("  fences: the other player jumped %lu times, the partner %d times. The partner climbed %d times", mirror.hops, jumps, climbs);
+    if (sunk) Log("  the other player sank into the ground %d times, the partner stayed up", sunk);
     Log("  orders the game found no way for: %d, still working on at the next order: %d", failed, slow);
 }
 // Measures the first 3 seconds of every run, counted from the first order that sees it coming.
@@ -159,6 +161,24 @@ const char* Follow::Step(DWORD player, DWORD now) {
     }
     float d = Flat(at, spot), fast = sqrtf(v[0] * v[0] + v[1] * v[1]);
     if (d > 50) return "more than 50 metres apart";
+    // In the second test the other player sank through the ground, "on foot" all the time, and the partner was put down there after them.
+    // So: lower, no way there and still going down means wait up here. Three seconds at one height, and it is a real place.
+    bool lower = spot[1] < at[1] - 1.5f;
+    if (!lower) no_way = 0;
+    if (!lower || fabsf(spot[1] - low) > 0.3f) { low = spot[1]; low_at = now; }
+    bool wait = lower && no_way >= 2 && now - low_at < 3000;
+    if (wait != waiting) {
+        waiting = wait;
+        if (wait) sunk++;
+        if (sunk <= 20) Log(wait ? "  %s %.1f m lower, going down, and there is no way: the partner waits up here" : "  no longer waiting, %s %.1f m lower", who, at[1] - spot[1]);
+    }
+    if (wait) {
+        if (was != STAND) StopWalk(legs, partner);
+        was = STAND;
+        cure.stuck.Reset(at, now);
+        running = timing = false;
+        return 0;
+    }
     if (d > 10) {
         Log("  %.1f m off, so putting them on the path", d);
         PutOn(game, player, partner, spot);
@@ -186,6 +206,8 @@ const char* Follow::Step(DWORD player, DWORD now) {
     }
     int path = was == STAND ? NO_PATH : PathState(partner);
     if (path == 0) slow++;
+    if (path < 0 && lower) no_way++;
+    else if (path > 0 && path != NO_PATH) no_way = 0;
     if (path < 0) {                                    // the game's next step is to stop them, so send them to a spot that is surely fine
         if (failed++ < 20) Log("  no way to %.2f %.2f %.2f (%d), partner at %.2f %.2f %.2f", sent[0], sent[1], sent[2], path, at[0], at[1], at[2]);
         if (o.speed != STAND) memcpy(o.to, look.known, 12);

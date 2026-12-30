@@ -4,7 +4,7 @@
 #   build/move/secondbadge.asi    F8 sends the partner 10 m ahead, F9 stops them following, F7 copies your walk, F5 swaps your looks, F2 live mirror
 #   build/world/secondbadge.asi   F6 saves and restores a car, F11 keeps your notebook in a file and loads it after a restart
 #   build/link/secondbadge.asi    F3 says hello to one friend through Steam. Changes nothing in the game
-#   build/together/secondbadge.asi  two PCs, both walk: F8 lets a Steam friend join, F5 looks, F9 lets the partner go. Old way: F3 host, F4 guest
+#   build/together/secondbadge.asi  two PCs, both walk: F8 lets a Steam friend join, F5 looks, F9 lets the partner go, F6 car replay. Old way: F3 host, F4 guest
 # The file name comes from plugin/name.h.
 # Another compiler folder: CXX=/path/to/i686-w64-mingw32-clang++ sh plugin/build.sh
 cd "$(dirname "$0")/.." && mkdir -p build/watch build/move build/world build/link build/together
@@ -18,11 +18,14 @@ P=
 "$CXX" $F -shared -o build/move/$N.asi plugin/move.cpp $S -ladvapi32 & P="$P $!"
 "$CXX" $F -shared -o build/world/$N.asi plugin/world_main.cpp plugin/world.cpp plugin/car.cpp plugin/notes.cpp plugin/notes_file.cpp $S -ladvapi32 & P="$P $!"
 "$CXX" $F -shared -o build/link/$N.asi plugin/link_main.cpp plugin/friend.cpp plugin/invite.cpp plugin/link.cpp plugin/hello.cpp plugin/focus.cpp plugin/place.cpp plugin/support.cpp plugin/watch.cpp -ladvapi32 & P="$P $!"
-"$CXX" $F -shared -o build/together/$N.asi plugin/together_main.cpp plugin/together.cpp plugin/party.cpp plugin/invite.cpp plugin/focus.cpp plugin/friend.cpp plugin/link.cpp plugin/hello.cpp $S -ladvapi32 & P="$P $!"
-"$CXX" $F -o build/test_together.exe plugin/test_together.cpp plugin/link.cpp plugin/hello.cpp plugin/follow.cpp plugin/disguise.cpp plugin/message.cpp plugin/mirror.cpp plugin/walk.cpp plugin/place.cpp & P="$P $!"
-"$CXX" $F -o build/test_party.exe plugin/test_party.cpp plugin/link.cpp plugin/hello.cpp plugin/follow.cpp plugin/disguise.cpp plugin/message.cpp plugin/mirror.cpp plugin/walk.cpp plugin/place.cpp & P="$P $!"
+"$CXX" $F -shared -o build/together/$N.asi plugin/together_main.cpp plugin/drive.cpp plugin/events.cpp plugin/events_watch.cpp plugin/together.cpp plugin/clock.cpp plugin/party.cpp plugin/invite.cpp plugin/focus.cpp plugin/friend.cpp plugin/link.cpp plugin/hello.cpp $S -ladvapi32 & P="$P $!"
+"$CXX" $F -o build/test_together.exe plugin/test_together.cpp plugin/link.cpp plugin/hello.cpp plugin/follow.cpp plugin/disguise.cpp plugin/message.cpp plugin/mirror.cpp plugin/walk.cpp plugin/place.cpp plugin/clock.cpp & P="$P $!"
+"$CXX" $F -o build/test_party.exe plugin/test_party.cpp plugin/link.cpp plugin/hello.cpp plugin/follow.cpp plugin/disguise.cpp plugin/message.cpp plugin/mirror.cpp plugin/walk.cpp plugin/place.cpp plugin/clock.cpp & P="$P $!"
+"$CXX" $F -o build/test_clock.exe plugin/test_clock.cpp plugin/link.cpp plugin/hello.cpp plugin/follow.cpp plugin/disguise.cpp plugin/message.cpp plugin/mirror.cpp plugin/walk.cpp plugin/place.cpp plugin/clock.cpp & P="$P $!"
 "$CXX" $F -o build/test_link.exe plugin/test_link.cpp plugin/link.cpp plugin/hello.cpp plugin/message.cpp & P="$P $!"
 "$CXX" $F -o build/test_focus.exe plugin/test_focus.cpp plugin/focus.cpp plugin/place.cpp & P="$P $!"
+"$CXX" $F -municode -o build/test_events.exe plugin/test_events.cpp plugin/events.cpp plugin/events_watch.cpp plugin/watch.cpp plugin/place.cpp & P="$P $!"
+"$CXX" $F -o build/test_drive.exe plugin/test_drive.cpp plugin/drive.cpp plugin/events.cpp plugin/watch.cpp plugin/place.cpp & P="$P $!"
 "$CXX" $F -o build/test.exe plugin/test.cpp plugin/watch.cpp & P="$P $!"
 "$CXX" $F -o build/test_mirror.exe plugin/test_mirror.cpp $S -ladvapi32 & P="$P $!"
 "$CXX" $F -o build/test_live.exe plugin/test_live.cpp $S -ladvapi32 & P="$P $!"

@@ -1,5 +1,6 @@
 // Test D: two PCs, both walk, each sees the other as their partner. The guest looks like the partner on their own screen.
 #pragma once
+#include "clock.h"
 #include "disguise.h"
 #include "follow.h"
 #include "hello.h"
@@ -19,10 +20,13 @@ struct Together {
     Follow follow;
     Disguise disguise;
     DWORD sent, count, bodies;
+    const Clock* clock;        // stays the same between two starts. 0: the time of day is not shared
+    int clocks;                // how often this game's time was set
 private:
     static bool GotBody(void* me, const BYTE* data, int size, DWORD now);
     const char* NotWalking(const char* no, bool there, DWORD player, DWORD partner, DWORD now);
     void Dress(const char* no, bool there, DWORD player, DWORD partner, DWORD now);
+    void Time(DWORD player, DWORD now);
     void Numbers(DWORD now);
     void Finish(DWORD now);
     Legs legs;
@@ -31,4 +35,6 @@ private:
     DWORD quiet_ms, still_ms, stills, away_ms;   // friend silent; this game stood still, how often, and of that out of the window
     const char *told, *look_told;
     DWORD their_front;
+    int their_time;            // seconds since midnight in the host's game, -1: nothing new
+    DWORD time_sent, awake;
 };

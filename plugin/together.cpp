@@ -7,13 +7,22 @@ static const float kNear = 40, kFar = 50;   // the partner becomes your friend w
 bool Together::GotBody(void* me, const BYTE* data, int size, DWORD now) {
     Together& t = *(Together*)me;
     Body b;
-    if (!Unpack(data, size, &b)) return false;
+    if (!Unpack(data, size, &b)) {
+        int time = UnpackClock(data, size);
+        if (time < 0) return false;
+        if (t.role == GUEST) t.their_time = time;
+        return true;
+    }
     t.bodies++;
     t.follow.mirror.Take(b, now);
     return true;
 }
 void Together::Start(Role r, const Link& l, const Game& g, const Legs& le, const Looks& lo, DWORD now) {
+    const Clock* keep = clock;
     memset(this, 0, sizeof *this);
+    clock = keep;
+    their_time = -1;
+    awake = time_sent = now;
     role = r;
     game = g;
     legs = le;
@@ -67,6 +76,29 @@ void Together::Dress(const char* no, bool there, DWORD player, DWORD partner, DW
     const char* why = disguise.Put(looks, player, partner, now);
     if (why && why != look_told) Log("Looks not swapped, %s", why);
     look_told = why;
+}
+
+// The host says what time of day it is, the guest's game follows. Each keeps its own date.
+void Together::Time(DWORD player, DWORD now) {
+    DWORD st = player ? Read(player + 0x18C) : 0;
+    if (!player || (st != player + 0x1A60 && st != player + 0x1CC4)) awake = now;   // a load, a scene or a menu: leave the time alone
+    int mine = clock && now - awake >= 3000 ? DaySecond(*clock) : -1;
+    if (mine < 0 || !hello.heard || !hello.open || hello.their_front == 2) return;
+    if (role == HOST) {
+        if (now - time_sent < 2000) return;
+        time_sent = now;
+        BYTE b[kClockSize];
+        PackClock(mine, b);
+        Send(hello.link, b, kClockSize, false);
+    } else if (their_time >= 0) {
+        int want = their_time, off = ClockOff(mine, want);
+        their_time = -1;
+        if (off > -120 && off < 120) return;
+        bool did = SetDaySecond(*clock, want);
+        clocks++;
+        if (off < -900 || off > 900 || !did) Log(did ? "Your friend's time of day: %02d:%02d, yours was %02d:%02d" : "The time of day could not be set to %02d:%02d, it is %02d:%02d",
+                                                  want / 3600, want / 60 % 60, mine / 3600, mine / 60 % 60);
+    }
 }
 
 void Together::Numbers(DWORD now) {
@@ -148,6 +180,8 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
         Pack(BodyOf(player, ++count, now), b);
         Send(hello.link, b, kBodySize, false);
     }
+
+    Time(me ? player : 0, now);
 
     const char* why = NotWalking(no, there, player, partner, now);
     if (follow.partner) {

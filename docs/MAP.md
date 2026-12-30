@@ -91,6 +91,22 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 | `0x95C7C0` | fetches a `CaseVehicle` into the world. TESTED | two values: the car, force. Cleans the stack |
 | `0x95C970` | takes it out of the world. TESTED | the same |
 
+**How a car moves (READ, not tried in the game yet):**
+| In `VehicleInstance` | What |
+|---|---|
+| `+0x115C` | its body, `hkpRigidBody`. `+0x110` position, `+0x1A0` speed, `+0x1B0` spin, `+0xD8` kind of motion (7 cannot move), `+8` is 0 when it is not in the physics world |
+| `+0x134C` | its wheels and engine, `CarDynamicsInstance`. `+0x754` speed as one number |
+| `+0x12D0`, `+0x12D4`, `+0x12D8`, `+0x12DC` | gas, brake, handbrake, steering. THEORY, from how the driving code fills them. For a car without a driver the game does not use them |
+
+| Function | What it does | How it is called |
+|---|---|---|
+| `0xE25930` | wakes a body and sets its speed | `eax` 4 numbers, stack: address of the pointer to the body. Cleans the stack |
+| Table of the motion (`body + 0xD0`) `+0x44` | sets its spin | `ecx` = `body + 0xD0`, stack: 4 numbers |
+| `0xE5FAE0` | tells wheels and engine about the new speed. The game calls it after every change | stack: `CarDynamicsInstance`. Cleans the stack |
+| `0xB45BA0` | gives a car a speed in the direction it goes, does all three steps itself | `ecx` car, stack: metres a second |
+
+A car without a driver is still simulated every frame (`0xB4B1BE`), as long as its body is in the physics world.
+
 **Saving into our own memory:** `0x13F1264` points at the stream everything saves to, and is 0 when nobody saves. Point it at a
 `TB::StaticContinuousMemoryStream` (table `0x11AF5CC`, data `+8`, size `+0xC`, position `+0x10`), then call the object's method 4
 to save or method 5 to load. The game's own save code does exactly this. TESTED from our plugin, in the middle of play.
@@ -152,6 +168,21 @@ Inside one frame, in this order:
 THEORY: the job is the world update and runs on another thread while the picture is drawn. Then step 2 is the safest
 moment to change something, because the last update is finished and the next one has not started.
 Steps 2 to 4 are skipped while the game window is not active (THEORY, from a yes/no it checks first).
+
+## Everything that happens (READ, used by the event log)
+| What | Where |
+|---|---|
+| All people | `ActorManager` (`0x152652C`) `+0x38` first, `+0x60` how many. Each is an `ActorInstance` |
+| All cars | `VehicleManager` (`0x1526530`) `+0x20C` first, `+0x210` end. Each is a `VehicleInstance`, its type at `+0xB0` |
+| Health of a person | `ActorInstance +0x9E0` now, `+0x9DC` most. `0x569040` sets it (`esi` = person `+ 0x9D0`), `0x569390` takes some away |
+| Number of the state | first 4 bytes after the table of the state object: 1 brawling, 2 dead, 7 on foot, 10 in a car, 11 falling, 13 climbing, 14 shooting |
+| Damage of a car | `VehicleInstance +0xF54`. `+0x10DD` is 1 when it is on its roof |
+| Signs others react to: has fired, is aiming, siren on, car collision, explosion | `InterestingEventManager` (`0x1526648`) `+0x10` first, `+0x14` end. Bits at `+0x68` and `+0x6C` of each. A person's own one is the link at `+0x1DB2`, a car's at `+0x1354` |
+| An action of a mission | 298 kinds, all with the same table: `+8` does it, `ecx` = the action |
+| What somebody has in mind | 44 kinds of `Behavior`: `+0x24` begins, `+0x28` ends, both with person and data. `+0x30` gives its name |
+| A screen of the game | every `UILayer` has its state at `+0xB0`: 0 gone, 2 showing, 1 and 3 in between |
+| Conversations going on | `ConversationManager` (`0x1526584`) `+0x1C8` first, `+0x1CC` end |
+| The cutscene going on | link at `CinematicLANoireManager` (`0x1526664`) `+8` |
 
 ## Free roam and the debug menu
 - No test map was found. `out.wad.pc` names 65 cases, all of them story, street crime, tutorial or free roam. (READ)

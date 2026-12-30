@@ -27,6 +27,7 @@ struct Follow {
     int jumps, climbs;     // by the partner, after the other player
     int orders, begins, failed, slow;   // failed, slow: orders the game found no way for, or was still working on at the next one
     DWORD far_;
+    int sunk;              // how often the partner stayed up while the other player sank into the ground
     float fastest;
     struct { int n, quick; double after, off; } starts;   // runs: how many, how many got up to speed within 3 s, after how long, worst distance
     Cure cure;
@@ -43,6 +44,10 @@ private:
     bool climbing;
     DWORD climb_at;
     float climb_from;
+    int no_way;                        // orders in a row without a way, while the other player is lower
+    float low;                         // how low they were, and since when they are about there
+    DWORD low_at;
+    bool waiting;
     float before[3], sent[3];
     Ahead look;
     DWORD run_at, run_quick;
