@@ -79,6 +79,16 @@ Keep the connection in one small file, so plain UDP can replace it if test B fai
 BUILT 2026-12-30: `plugin/link.cpp` (the connection), `plugin/hello.cpp` (test B). The order of Steam's functions was checked in public
 headers of `SteamNetworking005`. The plugin does nothing if the game's Steam file has another version.
 
+### Test B, first run 2026-12-30 00:38, Abtrifunyun's side: it connects, the 2% mark is NOT PASSED
+- Both games found each other in 6 seconds, directly, not through Valve's servers. Best time there and back: 15 ms. TESTED.
+- 384 seconds, 3763 messages came, 33.28% lost. Three times this game did not run our code: 30.5, 97.9 and 227.5 seconds.
+  The longest silence is exactly the longest of these, so the holes were on this side and not in the connection.
+- Before the long one, after 152 seconds with 97.9 seconds of standing still in it: 0.61% lost.
+- The average time there and back (24.5 s) says nothing: messages that waited while the game stood still count as slow.
+- THEORY: the game stops when you alt-tab. So stay in the game for the whole run, against step 5 below. It also means that
+  a player who alt-tabs stops sending, which rule 6 has to cover.
+- ActuallyToxic's log of the same run is not compared yet.
+
 ### How to run test B
 Both PCs need the game on Steam and `build/link/lanoiremp.asi` in the game's `plugins` folder (with an ASI loader, as for the other plugins).
 It takes the place of any other `lanoiremp.asi`. It changes nothing in the game.
