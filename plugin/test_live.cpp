@@ -76,6 +76,16 @@ int main() {
     Check("walking under 1.5 m, running under 3 m", g_follow.off[1].n > 200 && g_follow.off[2].n > 150 && g_follow.off[1].sum / g_follow.off[1].n < 1.5 && g_follow.off[2].sum / g_follow.off[2].n < 3);
     Check("they stop next to you and nobody was put anywhere", !l_walk && !l_places && Flat(P(0), P(1)) < 1.5f);
     Check("messages: about 20 a second, one in 50 lost", g_follow.mirror.got > 1800 && g_follow.mirror.lost > 30 && g_follow.mirror.lost < 50 && !g_follow.mirror.late);
+    Check("every run start is measured", g_follow.starts.n == 2 && g_follow.starts.quick == 2 && !g_follow.failed);
+    static BYTE path[0x200];                                   // the game's path object, only its state matters
+    Go(3, 0, 6.2f);
+    float ahead = Flat(l_to, g_follow.mirror.last);
+    Set(1, 0xE40 + 0x1A0, (DWORD)path); *(int*)(path + 0xEC) = -1; Go(0.3f, 0, 6.2f);
+    Check("no way there: the next order goes to a spot the other player really stood on", ahead > 1.5f && g_follow.failed > 0 && Flat(l_to, g_follow.mirror.last) < 1.5f);
+    *(int*)(path + 0xEC) = 0; Go(0.5f, 0, 6.2f); int f = g_follow.failed;
+    *(int*)(path + 0xEC) = 2; Go(3, 0, 6.2f);
+    Check("a path still being worked on is counted, a good one changes nothing", g_follow.slow > 0 && g_follow.failed == f && Flat(l_to, g_follow.mirror.last) > 1.5f);
+    Set(1, 0xE40 + 0x1A0, 0); Go(6, 0, 1.7f);
     int s = l_places;
     l_frozen = true; Go(7, 0, 1.7f);
     Check("stuck: the cures run, then they are put on your path", g_follow.cure.put > 0 && l_places > s);

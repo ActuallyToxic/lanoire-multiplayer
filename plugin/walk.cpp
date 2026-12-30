@@ -43,6 +43,10 @@ void GoTo(const Legs& f, DWORD person, const float* spot, int speed, bool map, f
     CallSpeed(f.speed, person + kMover, speed, ratio);
 }
 void StopWalk(const Legs& f, DWORD person) { CallStop(f.stop, person + kMover); }
+int PathState(DWORD person) {
+    DWORD path = Read(person + kMover + 0x1A0);
+    return path ? (int)Read(path + 0xEC) : NO_PATH;
+}
 void EndIdle(const Legs& f, DWORD person) {
     typedef void(__attribute__((thiscall)) * Fn)(DWORD, DWORD, DWORD);
     ((Fn)f.end_idle)(0, person, 0);   // it uses neither the behaviour nor its data

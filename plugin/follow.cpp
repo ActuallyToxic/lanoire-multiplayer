@@ -4,7 +4,9 @@
 #include <math.h>
 #include <string.h>
 
-static const DWORD kBehind = 200;   // play the path this late, so one lost message does not matter
+// Play the path this late. The partner needs about a second to get going, so they have to see a run coming. It also means they are sent
+// along ground the other player really walked on. With 200, before 2026-12-30, they were 5.7 m off on average after a run started.
+static const DWORD kBehind = 600;
 
 // Two bits the partner behaviour sets when it starts and clears when it ends.
 bool Following(DWORD partner) { return (Read(partner + 0x1004) >> 8 & 3) == 3; }
@@ -68,7 +70,7 @@ void Follow::Begin(DWORD p, DWORD now) {
     t0 = said = tick = spoke = now;
     was = STAND;
     off_foot = 0;
-    have = quiet = false;
+    have = quiet = running = timing = false;
     memcpy(before, Pos(p), 12);
     cure.stage = 0;
     cure.stuck.Reset(Pos(p), now);
@@ -86,6 +88,23 @@ void Follow::Numbers() {
         if (off[i].n) Log("  %s: average %.2f m off, worst %.2f m, for %.0f s", kWhat[i], off[i].sum / off[i].n, off[i].worst, off[i].n / 5.0);
     Log("  %lu messages used, %lu lost, %lu late, %d orders, stuck and put back %d times, too far and put back %lu times, partner's top speed %.1f",
         mirror.got, mirror.lost, mirror.late, orders, cure.put, far_, fastest);
+    if (starts.n) Log("  %d run starts: worst %.2f m off on average, %d up to speed within 3 s, after %.1f s on average", starts.n, starts.off / starts.n, starts.quick,
+                      starts.quick ? starts.after / starts.quick : 0);
+    Log("  orders the game found no way for: %d, still working on at the next order: %d", failed, slow);
+}
+// Measures the first 3 seconds of every run, counted from the first order that sees it coming.
+void Follow::RunStart(float fast, float going, float d, DWORD now) {
+    if (!running && fast >= 4) { running = timing = true; run_at = now; run_quick = 0; run_off = 0; }
+    if (running && fast < 2.5f) running = false;
+    if (!timing) return;
+    if (d > run_off) run_off = d;
+    if (!run_quick && going >= 4.5f) run_quick = now - run_at + 1;   // not 0
+    if (now - run_at < 3000) return;
+    starts.n++;
+    starts.off += run_off;
+    if (run_quick) { starts.quick++; starts.after += run_quick / 1000.0; Log("  run start: up to speed after %.1f s, worst %.2f m off", run_quick / 1000.0, run_off); }
+    else Log("  run start: not up to speed within 3 s, worst %.2f m off", run_off);
+    timing = false;
 }
 const char* Follow::Step(DWORD player, DWORD now) {
     if (Held() != partner) return "the partner was let go";
@@ -102,8 +121,9 @@ const char* Follow::Step(DWORD player, DWORD now) {
     if (Following(partner)) return 0;                 // give the game a moment to end its own behaviour
     if (!mirror.any) return 0;
     bool lost = mirror.Quiet(now) > 1000, away = mirror.state != ON_FOOT;
-    float v[2] = {0, 0};
-    if (!lost && !away && mirror.At(mirror.Time(now, kBehind), spot)) { have = true; mirror.Speed(v); }
+    const float *v = look.v, *spot = look.want;
+    if (lost || away) look.v[0] = look.v[1] = 0;
+    else if (mirror.Look(mirror.Time(now, kBehind), &look)) have = true;
     if ((lost || away) != quiet) {
         quiet = lost || away;
         if (!quiet) Log("  going on");
@@ -114,6 +134,7 @@ const char* Follow::Step(DWORD player, DWORD now) {
         if (was != STAND) StopWalk(legs, partner);
         was = STAND;
         cure.stuck.Reset(at, now);
+        running = timing = false;
         return 0;
     }
     float d = Flat(at, spot), fast = sqrtf(v[0] * v[0] + v[1] * v[1]);
@@ -126,6 +147,7 @@ const char* Follow::Step(DWORD player, DWORD now) {
         was = STAND;
         cure.stuck.Reset(spot, now);
         memcpy(before, spot, 12);
+        timing = false;
         return 0;
     }
     if (now - t0 > 5000) {                            // the first seconds are for getting there
@@ -134,12 +156,20 @@ const char* Follow::Step(DWORD player, DWORD now) {
         o.n++;
         if (d > o.worst) o.worst = d;
     }
-    Order o = Steer(at, spot, v, was);
+    if (now - t0 > 5000) RunStart(fast, going, d, now);
+    Order o = Steer(at, look, was);
+    int path = was == STAND ? NO_PATH : PathState(partner);
+    if (path == 0) slow++;
+    if (path < 0) {                                    // the game's next step is to stop them, so send them to a spot that is surely fine
+        if (failed++ < 20) Log("  no way to %.2f %.2f %.2f (%d), partner at %.2f %.2f %.2f", sent[0], sent[1], sent[2], path, at[0], at[1], at[2]);
+        if (o.speed != STAND) memcpy(o.to, look.known, 12);
+    }
     if (o.speed != STAND && fast < 0.4f && Flat(at, Pos(player)) < 1.2f && Flat(spot, Pos(player)) < 1.2f) o.speed = STAND;   // not into you
     if (o.speed == STAND || (d < 1.2f && !cure.stage)) cure.stuck.Reset(at, now);
     if (o.speed != STAND) {
         cure.Run(game, legs, player, partner, at, spot, now);
         GoTo(legs, partner, o.to, o.speed, true, o.ratio);
+        memcpy(sent, o.to, 12);
         orders++;
     } else if (was != STAND) {
         StopWalk(legs, partner);

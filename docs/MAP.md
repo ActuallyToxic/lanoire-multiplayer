@@ -225,7 +225,13 @@ partner). It keeps walking on its own after the behaviour that started it has en
 
 Calling these from the plugin makes the partner walk with normal leg movement (TESTED, seen by the user 2026-12-29).
 
-Speeds, from the game's own text: -2 stand, 0 walk, 1 jog, 2 run, 3 sprint.
+Speeds, from the game's own text: -2 stand, 0 walk, 1 jog, 2 run, 3 sprint. With `al` = 0 the speed function turns sprint into run (READ),
+so sprint has not been tried yet.
+
+The path (READ 2026-12-30, not watched in the running game yet): the movement part has a pointer to it at `+0x1A0`, 0 when there is none.
+Its state is at path `+0xEC`: 0 the game is still working on it, a slice each frame, 2 ready, below 0 no way was found.
+Every "go to a point" with a new point drops the old path. If the old path had failed, the function first stops the person completely.
+So sending someone to a spot that cannot be reached, 5 times a second, can keep them standing still (THEORY for part of the stuck moments).
 
 Best first idea (THEORY): take over the partner. The game already spawns, animates, seats and moves them.
 
