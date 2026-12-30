@@ -1,6 +1,6 @@
 # Plan: a multiplayer menu with friend invites
 
-Written 2026-12-30. **Step M1 is built and passes its tests outside the game. It has no result in the game yet.** The rest is not built. Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. DOCS means Valve's own page says so.
+Written 2026-12-30. **Step M1 works in the game: 1 of the 3 times it needs.** The rest is not built. Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. DOCS means Valve's own page says so.
 HEADER means it comes from a public copy of Steam's headers for the exact version this game has.
 
 **What the user wants (Abtrifunyun, 2026-12-30):** nobody should need a Steam ID. A real menu, and invites from your own Steam friends list.
@@ -48,6 +48,10 @@ Each one has to pass before the next.
 | M2 | **Read the pause menu.** How an entry gets its text, and what happens when it is picked. Nothing is changed | We know which function to answer | Use the drawn window |
 | M3 | **Multiplayer in the pause menu:** Invite a friend, Leave, Looks. The invite comes up in the game's own yes or no box | Both players do everything without a function key | Keep the keys for what does not work |
 | M4 | **Clear messages** on screen: waiting, connected, friend left, other version of the plugin | Nobody has to open the log to know what is going on | - |
+
+### M1 in the game, 2026-12-30: worked on the first try
+The host pressed F8 at 15:03:45. The friend picked Join Game in Steam, and Steam reported them at 15:20:17. 5 seconds later both games heard each other, and at 15:20:25 they
+walked together. No ID typed, no text file (TESTED). The friend ended it at 15:33:29, and the host's game ended it by itself. Still to do: 2 more times, and joining again after leaving.
 
 ### M1 as built
 In `build/together`, source `plugin/party.cpp` (who may join, and when) and `plugin/invite.cpp` (the calls to Steam). Tests: `plugin/test_party.cpp`.

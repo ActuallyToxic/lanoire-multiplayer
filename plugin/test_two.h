@@ -63,7 +63,7 @@ static Legs legs;
 static float vel[2][2];
 static bool front[2], frozen[2];
 static DWORD away[2];
-static DWORD Clock(int i) { return t_now + i * 77777; }
+static DWORD Ticks(int i) { return t_now + i * 77777; }
 
 static void World(float apart) {
     memset(body, 0, sizeof body);
@@ -81,8 +81,8 @@ static void World(float apart) {
     }
     t_delay = 21; t_jitter = 15; t_loss = 3; t_error = 0; t_up = true; no_dress = 0;
 }
-static void Begin(int c, Role r) { who = c; Link l = {&net[c], c ? A : B, 0}; t[c].Start(r, l, game[c], legs, Looks(), Clock(c)); }
-static void Step(int c, int keys) { t[c].Frame(Clock(c), keys, front[c], away[c]); }
+static void Begin(int c, Role r) { who = c; Link l = {&net[c], c ? A : B, 0}; t[c].Start(r, l, game[c], legs, Looks(), Ticks(c)); }
+static void Step(int c, int keys) { t[c].Frame(Ticks(c), keys, front[c], away[c]); }
 static void (*step)(int c, int keys) = Step;
 static void One(int c, int keys = 0) { who = c; step(c, keys); }
 static void Go(float seconds) {
@@ -100,6 +100,6 @@ static void Go(float seconds) {
         }
     }
 }
-static void Walk(int c, float x, float z) { vel[c][0] = x; vel[c][1] = z; }
-static float Off(int pc) { return Flat(At(pc, 1), At(!pc, 0)); }   // the partner on this PC against the friend's real spot
+[[maybe_unused]] static void Walk(int c, float x, float z) { vel[c][0] = x; vel[c][1] = z; }
+[[maybe_unused]] static float Off(int pc) { return Flat(At(pc, 1), At(!pc, 0)); }   // the partner on this PC against the friend's real spot
 [[maybe_unused]] static void Both(float apart) { World(apart); Begin(0, HOST); Begin(1, GUEST); Go(6); }

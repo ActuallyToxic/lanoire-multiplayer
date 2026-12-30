@@ -3,7 +3,7 @@
 Two players walking around together in L.A. Noire on PC. The host plays the main officer. The player who joins is the partner,
 on both screens.
 
-**Status, 2026-12-30: an early test, not a finished mod.** Two PCs have been in it together once, for 58 seconds. You cannot play
+**Status, 2026-12-30: an early test, not a finished mod.** Two PCs have been in it together twice, the second time for almost 11 minutes without a crash. You cannot play
 the story together yet. Expect bugs, and back up your saves first.
 
 ## What works
@@ -11,15 +11,17 @@ the story together yet. Expect bugs, and back up your saves first.
 | What | How it is known |
 |---|---|
 | Two games connect directly through Steam | Tested on two PCs. About 40 to 50 ms there and back. When both games kept running, under 1% of the messages were lost |
-| Each player's partner becomes the other player and walks where they walk | Tested on two PCs, once, about 15 seconds on foot. Runs of 10 minutes are still to do |
+| Each player's partner becomes the other player and walks where they walk | Tested on two PCs, twice. The second time 10 min 46 s on foot, 1.7 metres off when walking and 3.5 when running. That is still too far off, and they get stuck for a moment about twice a minute |
 | The joining player looks like the partner on their own screen | Tested on two PCs, held for 49 seconds and went back at the end |
-| The game keeps running when you leave its window | Tested on one PC, without a friend: 28 seconds out of the window, and it never stood still. Not tried while connected |
-| Joining through your Steam friends list, with no Steam ID | Built. Passes its tests outside the game. No result in the game yet |
+| The game keeps running when you leave its window | Tested on two PCs. Both left the window several times while connected, and the game went on |
+| Joining through your Steam friends list, with no Steam ID | Tested on two PCs, once. It worked on the first try |
+| The same time of day for both | Built. Passes its tests outside the game. No result in the game yet |
 | A clue and an objective can be loaded from saved bytes | Tested on one PC, in two cases. Not sent to a second PC yet |
 | A car can be saved, moved and put back | Tested on one PC. Not sent to a second PC yet |
 
 ## What does not work yet
 - Playing a case together. Each PC still runs its own story, clues, traffic and people.
+- Climbing. The partner does not climb fences or ladders. In the second test the host ended up under the ground, why is not known yet.
 - Driving together. If one of you is not on foot, the partner stands still on the other screen.
 - Smooth running. The partner falls behind when a run starts, and sometimes gets stuck for a moment.
 - Scenes and interviews. Nothing keeps the two games in step there.
@@ -83,6 +85,7 @@ Then copy `build/together/secondbadge.asi` into the game's `plugins` folder.
 - [docs/PLAN-true-multiplayer.md](docs/PLAN-true-multiplayer.md): one shared world, with the host in charge
 - [docs/PLAN-menu.md](docs/PLAN-menu.md): a menu with invites from the Steam friends list, so nobody needs a Steam ID. Only a plan
 - [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the first steps, moving the partner on one PC
+- [docs/PLAN-cars-and-time.md](docs/PLAN-cars-and-time.md): the same time of day, and cars you both see
 - [docs/ORIGIN.md](docs/ORIGIN.md): where every part of this mod comes from
 - `plugin/`: the source of the plugins and their tests. `build.sh` lists each plugin and its keys
 - `map/`: lists of the game's classes, fields, managers and what it can save

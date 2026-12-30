@@ -17,6 +17,7 @@ static Looks g_looks;
 static Party g_party;
 static Invites g_invites;
 static Focus g_focus;
+static Clock g_clock;
 static bool g_can_stay;
 static volatile LONG g_away;
 
@@ -60,6 +61,8 @@ void Start() {
     g_can_stay = FindFocus((DWORD)GetModuleHandleW(0) - 0x400000, &g_focus);
     if (!g_can_stay) Log("The game stops when you leave its window, so stay in it");
     g_party.Begin(g_game, g_legs, g_looks);
+    if (FindClock((DWORD)GetModuleHandleW(0) - 0x400000, &g_clock)) g_party.both.clock = &g_clock;
+    else Log("The time of day was not found, so it is not shared");
     g_steam = (void(__cdecl*)()) * slot;
     if (!TakeHold() || !SwapOne(slot, (void*)SteamHook)) { Log("Could not swap the entry. Doing nothing."); return; }
     Log("Ready. F8: let a Steam friend join, F8 again ends it. F5 looks, F9 lets the partner go. The old way: F3 host, F4 guest, with the text file.");

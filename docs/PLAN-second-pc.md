@@ -96,7 +96,7 @@ averages in the log. The plugin says NOT FINISHED, because it wants 5 minutes. S
 ### Leaving the window (alt-tab): fix works on one PC, 2026-12-30
 **TESTED** on one PC, without a friend, 13:49: F3, then out of the window for 19 seconds and for 9 seconds. In 164 seconds the game never stood still for a second or more.
 The person was running when the player left, and stopped by itself (the player said so).
-Not shown yet: the same while connected.
+While connected, 15:20 to 15:33: both players left the window several times, for up to 40 seconds, and the games went on (TESTED).
 
 When the game's window is no longer in front, the main loop goes into a waiting loop (`0xC6BBE0`) until it is in front again (READ).
 Nothing else runs then: no world, no Steam call, no messages. The option `-ignorefocus` (Rockstar's own, DOCS) skips that. See [MAP.md](MAP.md).
@@ -135,7 +135,7 @@ Both PCs need `build/together/secondbadge.asi` from the same version, in place o
 4. Within 40 metres of each other a beep comes after 3 seconds, and the partner is your friend. On the guest's screen the looks swap.
    Further apart nothing happens yet. The log says how many metres, every 10 seconds.
 5. Walk around together for 10 minutes. Try walking, running, stopping and corners.
-   No alt-tab with a version without `plugin/focus.cpp`. With it, alt-tab is fine on one PC (TESTED). While connected it has not been tried yet.
+   No alt-tab with a version without `plugin/focus.cpp`. With it, alt-tab is fine, also while connected (TESTED).
 6. F3 or F4 again ends it, before quitting. The log ends with RESULT.
 
 F5 gives the own look back or swaps again. Use it before a case scene. F9 lets the partner go, F9 again goes on.
@@ -147,6 +147,22 @@ The log says for every stop over a second how long it was and how much of that t
 0.52% of the messages lost, 52 ms there and back. The guest's look swapped by itself (Bekowsky, and the partner Phelps), held for 49 seconds and
 went back at the end. No crash was reported. After about 15 seconds both games said "not on foot" within about 2 seconds of each other, and from then on
 the partners stood still. THEORY: a scene or a car. Not enough numbers to judge the distance: 6 to 8 seconds, walking 3.25 and 2.63 m off.
+
+**Second run, 2026-12-30, 15:20 to 15:33, joined through Steam: 10 min 46 s together, no crash (TESTED, from the host's log).**
+| What | Result | Mark |
+|---|---|---|
+| Messages lost | 0.41% | under 2%, met |
+| There and back | 50 ms on average | - |
+| Off while walking | 1.73 m, worst 9.86 | under 1.5, not met |
+| Off while running | 3.45 m, worst 9.94 | - |
+| Off while standing | 0.60 m | - |
+| This game stood still | once, 8.5 s, at 15:28:16 | under 5, not met |
+| Stuck | 27 times. Cure 1 (stop, then a new order) helped almost every time | - |
+
+So the plugin says NOT PASSED. When the game stood still, the partner was gone first and the host was in another place after it, 82 m away. It looks like a load
+(THEORY). Both players left the window several times, and nothing stopped because of that.
+The video of the host shows them under the ground from about 15:32:10 on. The host says there was trouble with climbing. Seen in the code: a climbing player counts as "not on
+foot", so the partner waits, and the distance to the path ignores height (`Flat`), so a partner below or above counts as near. Not worked on yet.
 The rest of the 10 minutes is still to do, and so is leaving the window with the fix on.
 
 ## The message
@@ -217,7 +233,7 @@ Before D, both load free roam at the same desk and meet at the same spot.
 | ActuallyToxic | The bodies: a full 10 minutes of test D, runs that start in time, and why the partner gets stuck. Then the rest of test R |
 | Abtrifunyun | The menu, see [PLAN-menu.md](PLAN-menu.md), and sharing clues: F and G |
 | Both | Running D, E, F and G on two PCs |
-| Nobody yet | Seeing each other in a car. ActuallyToxic would like to do it after the walking, but cars are on Abtrifunyun's list. To be agreed |
+| To be agreed | The same time of day and cars, see [PLAN-cars-and-time.md](PLAN-cars-and-time.md). Abtrifunyun wants to do them (2026-12-30). ActuallyToxic would like cars too, after the walking |
 
 ## Not known yet
 - If the game puts swapped looks back after a load or at a new case.
