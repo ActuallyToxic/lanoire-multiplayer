@@ -1,0 +1,11 @@
+# private notes, not for the shared repo
+PROJECT_BRIEF.txt
+HISTORY.txt
+# never commit game files
+*.exe
+*.dll
+*.asi
+*.pc
+*.big
+*.dmp
+__pycache__/

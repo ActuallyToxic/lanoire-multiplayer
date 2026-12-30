@@ -1,0 +1,21 @@
+# L.A. Noire multiplayer (experiment)
+
+Goal: see a second player walk around the city in L.A. Noire on PC. Co-op cases would come much later, if at all.
+
+**Status: mapping only. There is no mod to install yet.**
+
+- [docs/MAP.md](docs/MAP.md): what is inside the game and what multiplayer would use
+- `map/classes.csv`: game classes, with method table address and parents
+- `map/fields.csv`: named fields, with their offset inside the object
+- `map/singletons.csv`: where each manager's global pointer probably is
+- `tools/`: the scripts that made these. They only read the game file
+
+## Remake the map
+You need your own copy of the game, build 2675.1, and Python 3. Nothing else to install.
+
+    python -I tools/class_map.py "<game folder>/LANoire.exe" map/classes.csv
+    python -I tools/field_map.py "<game folder>/LANoire.exe" map/classes.csv map/fields.csv map/singletons.csv
+
+## Rules
+- Never put game files in this repo.
+- Mark every finding as read from the file, tested in the game, or theory.
