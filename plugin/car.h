@@ -1,11 +1,9 @@
 #pragma once
-#include "place.h"
+#include "world.h"
 
 struct Cars {
+    Shared shared;
     DWORD traffic_ptr;
-    DWORD weak_ptr;
-    DWORD stream_ptr;
-    DWORD stream_vtable;
     DWORD car_vtable;
     DWORD ground;
     DWORD spawn;
@@ -13,9 +11,7 @@ struct Cars {
 };
 
 const int kSaveSize = 65;
-typedef void (*LogFn)(const char* fmt, ...);
 
-DWORD PlayerOnFoot(const Game& g);
 DWORD PickCar(const Cars& c, char* name, int size);
 bool StillThere(const Cars& c, DWORD car);
 DWORD LiveVehicle(const Cars& c, DWORD car);

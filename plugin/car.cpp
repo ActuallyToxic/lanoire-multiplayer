@@ -5,27 +5,7 @@
 static const DWORD kName = 0xC, kType = 0x28, kForce = 0xE4, kLink = 0x138, kRequested = 0x13E;
 static const DWORD kStart = 0x150, kSpawned = 0x190, kLive = 0xFE0;
 static const DWORD kList = 0x174;
-static const int kSaveMethod = 4, kLoadMethod = 5;
 static const char* const kNames[] = {"Kelsos_Chevrolet", "Galloways_Pontiac", "Earles_Cadillac", "Biggs_Hudson", "Detective_Buick"};
-
-static BYTE ByteAt(DWORD a) { return (BYTE)Read(a); }
-
-static void TextAt(DWORD a, char* out, int size) {
-    SIZE_T n = 0;
-    memset(out, 0, size);
-    for (int i = 0; i < size - 1; i++)
-        if (!ReadProcessMemory(GetCurrentProcess(), (void*)(a + i), out + i, 1, &n) || !out[i]) break;
-}
-
-static DWORD Linked(const Cars& c, DWORD at) {
-    DWORD i = Read(at) & 0xFFFF, m = Read(c.weak_ptr), table = m ? Read(m + 8) : 0;
-    return i != 0xFFFF && table ? Read(table + i * 8 + 4) : 0;
-}
-
-DWORD PlayerOnFoot(const Game& g) {
-    DWORD m = Read(g.manager_ptr), p = m ? Read(m + 0x10) : 0;
-    return p && Read(p) == g.actor_vtable && Read(p + 0x18C) == p + 0x1A60 ? p : 0;
-}
 
 static int List(const Cars& c, DWORD* first) {
     DWORD t = Read(c.traffic_ptr);
@@ -42,7 +22,7 @@ bool StillThere(const Cars& c, DWORD car) {
     return false;
 }
 
-DWORD LiveVehicle(const Cars& c, DWORD car) { return Linked(c, car + kLink); }
+DWORD LiveVehicle(const Cars& c, DWORD car) { return Linked(c.shared, car + kLink); }
 
 DWORD PickCar(const Cars& c, char* name, int size) {
     DWORD first = 0;
@@ -53,36 +33,17 @@ DWORD PickCar(const Cars& c, char* name, int size) {
             if (!car || Read(car) != c.car_vtable) continue;
             TextAt(Read(car + kName), name, size);
             if (strcmp(name, want)) continue;
-            if (!ByteAt(car + kSpawned) && !ByteAt(car + kRequested) && !LiveVehicle(c, car) && Linked(c, car + kType)) return car;
+            if (!ByteAt(car + kSpawned) && !ByteAt(car + kRequested) && !LiveVehicle(c, car) && Linked(c.shared, car + kType)) return car;
         }
     return 0;
 }
 
-struct Stream {
-    DWORD vtable;
-    DWORD unused1;
-    BYTE* data;
-    DWORD size, at;
-    DWORD unused2;
-};
-
-static __attribute__((noinline)) bool Through(const Cars& c, DWORD car, int method, BYTE* bytes) {
-    volatile DWORD* global = (volatile DWORD*)c.stream_ptr;
-    if (*global) return false;
-    volatile Stream s = {c.stream_vtable, 0, bytes, (DWORD)kSaveSize, 0, 0};
-    *global = (DWORD)&s;
-    typedef void(__attribute__((thiscall)) * Fn)(DWORD);
-    ((Fn)(*(DWORD**)car)[method])(car);
-    *global = 0;
-    return s.at == (DWORD)kSaveSize;
-}
-
-bool SaveCar(const Cars& c, DWORD car, BYTE* bytes) { return Through(c, car, kSaveMethod, bytes); }
+bool SaveCar(const Cars& c, DWORD car, BYTE* bytes) { return RunStream(c.shared, car, kSaveMethod, bytes, kSaveSize) == kSaveSize; }
 
 bool LoadCar(const Cars& c, DWORD car, const BYTE* bytes) {
     BYTE copy[kSaveSize];
     memcpy(copy, bytes, sizeof copy);
-    return Through(c, car, kLoadMethod, copy);
+    return RunStream(c.shared, car, kLoadMethod, copy, kSaveSize) == kSaveSize;
 }
 
 static __attribute__((noinline)) void Ground(DWORD fn, DWORD vehicle, const float* where) {
@@ -100,7 +61,7 @@ const char* ApplyCar(const Cars& c, DWORD car) {
     }
     if (want) {
         if (!asked) ((Fn)c.spawn)(car, ByteAt(car + kForce));
-        return "asked the game for the car";
+        return "was asked for the car";
     }
     if (live || asked) {
         ((Fn)c.despawn)(car, 1);
@@ -148,7 +109,7 @@ bool CarTestRunning() { return g_stage != Idle; }
 const char* StartCarTest(const Cars& c, DWORD player, LogFn log) {
     if (g_stage != Idle) return "a test is already running";
     if (!player) return "you are not on foot";
-    if (Read(c.stream_ptr)) return "the game is saving right now";
+    if (Read(c.shared.stream_ptr)) return "the game is saving right now";
     g_car = PickCar(c, g_name, sizeof g_name);
     if (!g_car) return "there is no free car in this case";
     g_failed = 0;
@@ -181,7 +142,7 @@ void StepCarTest(const Cars& c, DWORD ms, LogFn log) {
         g_stage = Idle;
         return;
     }
-    if (Read(c.stream_ptr)) return;
+    if (Read(c.shared.stream_ptr)) return;
     g_clock += ms;
     DWORD live = LiveVehicle(c, g_car);
     bool needs = g_stage != Appear && g_stage != Gone && g_stage != Again && g_stage != Clean;

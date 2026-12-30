@@ -95,6 +95,26 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 `TB::StaticContinuousMemoryStream` (table `0x11AF5CC`, data `+8`, size `+0xC`, position `+0x10`), then call the object's method 4
 to save or method 5 to load. The game's own save code does exactly this. TESTED from our plugin, in the middle of play.
 
+## The notebook and how it is saved (READ)
+| In a `NotebookEntry` (clue, place, person, objective) | What |
+|---|---|
+| `+0xC` | pointer to its name |
+| `+0x4C` | link to its case |
+| `+0x50` | 1 when it is expired |
+| `+0x51` | its number in the notebook, 255 when it was not found yet |
+| `+0x54`, `+0x58` | which text it shows |
+
+- A saved entry is 10 bytes: `+0x50`, `+0x51`, `+0x54`, `+0x58`. An objective is the same. Clues, places and people add some more.
+- **The whole notebook is one object**, `NotebookEntryCollection` (table `0x11E4ACC`). The way there: `CaseManager` (`0x1526570`) `+0x5C`
+  link to the case, case `+0x100` link to the list. In it: clues `+0x3C`, places `+0x4C`, people `+0x5C`, objectives `+0x6C`, all
+  entries `+0x24`. Its method 4 saves everything at once, method 5 loads it. Free roam has none. TESTED
+- **Links are saved as names, not as addresses** (`0xCD9E10` save, `0xCDA250` load). So saved bytes should mean the same on another PC. THEORY
+- Every group in a save starts with a check number of its contents. If it does not match, the game skips that group.
+- `0x9D5440` adds an entry: `ecx` entry, then quiet, quiet question, also when expired. Quiet means no pop-up. `0xC146B0` shows the pop-up.
+- `0x9CE190` refreshes the notebook's pages: `esi` is the `Notebook` (`0x1526578`), one value.
+- The case itself keeps a full save of the last checkpoint: `+0x104` bytes, `+0x108` room for 81920. `0x948D20` writes it, `0x948E00` loads it.
+  THEORY: that is what a guest needs when they join.
+
 ## The main loop (READ)
 | Address | What it does |
 |---|---|
