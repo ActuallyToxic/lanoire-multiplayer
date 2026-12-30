@@ -12,7 +12,8 @@ Addresses assume the program loads at `0x400000`. Windows can load it elsewhere,
 - **THEORY**: fits what is in the file, not tested
 
 ## The basics (READ)
-- 32-bit, compiled with Visual C++ 2008 (it uses MSVCR90). The main code is readable, not encrypted.
+- 32-bit, compiled with Visual C++ 2008 (it uses MSVCR90). Most of the main code is readable in the file, but some
+  functions are scrambled there and only make sense in the running game (seen at `0x401870` and `0x4F26D0`).
 - C++ class names are still inside: 7,493 method tables for 6,886 classes.
 - Physics and animation text is from Havok, newest version string 5.5.0-r1. Sound is FMOD, video is Bink.
 - No text in the file contains "multiplayer". It does use Windows sockets and web calls, but no
@@ -83,6 +84,20 @@ The game's own function for placing a person is at `0x541340` (59 callers). TEST
 Behaviour controllers (READ): `+0x24` is on or off, `+0x25` is off for good. Method 7 of the table switches one on, method 8
 switches it off. This is what the game's `SetBehaviorControllerStateAction` does. Whether someone acts as the partner
 does not depend on a controller, only on being in the partner slot (`0x6B5B40`).
+
+### Walking
+Each person has a movement part at `ActorInstance +0xE40`. Its first value points back to the person (TESTED for player and
+partner). It keeps walking on its own after the behaviour that started it has ended (TESTED).
+
+| Function | What | How it is called (READ) |
+|---|---|---|
+| `0x5FDC40` | go to a point | `esi` = movement part, 9 stack values: point, 0, 0, 0, stop distance, path profile, use navigation mesh, 0, 0.3. Cleans up (ret 0x24) |
+| `0x5FC0C0` | set the speed | `ecx` = speed, `al` = 0, stack: movement part, 1.0. Cleans up (ret 8) |
+| `0x5FB9E0` | stop walking | `ecx` = movement part, `al` = 1 |
+
+Calling these from the plugin makes the partner walk with normal leg movement (TESTED, seen by the user 2026-12-29).
+
+Speeds, from the game's own text: -2 stand, 0 walk, 1 jog, 2 run, 3 sprint.
 
 Best first idea (THEORY): take over the partner. The game already spawns, animates, seats and moves them.
 

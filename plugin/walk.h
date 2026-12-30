@@ -1,0 +1,44 @@
+// Makes a person walk with the game's own movement functions, and records and replays a path.
+#pragma once
+#include <windows.h>
+
+struct Legs {          // addresses of the game's functions
+    DWORD go;          // go to a point
+    DWORD speed;       // set walk, jog, run or sprint
+    DWORD stop;        // stop walking
+};
+enum { STAND = -2, WALK = 0, JOG = 1, RUN = 2, SPRINT = 3 };   // the game's own numbers
+
+// True if this person's movement part looks right. Check before every call below.
+bool LegsOk(DWORD person);
+void GoTo(const Legs& f, DWORD person, const float* spot, int speed, bool map = true);   // map: only use spots on the walking map
+void StopWalk(const Legs& f, DWORD person);
+
+const int kMaxSamples = 201;   // 20 seconds, 10 a second
+struct Track {
+    int n;
+    DWORD ms[kMaxSamples];
+    float p[kMaxSamples][3];
+    void Clear() { n = 0; }
+    bool Add(DWORD t, const float* pos);          // false when full
+    DWORD Length() const { return n ? ms[n - 1] : 0; }
+    void At(DWORD t, float* out) const;           // in between samples it blends
+    float SpeedAt(DWORD t) const;                 // metres a second, over half a second
+    float Distance() const;
+};
+// Notices when someone has stopped although they should be walking.
+struct Stuck {
+    float p[3];
+    DWORD since;
+    void Reset(const float* pos, DWORD now);
+    DWORD For(const float* pos, DWORD now);   // milliseconds without moving a quarter metre
+};
+// Spots the player stood on, so the ground height there is known.
+struct Trail {
+    int n, next;
+    float p[64][3];
+    void Add(const float* pos);                        // skips spots under a metre from the last one
+    const float* Near(const float* pos, float want) const;   // 3 to 15 metres away, closest to want; 0 if none
+};
+int SpeedName(float metres_a_second);             // which of the game's speeds fits
+float Flat(const float* a, const float* b);       // distance, ignoring height

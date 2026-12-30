@@ -75,7 +75,7 @@ Values to start with: `matrix, 0, 0, 1, 1, 0, 0, 0`. At least six of the game's 
 Held while standing still, the partner did not move at all (0.00 m) while the player walked from 3.7 to 20.7 metres away.
 That hold lasted 22 seconds by the clock, part of it with the game paused, so the 60 second mark is not met yet.
 **Known limit:** if they are already walking when F9 is pressed, they keep walking for a while (up to 4.6 m in 3 seconds).
-THEORY: they finish the walk they had started. Fix to try: cancel that walk when the hold starts.
+THEORY: they finish the walk they had started. Fix built, not run yet: call the game's stop function (`0x5FB9E0`) once the partner behaviour has ended.
 
 How the game decides (READ): it asks each behaviour "do you want to run for this person?". `PartnerBehavior` answers yes
 for whoever is in the partner slot (`0x6B5B40`, third entry of the method table at `0x1156A8C`). `IdleBehavior` always
@@ -95,9 +95,30 @@ Test, on foot in a wide, flat, open place:
 
 If they still walk: place them again when they drift, or use a `FollowController` or `DestinationController` order.
 
-### 4. Play back a recorded walk
-Record the player for 20 seconds, then make the partner follow the same path.
-- **Pass:** they follow the path, and we know if the legs move or if they slide.
+### 4. Copy a recorded walk
+Run 1 (2026-12-29): no crash, but the copy itself never played. Recording ended by itself at 20 seconds and the F7 press
+4 seconds later cancelled it. In those 4 seconds the held partner did move toward the start of the path. F8 then left them
+half in the ground (the user saw it): it used the player's height on sloping ground (THEORY for the cause).
+Run 2, same plugin: an 11.6 second walk of 18.5 metres. The partner reached the start in 4.5 seconds and followed for about
+5 seconds, at most 1.6 metres off in the once-a-second lines. Then they stopped at -1836.64, 92.01, 3357.14 and stayed there.
+Average 3.71 metres off, worst 11.32, so it did not pass. Read live afterwards: an order was stored but there was no path.
+THEORY: that ground is not on the game's walking map. Version 2 then tries without the map, and if they still do not move it
+puts them on the path every half second.
+
+What the user saw, most likely in run 2 (the log has no later run): the partner walked like them, then after the second F7 ran
+off, paused and came back. The log fits: they only follow as usual during recording, then run to the start, then copy. After F9
+they went back to following. The user says he walked normally, with no sliding (2026-12-29).
+
+Version 2 ignores F7 and F8 during a copy (F9 stops it), and F8 only uses spots the player has walked over.
+
+Version 2 is built as `build/move/lanoiremp.asi` and tested outside the game only. F7 records the player 10 times a second, for up to
+20 seconds. F7 again ends it. The partner is then held, walks to the start of the path, and follows it with the same timing.
+They walk with the game's own go-to-a-point function, 5 orders a second at most, so their legs move (the user saw normal walking in run 2).
+If they fall more than 1.5 metres behind they go one speed up. The log gives the distance from the right spot each second,
+and the average and worst at the end. A sound plays when recording starts, when it ends, and when the copy is done.
+
+Speeds are picked from metres a second: walk under 2.2, jog under 3.8, run under 5.5. Those limits are guesses.
+- **Pass:** they walk the whole path with moving legs, on average within 1.5 metres of the right spot. No crash.
 
 ### 5. Second PC
 Send the same data over the home network, about 20 times a second. Only planned after step 4 passes.
