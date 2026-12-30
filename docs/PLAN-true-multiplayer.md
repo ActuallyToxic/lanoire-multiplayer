@@ -81,7 +81,7 @@ Each step has to pass before the next one. The safety rules in the partner plan 
 | 7 | A body for the second player that is not the partner | Both players and the partner in one scene | Use the partner for now |
 | 8 | One short case from start to end | Both reach the same ending | Fix what the log names |
 
-### What tests 2 and 3 found so far (2026-12-29)
+### What tests 2 and 3 found (2026-12-29)
 - **Test 1 passed.** See the partner plan.
 - **A save does not hold the live state of a car** (READ, and seen live). It holds the starting spot and if the car is there. So the save
   code can make a car appear, move to a spot or disappear on the other PC, but a moving car needs our own position messages.
@@ -90,7 +90,10 @@ Each step has to pass before the next one. The safety rules in the partner plan 
   fetch, move or remove function ourselves.
 - Built: `build/car/lanoiremp.asi`, source `plugin/car.cpp`. Press F6 on foot in a wide open place. It takes `Kelsos_Chevrolet`, or
   another car the story is not using, and does all of this in about 30 seconds: appear 8 metres ahead, save twice, move 6 metres,
-  load back, disappear, appear again on the saved spot, disappear. At the end the car's bytes are as they were. NOT RUN in the game yet.
+  load back, disappear, appear again on the saved spot, disappear. At the end the car's bytes are as they were.
+- **Tests 2 and 3 PASSED in the game, 2026-12-29 23:31**, one run, Traffic free roam: all 65-byte saves were the same twice, the car came
+  back within 0.001 metres 1 and 3 seconds after loading, went away, and came back from nothing on the same spot. No crash.
+  Not shown by this: a second PC, a moving or damaged car, or any other kind of object.
 
 **Test 3 decides it.** The game normally loads objects behind a load screen. If loading one in the middle of play works, this
 plan is realistic. If not, we send mission steps instead, which is more work.

@@ -87,13 +87,13 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 
 | Function | What it does | How it is called |
 |---|---|---|
-| `0xB44470` | puts a vehicle somewhere, on the ground. 14 callers | `eax` matrix, `ecx` `VehicleInstance` |
-| `0x95C7C0` | fetches a `CaseVehicle` into the world | two values: the car, force. Cleans the stack |
-| `0x95C970` | takes it out of the world | the same |
+| `0xB44470` | puts a vehicle somewhere, on the ground. 14 callers. TESTED from our plugin | `eax` matrix, `ecx` `VehicleInstance` |
+| `0x95C7C0` | fetches a `CaseVehicle` into the world. TESTED | two values: the car, force. Cleans the stack |
+| `0x95C970` | takes it out of the world. TESTED | the same |
 
 **Saving into our own memory:** `0x13F1264` points at the stream everything saves to, and is 0 when nobody saves. Point it at a
 `TB::StaticContinuousMemoryStream` (table `0x11AF5CC`, data `+8`, size `+0xC`, position `+0x10`), then call the object's method 4
-to save or method 5 to load. The game's own save code does exactly this.
+to save or method 5 to load. The game's own save code does exactly this. TESTED from our plugin, in the middle of play.
 
 ## The main loop (READ)
 | Address | What it does |
