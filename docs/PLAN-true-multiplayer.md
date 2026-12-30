@@ -104,7 +104,7 @@ The normal pop-up shows it. F5 again puts the old notebook back.
 - **Not shown:** a second PC, a longer look at the notebook's pages (the second press came 2 seconds after the first), and whether the case
   itself reacts to a clue that was given this way, for example with a new question or a new step.
 
-### Test 5b, the restart test: built 2026-12-30, not run in the game yet
+### Test 5b, the restart test: first half PASSED 2026-12-30 00:21, second half not run
 After a restart the game puts its objects at other addresses. So it stands in for a second PC, as far as one PC can.
 1. In a real case, on foot: F5, look, F5. The host's notebook is now in `plugins/lanoiremp-notebook.bin`.
 2. Quit the game, start it, open the same case. F5: the clue and the objective come from the file. F5 puts the old notebook back.
@@ -112,6 +112,11 @@ After a restart the game puts its objects at other addresses. So it stands in fo
 - Before anything is loaded, the plugin checks that the case is the same and that every entry in the file exists in it.
 - The log says how many entries really are at another address. If none are, the result says little about a second PC.
 - **Pass:** every entry is as the host had it, from the file only, and the old notebook comes back after. No crash.
+- **Result, first half:** case `AT001`, 14 clues and 9 objectives, 1027 bytes. The clue `Glasses` and the objective `obj02_interview_mrsblack`
+  came from the bytes, stayed for 12 seconds and were gone after the second press. The player saw it. No crash.
+  With `AT002` that makes two cases in which the notebook could be loaded in the middle of play.
+- **Second half, after a restart: not run.** The user chose to go on without it. So that the bytes work at other addresses is still THEORY.
+  Test 4 on a second PC will show it too. If test 4 fails, run this half first, it needs one PC.
 - The same file and plugin can be used for test 4: copy the file to the second PC's `plugins` folder and press F5 in the same case.
 
 ### What tests 2 and 3 found (2026-12-29)
