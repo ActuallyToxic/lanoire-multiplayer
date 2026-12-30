@@ -290,10 +290,16 @@ Recorded in the running game with `tools/record_climb.py`, one person playing, t
 - There are 32 `PathFinderProfile` objects (table `0x1235F94`). `+0x114` is a list of crossings to leave out: 24 climbing, 26 door, 30 window, 31 and 32 jumps.
   `Partner`, `Chase` and `Default` leave out nothing. `Patroller`, `injured` and most `Pedestrian` ones leave out jumps and climbing. (TESTED, read live.) Which one number 1 is, is not known.
 
+- `0x5FDC40` with a new spot: ends several moves, among them 14 (climbing), and plans the way again. With exactly the same spot, while still on the way, it does nothing (READ).
+- With our orders, a new spot 5 times a second, in the third run on two PCs (2026-12-30): on the host's PC the partner jumped 3 times for 29 jumps of the other player, on the
+  guest's PC 10 times for 16 (TESTED, both logs, same version). So he can do it with new spots too, and why he did so much less on one PC is not known. That new spots break the
+  run-up is a THEORY, and those 10 jumps speak against it as the only cause.
+
 ### Street events
 - A street event is an `UnassignedCase`. `+0x40` points to its name, `+0xC8` is its own number: "Boxing Clever" is 12, "Gangfight" 30, "Hotel Bandits" 52. TESTED, read live.
 - `CaseManager +0x5E` was the link to the event while it ran and `0xFFFF` after it. `+0x60` got that link at the end. `+0x5C` is the `AssignedCase`. TESTED once.
 - `CaseManager +0x8` is the start of a list of pointers to all 70 cases.
+- When "The Streets of L.A." loads, a list makes 12 events available by name: UB001, UB004, UB005, UB007, UH005, UH014, UH015, UH023, UR007, UR012, UR016 and UR017 (TESTED once, event log).
 - `MakeUnassignedCaseAvailableAction` (its fields are set up at `0x8E3C70`) takes a case. Idea (THEORY): the host sends the number, the guest's game makes the same event available.
 
 Best first idea (THEORY): take over the partner. The game already spawns, animates, seats and moves them.

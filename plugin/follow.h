@@ -25,6 +25,7 @@ struct Follow {
     Mirror mirror;         // give it every message, also while nobody is steered
     struct { double sum; int n; float worst; } off[3];   // the other player standing, walking, running
     int jumps, climbs;     // by the partner, after the other player
+    int crossed, helped, turned;   // fences the other player jumped: the partner got over alone, was put over, or they jumped back before he was
     int orders, begins, failed, slow;   // failed, slow: orders the game found no way for, or was still working on at the next one
     DWORD far_;
     int sunk;              // how often the partner stayed up while the other player sank into the ground
@@ -42,6 +43,10 @@ private:
     int was, off_foot;
     Hop hop;
     bool climbing;
+    bool crossing, again, roomy;       // on the way over a fence; asked a second time; just over one, so further behind than usual
+    DWORD cross_at, cross_ms, roomy_at, hops;
+    int cross_jumps;
+    bool Cross(DWORD player, const float* at, float d, float fast, DWORD now);   // true: busy with a fence, give no other orders
     DWORD climb_at;
     float climb_from;
     int no_way;                        // orders in a row without a way, while the other player is lower

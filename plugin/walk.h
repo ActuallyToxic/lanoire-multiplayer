@@ -41,9 +41,10 @@ struct Stuck {
 // Notices a jump over a fence. The game calls that "on foot" the whole time, so only the height tells. Measured on 20 real jumps on
 // 2026-12-30: 1.1 to 1.9 s long, 1.75 to 2.1 m up, and up to a second nearly still on top.
 struct Hop {
-    bool on, up, any;
+    bool on, up, any, landed;  // landed: the last one ended on the ground, not by taking too long
     float base, top, p[3];     // height before it, highest point, the spot at the last look
-    DWORD since, last;         // since: the last look before it began
+    float rose, low;           // how fast it went up or down at the last look, and the height at the look before that
+    DWORD since, last, first;  // since: the last look before it began. first: the look before the last one
     int steady;
     void Reset() { on = any = false; }
     bool Step(const float* pos, DWORD now);   // looks 5 times a second. True once, when a jump is over

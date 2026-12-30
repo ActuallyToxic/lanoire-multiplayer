@@ -111,7 +111,12 @@ bool Hop::Step(const float* pos, DWORD now) {
     DWORD before = last;
     last = now;
     any = true;
-    if (gap || go > 12) { on = false; return false; }      // put somewhere else, not a jump
+    float up_before = rose, low_before = low;
+    DWORD first_before = first;
+    rose = v;
+    low = was;
+    first = before;
+    if (gap || go > 12) { on = false; rose = 0; return false; }      // put somewhere else, not a jump
     if (!on) {
         if (fabsf(v) <= 1.5f || fabsf(v) <= go * 0.9f) return false;   // steeper than stairs
         on = true;
@@ -119,6 +124,7 @@ bool Hop::Step(const float* pos, DWORD now) {
         base = was;
         top = pos[1];
         since = before;
+        if (up_before * v > 0 && fabsf(up_before) > 1) { base = low_before; since = first_before; }   // it began a look earlier, while still running fast
         steady = 0;
         return false;
     }
@@ -126,7 +132,8 @@ bool Hop::Step(const float* pos, DWORD now) {
     steady = fabsf(v) < 0.5f && (go > 1 || !up) ? steady + 1 : 0;   // on top of a fence they move along for 0.3 s before the way down
     bool back = fabsf(pos[1] - base) < 0.7f && now - since >= 400;
     bool level = steady >= (up ? 3 : 2);                   // walking on at another height
-    if (!(fabsf(v) < 1 && (back || level)) && now - since <= 2500) return false;
+    landed = fabsf(v) < 1 && (back || level || now - since > 2500);   // that long at one height is no fence: they stand on something
+    if (!landed && now - since <= 2500) return false;
     on = false;
     return true;
 }

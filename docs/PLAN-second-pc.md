@@ -183,6 +183,12 @@ The log says "the partner jumped" and "the partner climbed", and at the end how 
 **The ground:** if the other player gets lower and lower and the game knows no way there, the partner waits up here. After 3 seconds at one height it counts as a real place again.
 Why a player sinks is not known yet.
 
+### Fences, second version: built, NOT TESTED in the game
+After the third run. When the other player has landed, the partner gets one order to that spot and is then left alone. If he is not over after 3 seconds plus the way there, or if the
+game says there is no way, he is put over. Up a low wall works the same way. If they jump back before he went, he stays. While they are in the air he gets no new spot.
+The log has a line for each jump with both spots, and "over it alone after" or "putting them over", with the totals at the end. The message did not change.
+Outside the game the old and the new version both jump the made-up fences, so that test does not show why the partner missed so many. Only the new one gets him over a fence he cannot jump.
+
 ### Third run: what to try (both PCs need the same version, built from this commit or later)
 1. Join with F8, walk a minute.
 2. One jumps a low fence three times, the other watches the partner. Then the other way round.

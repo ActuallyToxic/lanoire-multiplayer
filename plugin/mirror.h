@@ -21,7 +21,10 @@ struct Mirror {
     BYTE state;
     float last[3];                                 // the newest spot, also in a car
     Hop hop;                                       // they jump: spots in the air are not kept, the path goes from take-off to landing
-    DWORD hops;
+    DWORD hops;                                    // real jumps, counted when they land
+    struct Jump { float from[3], to[3], up; } jumps[4];   // the ones the partner still has to make, oldest first
+    int waiting;
+    void Made(int k);                              // the oldest k are done
     void Clear();
     bool Take(const Body& b, DWORD now);           // false: old or double
     DWORD Quiet(DWORD now) const { return any ? now - heard : 0xFFFFFFFF; }   // since the last message

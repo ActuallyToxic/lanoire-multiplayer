@@ -22,7 +22,8 @@ static float l_to[3], l_ratio, sp;
 static int l_speed, l_stops, l_places;
 static bool l_walk, l_frozen;
 extern "C" {
-void __cdecl GotGo(const float* to) { memcpy(l_to, to, 12); l_walk = true; }
+static DWORD l_fresh;                          // since when the spot to go to is the same
+void __cdecl GotGo(const float* to) { if (!l_walk || memcmp(l_to, to, 12)) l_fresh = t_now; memcpy(l_to, to, 12); l_walk = true; }
 void __cdecl GotSpeed(int s, float r) { l_speed = s; l_ratio = r; }
 void __cdecl GotStop() { l_walk = false; l_stops++; }
 void LiveGo(); void LiveSpeed(); void LiveStop();
@@ -45,13 +46,35 @@ static int t_jump, t_jumps, t_broken;          // frame of the jump, 0: none
 static void Fence(float before) {
     float* p = P(1);
     if (!t_jump && t_fence && l_walk && before < t_fence && p[2] >= t_fence) { t_jump = 1; memcpy(t_from, p, 12); t_from[2] = before; l_stops = 0; }
-    if (!t_jump) return;
+    if (!t_jump) { if (t_fence && before < t_fence && p[2] >= t_fence) p[2] = before; return; }   // a fence stops who only rolls on
     if (l_stops) { t_broken++; t_jump = 0; memcpy(p, t_from, 12); p[2] -= 0.6f; return; }
     float s = t_jump++ / 60.0f, up = s < 0.4f ? s / 0.4f : s < 1.4f ? 1 : s < 1.8f ? (1.8f - s) / 0.4f : 0;
     p[0] = t_from[0];
     p[1] = t_from[1] + 2.08f * up;
     p[2] = t_from[2] + (s < 0.4f ? s * 2 : s < 1.4f ? 0.8f + (s - 0.4f) * 0.2f : 1 + (s - 1.4f) * 3);
     if (s >= 1.8f) { t_jump = 0; t_jumps++; p[1] = t_from[1]; }
+}
+// Another made-up fence, a guess at what went wrong in the third test on two PCs: the partner only starts to jump when he had the same spot to go to
+// for 0.4 s, else he stays in front of it. THEORY too. Works in both directions. t_solid: he never gets over by himself.
+static float t_wall[2];
+static bool t_solid;
+static int t_over, t_side;
+static bool Wall(float before) {
+    float* p = P(1);
+    for (float w : t_wall) {
+        if (t_over || !w || (before < w) == (p[2] < w)) continue;
+        t_side = before < w ? 1 : -1;
+        if (!t_solid && l_walk && t_now - l_fresh >= 400) { t_over = 1; memcpy(t_from, p, 12); l_stops = 0; }
+        p[2] = before;
+    }
+    if (!t_over) return false;
+    if (l_stops) { t_broken++; t_over = 0; memcpy(p, t_from, 12); p[2] = before - t_side * 0.6f; p[1] = t_from[1]; return true; }
+    float s = t_over++ / 60.0f, up = s < 0.4f ? s / 0.4f : s < 1.4f ? 1 : s < 1.8f ? (1.8f - s) / 0.4f : 0;
+    p[0] = t_from[0];
+    p[1] = t_from[1] + 2.08f * up;
+    p[2] = t_from[2] + t_side * (0.05f + (s < 0.4f ? s * 2 : s < 1.4f ? 0.8f + (s - 0.4f) * 0.2f : 1 + (s - 1.4f) * 3));
+    if (s >= 1.8f) { t_over = 0; t_jumps++; p[1] = t_from[1]; }
+    return true;
 }
 static void Fresh() {
     memset(body, 0, sizeof body);
@@ -64,6 +87,7 @@ static void Fresh() {
     g_game = {(DWORD)&global, (DWORD)vt, (DWORD)&LivePlace};
     g_legs = {(DWORD)LiveGo, (DWORD)LiveSpeed, (DWORD)LiveStop, (DWORD)&LiveIdle};
     t_fence = 0; t_jump = t_jumps = t_broken = 0;
+    t_wall[0] = t_wall[1] = 0; t_solid = false; t_over = 0;
     l_stops = l_places = 0; l_walk = l_frozen = false; sp = 0;
 }
 // Seconds of play at 60 frames a second, the player going at vx, vz.
@@ -74,18 +98,19 @@ static void Go(float seconds, float vx, float vz) {
         static const float pace[4] = {1.7f, 2.8f, 5.9f, 5.9f};
         float z = P(1)[2], d = Flat(P(1), l_to), g = l_walk && d > 0.3f && l_speed >= 0 ? pace[l_speed] * l_ratio : 0;
         sp += (g - sp) / 30;
-        if (d > 0.05f && !l_frozen && !t_jump) { P(1)[0] += (l_to[0] - P(1)[0]) / d * sp / 60; P(1)[2] += (l_to[2] - P(1)[2]) / d * sp / 60; }
+        if (d > 0.05f && !l_frozen && !t_jump && !t_over) { P(1)[0] += (l_to[0] - P(1)[0]) / d * sp / 60; P(1)[2] += (l_to[2] - P(1)[2]) / d * sp / 60; }
         Fence(z);
+        Wall(z);
         Frame();
     }
 }
 // You jump a fence yourself: up in 0.3 s, a moment on top, down on the other side.
-static void Jump() {
+static void Jump(float dir = 1) {
     float y = P(0)[1];
     for (int f = 1; f <= 66; f++) {
         float s = f / 60.0f;
         P(0)[1] = y + 2 * (s < 0.3f ? s / 0.3f : s < 0.8f ? 1 : s < 1.1f ? (1.1f - s) / 0.3f : 0);
-        Go(0.016f, 0, 2.4f);
+        Go(0.016f, 0, 2.4f * dir);
     }
     P(0)[1] = y;
 }
@@ -154,6 +179,96 @@ int main() {
     }
     printf("     12 fences: jumped %d, broken off %d, put on the path %d times, noticed %d\n", jumps, broken, puts, said);
     Check("fences: the partner jumps every one after you, none is broken off, nobody is put anywhere", jumps == 12 && !broken && !puts && said == 12);
+
+    // Fences he only gets over when he is left alone.
+    int over = 0, wrong = 0; broken = puts = said = 0;
+    for (int i = 0; i < 24; i++) {
+        float v = i % 3 == 0 ? 1.7f : i % 3 == 1 ? 2.8f : 5.9f;
+        Fresh(); Press(VK_F2); Go(4 + i * 0.03f, 0, v);
+        t_wall[0] = P(0)[2] + 0.3f;
+        Jump(); Go(i % 2 ? 3 : 0.4f, 0, v); Go(9, 0, 0);
+        over += t_jumps; broken += t_broken; puts += g_follow.helped; said += g_follow.crossed;
+        wrong += !g_live || Flat(P(0), P(1)) > 1.6f || P(1)[2] < t_wall[0] || fabsf(P(1)[1] - P(0)[1]) > 0.1f;
+        Press(VK_F2);
+    }
+    printf("     24 fences and you stop: jumped %d, broken off %d, put over %d times, over alone %d, ended in the wrong place %d\n", over, broken, puts, said, wrong);
+    Check("you jump and stop behind it: he jumps every fence himself and ends next to you", over == 24 && !broken && !puts && said == 24 && !wrong);
+
+    // The same while you keep going, which is what the players did in the third test. Then the old steering always had a new spot.
+    over = broken = puts = wrong = 0; int far_puts = 0; float behind = 0;
+    for (int i = 0; i < 24; i++) {
+        float v = i % 3 == 0 ? 1.7f : i % 3 == 1 ? 2.8f : 5.9f;
+        Fresh(); Press(VK_F2); Go(4 + i * 0.03f, 0, v);
+        t_wall[0] = P(0)[2] + 0.3f;
+        Jump(); Go(9, 0, v);
+        over += t_jumps; broken += t_broken; puts += g_follow.helped; far_puts += g_follow.far_;
+        behind += Flat(P(0), P(1)) / v / 24;                   // in seconds. 2 is right here
+        wrong += !g_live || P(1)[2] < t_wall[0] || fabsf(P(1)[1] - P(0)[1]) > 0.1f;
+        Press(VK_F2);
+    }
+    printf("     24 fences and you go on: jumped %d, broken off %d, put over %d, put on the path %d, still on the wrong side %d, %.1f s behind you at the end\n", over, broken, puts, far_puts, wrong, behind);
+    Check("you jump and keep going: he jumps every fence himself and catches up", over == 24 && !broken && !puts && !far_puts && !wrong && behind < 3.5f);
+
+    puts = wrong = far_puts = 0;
+    for (int i = 0; i < 6; i++) {
+        Fresh(); Press(VK_F2); Go(4 + i * 0.05f, 0, i % 2 ? 5.9f : 1.7f);
+        t_wall[0] = P(0)[2] + 0.3f; t_solid = true;
+        Jump(); Go(2, 0, 1.7f); Go(8, 0, 0);
+        puts += g_follow.helped; far_puts += g_follow.far_;
+        wrong += !g_live || Flat(P(0), P(1)) > 1.6f || P(1)[2] < t_wall[0];
+        Press(VK_F2);
+    }
+    printf("     6 fences he cannot get over: put over %d times, put on the path %d times, ended in the wrong place %d\n", puts, far_puts, wrong);
+    Check("a fence he cannot get over: put over once, within seconds", puts == 6 && !far_puts && !wrong);
+
+    static BYTE noway[0x200];
+    *(int*)(noway + 0xEC) = -4;
+    Fresh(); Press(VK_F2); Go(4, 0, 1.7f); t_wall[0] = P(0)[2] + 0.3f; t_solid = true;
+    Jump(); Set(1, 0xE40 + 0x1A0, (DWORD)noway); Go(3.6f, 0, 1.7f);
+    Check("the game says there is no way over: put over at once", g_live && g_follow.helped == 1 && P(1)[2] > t_wall[0]);
+    Set(1, 0xE40 + 0x1A0, 0); Press(VK_F2);
+
+    wrong = 0; puts = 0;
+    for (int i = 0; i < 10; i++) {                             // over and back, sooner or later
+        Fresh(); Press(VK_F2); Go(4, 0, 1.7f);
+        t_wall[0] = P(0)[2] + 0.3f;
+        Jump(); Go(0.5f, 0, 1.7f); Go(i * 0.5f, 0, 0); Go(0.5f, 0, -1.7f); Jump(-1); Go(1, 0, -1.7f); Go(10, 0, 0);
+        puts += g_follow.helped + g_follow.far_;
+        wrong += !g_live || Flat(P(0), P(1)) > 1.6f || P(1)[2] > t_wall[0];
+        Press(VK_F2);
+    }
+    printf("     over and back, 10 times: put somewhere %d times, ended in the wrong place %d\n", puts, wrong);
+    Check("you jump over and back: he ends on your side, never put", !wrong && !puts);
+    Fresh(); Press(VK_F2); Go(4, 0, 1.7f);
+    t_wall[0] = P(0)[2] + 0.3f;
+    Go(1.4f, 0, 0); l_frozen = true; Jump(); Go(0.3f, 0, 1.7f); Go(0.3f, 0, -1.7f); Jump(-1); Go(3.5f, 0, -1.7f); l_frozen = false; Go(5, 0, 0);
+    Check("back before he could follow: he does not jump at all", g_live && g_follow.turned == 1 && !t_jumps && !g_follow.helped && P(1)[2] < t_wall[0] && Flat(P(0), P(1)) < 1.6f);
+    Press(VK_F2);
+
+    Fresh(); Press(VK_F2); Go(4, 0, 2.8f);
+    t_wall[0] = P(0)[2] + 0.3f; Jump(); Go(1, 0, 2.8f); t_wall[1] = P(0)[2] + 0.3f; Jump(); Go(1, 0, 2.8f); Go(12, 0, 0);
+    Check("two fences in a row: he jumps both", g_live && t_jumps == 2 && g_follow.crossed == 2 && !g_follow.helped && !g_follow.far_ && Flat(P(0), P(1)) < 1.6f);
+    Press(VK_F2);
+
+    // Up a wall 1.1 m high, like the one in the third test, and stop on it, or walk on.
+    wrong = puts = 0;
+    for (int i = 0; i < 6; i++) {
+        Fresh(); Press(VK_F2); Go(4 + i * 0.03f, 0, 1.7f);
+        t_wall[0] = P(0)[2] + 0.3f; t_solid = true;
+        for (int f = 0; f < 60; f++) { P(0)[1] += 1.1f / 60 * (f < 30 ? 2 : 0); Go(0.016f, 0, 1.6f); }
+        Go(i % 2 ? 3 : 0.8f, 0, 1.7f); Go(9, 0, 0);
+        puts += g_follow.helped;
+        wrong += !g_live || g_follow.mirror.hops != 1 || fabsf(P(1)[1] - P(0)[1]) > 0.1f || Flat(P(0), P(1)) > 1.6f;
+        Press(VK_F2);
+    }
+    printf("     up a low wall, 6 times: put up %d times, ended in the wrong place %d\n", puts, wrong);
+    Check("you jump up a low wall and stop there: he ends up there too", puts == 6 && !wrong);
+
+    Fresh(); Press(VK_F2); Go(4, 0, 1.7f);
+    for (int i = 0; i < 12; i++) { P(0)[1] += 0.17f; Go(0.3f, 0, 0.9f); }   // a stair: up 0.17 m, then on
+    Go(4, 0, 1.7f);
+    Check("a stair is not a jump", g_live && !g_follow.mirror.hops && !g_follow.crossed);
+    Press(VK_F2);
 
     Fresh(); Press(VK_F2); Go(4, 0, 1.7f); Go(5, 0, 0);
     Set(0, 0x18C, (DWORD)body[0] + 0x16D0);

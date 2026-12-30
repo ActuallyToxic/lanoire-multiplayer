@@ -85,6 +85,9 @@ static bool Jumped(const float (*j)[4], int n, DWORD phase) {
         if (m.hop.on) ok &= fabsf(a.known[1] - 50) < 0.5f && fabsf(a.aim[1] - 50) < 0.5f && fabsf(a.want[1] - 50) < 0.5f;
     }
     float dx = a.known[0] - 100 - j[n - 1][1], dz = a.known[2] - 200 - j[n - 1][3];
+    // and the jump itself: from the ground on this side to the ground on the other
+    const Mirror::Jump& k = m.jumps[0];
+    ok &= m.waiting == 1 && k.up > 1.7f && k.up < 2.2f && fabsf(k.from[1] - 50) < 0.5f && fabsf(k.to[1] - 50) < 0.3f && Flat(k.from, k.to) > 1.9f && Flat(k.from, k.to) < 6.5f;
     return ok && m.hops == 1 && !m.hop.on && sqrtf(dx * dx + dz * dz) < 0.1f && isfinite(a.v[0]) && isfinite(a.v[1]);
 }
 struct Result { float avg[3], worst[3], start; int starts, failed; };

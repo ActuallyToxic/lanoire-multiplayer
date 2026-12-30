@@ -25,19 +25,34 @@ bool Mirror::Take(const Body& b, DWORD now) {
     got++;
     if (state != ON_FOOT) { hop.Reset(); return true; }   // the last spot on foot is kept by whoever steers
     bool air = hop.on;
-    hop.Step(b.p, b.clock);
+    bool over = hop.Step(b.p, b.clock);
     if (hop.on) {
         if (!air) {
-            hops++;
             while (n && (int)(s[Back(0)].t - hop.since) > 0) { next = Back(0); n--; }
         }
         return true;
+    }
+    if (over && hop.landed && n) {
+        const float* from = s[Back(0)].p;
+        float way = Flat(from, b.p);
+        if ((hop.top - hop.base > 0.7f || fabsf(b.p[1] - hop.base) > 0.7f) && way > 0.8f && way < 12) {
+            if (waiting == 4) Made(1);
+            Jump& j = jumps[waiting++];
+            memcpy(j.from, from, 12);
+            memcpy(j.to, b.p, 12);
+            j.up = hop.top - hop.base;
+            hops++;
+        }
     }
     s[next].t = b.clock;
     memcpy(s[next].p, b.p, 12);
     next = (next + 1) % kMax;
     if (n < kMax) n++;
     return true;
+}
+void Mirror::Made(int k) {
+    waiting -= k;
+    memmove(jumps, jumps + k, waiting * sizeof jumps[0]);
 }
 bool Mirror::At(DWORD t, float* out) const {
     if (!n) return false;

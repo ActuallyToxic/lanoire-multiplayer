@@ -70,7 +70,9 @@ void Follow::Begin(DWORD p, DWORD now) {
     t0 = said = tick = spoke = now;
     was = STAND;
     off_foot = 0;
-    have = quiet = running = timing = climbing = waiting = false;
+    have = quiet = running = timing = climbing = waiting = crossing = roomy = false;
+    hops = mirror.hops;
+    mirror.waiting = 0;
     no_way = 0;
     hop.Reset();
     memcpy(before, Pos(p), 12);
@@ -93,6 +95,7 @@ void Follow::Numbers() {
     if (starts.n) Log("  %d run starts: worst %.2f m off on average, %d up to speed within 3 s, after %.1f s on average", starts.n, starts.off / starts.n, starts.quick,
                       starts.quick ? starts.after / starts.quick : 0);
     if (mirror.hops || jumps || climbs) Log("  fences: the other player jumped %lu times, the partner %d times. The partner climbed %d times", mirror.hops, jumps, climbs);
+    if (crossed || helped || turned) Log("  after them: %d times over alone, %d times put over, %d times they came back first", crossed, helped, turned);
     if (sunk) Log("  the other player sank into the ground %d times, the partner stayed up", sunk);
     Log("  orders the game found no way for: %d, still working on at the next order: %d", failed, slow);
 }
@@ -109,6 +112,83 @@ void Follow::RunStart(float fast, float going, float d, DWORD now) {
     if (run_quick) { starts.quick++; starts.after += run_quick / 1000.0; Log("  run start: up to speed after %.1f s, worst %.2f m off", run_quick / 1000.0, run_off); }
     else Log("  run start: not up to speed within 3 s, worst %.2f m off", run_off);
     timing = false;
+}
+// Is this spot on the far side of a jump?
+static bool Over(const Mirror::Jump& j, const float* at) {
+    if (fabsf(at[1] - j.to[1]) > 0.8f) return false;
+    if (Flat(at, j.to) < 0.7f) return true;
+    float x = j.to[0] - j.from[0], z = j.to[2] - j.from[2], len = sqrtf(x * x + z * z), dx = at[0] - j.from[0], dz = at[2] - j.from[2];
+    return (dx * x + dz * z) / len > 0.75f * len && fabsf(dx * z - dz * x) / len < 3;
+}
+static bool CameBack(const Mirror::Jump& a, const Mirror::Jump& b) {
+    float ax = a.to[0] - a.from[0], az = a.to[2] - a.from[2], bx = b.to[0] - b.from[0], bz = b.to[2] - b.from[2];
+    return ax * bx + az * bz < -0.5f * sqrtf((ax * ax + az * az) * (bx * bx + bz * bz)) && Flat(a.to, b.from) < 8 && fabsf(a.from[1] - b.to[1]) < 1;
+}
+// The other player jumped a fence. In the third test the partner jumped only 3 of 29, with a new spot to go to 5 times a second: each new
+// spot makes the game plan the way again. So: one order to the spot where they landed, and then leave him alone until he is there.
+bool Follow::Cross(DWORD player, const float* at, float d, float fast, DWORD now) {
+    while (mirror.waiting) {
+        const Mirror::Jump& j = mirror.jumps[0];
+        if (Over(j, at)) {
+            crossed++;
+            if (crossing) Log("  over it alone after %.1f s, %s", (now - cross_at) / 1000.0, jumps != cross_jumps ? "with a jump" : "without a jump");
+            else Log("  the partner is on that side already");
+            roomy = true;
+            roomy_at = now;
+            mirror.Made(1);
+        } else if (mirror.waiting > 1 && CameBack(j, mirror.jumps[1])) {
+            turned++;
+            Log("  they jumped back, so the partner stays on this side");
+            mirror.Made(2);
+        } else if (d > 20) {
+            mirror.waiting = 0;                       // too far behind, that is for the rule below
+        } else break;
+        crossing = false;
+    }
+    if (!mirror.waiting) return false;
+    const float* to = mirror.jumps[0].to;
+    if (!crossing) {
+        float way = Flat(at, to);
+        crossing = true;
+        again = false;
+        cross_at = now;
+        cross_ms = 3000 + (DWORD)(way * 350);
+        cross_jumps = jumps;
+        was = way > 6 || fast > 3.3f ? RUN : JOG;
+        running = timing = false;
+        cure.stage = 0;
+        cure.stuck.Reset(at, now);
+        GoTo(legs, partner, to, was);
+        memcpy(sent, to, 12);
+        orders++;
+        return true;
+    }
+    int path = PathState(partner);
+    DWORD t = now - cross_at;
+    if ((path < 0 && t >= 600) || t > cross_ms) {
+        if (Flat(to, Pos(player)) < 0.8f && t < cross_ms + 2000) return true;   // you stand there, so give you a moment
+        helped++;
+        Log("  not over it after %.1f s (path %d, at %.2f %.2f %.2f), so putting them over", t / 1000.0, path, at[0], at[1], at[2]);
+        PutOn(game, player, partner, to);
+        StopWalk(legs, partner);
+        hop.Reset();
+        cure.stuck.Reset(to, now);
+        memcpy(before, to, 12);
+        was = STAND;
+        crossing = false;
+        roomy = true;
+        roomy_at = now;
+        mirror.Made(1);
+        return true;
+    }
+    if (!again && cure.stuck.For(at, now) >= 1200) {
+        again = true;
+        Log("  the partner stands in front of it (path %d), asking once more", path);
+        StopWalk(legs, partner);
+        GoTo(legs, partner, to, was);
+        orders++;
+    }
+    return true;
 }
 const char* Follow::Step(DWORD player, DWORD now) {
     if (Held() != partner) return "the partner was let go";
@@ -156,11 +236,32 @@ const char* Follow::Step(DWORD player, DWORD now) {
         if (was != STAND) StopWalk(legs, partner);
         was = STAND;
         cure.stuck.Reset(at, now);
-        running = timing = false;
+        running = timing = crossing = false;
         return 0;
     }
     float d = Flat(at, spot), fast = sqrtf(v[0] * v[0] + v[1] * v[1]);
     if (d > 50) return "more than 50 metres apart";
+    if (hops != mirror.hops) {
+        hops = mirror.hops;
+        if (mirror.waiting) {
+            const Mirror::Jump& j = mirror.jumps[mirror.waiting - 1];
+            Log("  the other player jumped: %.1f m up, from %.2f %.2f %.2f to %.2f %.2f %.2f, partner at %.2f %.2f %.2f", j.up, j.from[0], j.from[1], j.from[2],
+                j.to[0], j.to[1], j.to[2], at[0], at[1], at[2]);
+        }
+    }
+    if (Cross(player, at, d, fast, now)) return 0;
+    if (now - roomy_at > 8000) roomy = false;
+    if (mirror.hop.on) {                               // they are in the air, so where they land is not known yet
+        cure.stuck.Reset(at, now);
+        running = timing = false;
+        if (was == STAND && Flat(at, look.known) > 1.5f) {
+            was = JOG;
+            GoTo(legs, partner, look.known, was);
+            memcpy(sent, look.known, 12);
+            orders++;
+        }
+        return 0;                                      // no stop and no new spot: he may be about to jump after them
+    }
     // In the second test the other player sank through the ground, "on foot" all the time, and the partner was put down there after them.
     // So: lower, no way there and still going down means wait up here. Three seconds at one height, and it is a real place.
     bool lower = spot[1] < at[1] - 1.5f;
@@ -179,7 +280,7 @@ const char* Follow::Step(DWORD player, DWORD now) {
         running = timing = false;
         return 0;
     }
-    if (d > 10) {
+    if (d > (roomy ? 20 : 10)) {
         Log("  %.1f m off, so putting them on the path", d);
         PutOn(game, player, partner, spot);
         StopWalk(legs, partner);
