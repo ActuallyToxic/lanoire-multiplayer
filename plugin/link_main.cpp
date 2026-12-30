@@ -1,6 +1,7 @@
 // Test B for L.A. Noire build 2675.1. F3 says hello to one friend through Steam, F3 again ends it. It changes nothing in the game:
 // no person, no car, no save. It sends 28 bytes 20 times a second, only to the Steam ID in lanoiremp-friend.txt.
 // lanoiremp-my-id.txt gets this PC's own ID, to give to that friend. The log never has an ID in it.
+#include "focus.h"
 #include "hello.h"
 #include "support.h"
 #include "watch.h"
@@ -11,6 +12,8 @@ static void(__cdecl* g_steam)();
 typedef void*(__cdecl* GetFn)();
 static GetFn g_get_net, g_get_user;
 static Hello g_hello;
+static Focus g_focus;
+static bool g_can_stay;
 
 static bool PathOf(const wchar_t* name, wchar_t* out) {
     HMODULE me;
@@ -51,7 +54,7 @@ static void GiveMyId(SteamId me) {
 }
 
 static void Key(DWORD now) {
-    if (g_hello.on) { g_hello.Stop(now); MessageBeep(MB_ICONEXCLAMATION); return; }
+    if (g_hello.on) { if (g_can_stay) KeepRunning(g_focus, false); g_hello.Stop(now); MessageBeep(MB_ICONEXCLAMATION); return; }
     SteamId me = MyId(g_get_user()), with = Friend();
     void* net = g_get_net();
     if (!net || !me) { Log("F3: Steam is not ready"); return; }
@@ -60,7 +63,24 @@ static void Key(DWORD now) {
     if (with == me) { Log("F3: lanoiremp-friend.txt has your own Steam ID in it. It needs your friend's"); return; }
     Link l = {net, with, 0};
     g_hello.Start(l, now, Log);
+    if (g_can_stay && KeepRunning(g_focus, true)) {
+        Log(IsFullscreen(g_focus) ? "Fullscreen is on, so the game still stops when you leave it. Set Fullscreen:NO in settings.ini"
+                                  : "The game keeps running when you leave its window");
+        if (LetGoOfKeys(g_focus, false) != 2) Log("Keyboard and mouse not found, a held key may stay down when you leave");
+    } else Log("The game stops when you leave its window, so stay in it");
     MessageBeep(MB_OK);
+}
+static void Away(bool away, DWORD now) {
+    static bool was;
+    static DWORD left, then, worst;
+    if (away && !was) left = then = now, worst = 0, Log("You left the game's window");
+    if (away || was) {
+        if (now - then > worst) worst = now - then;
+        then = now;
+    }
+    if (was && !away) Log("You are back after %.1f s. Longest time the game stood still: %.1f s", (now - left) / 1000.0, worst / 1000.0);
+    if (away || was) LetGoOfKeys(g_focus, away);
+    was = away;
 }
 extern "C" __attribute__((force_align_arg_pointer)) void __cdecl SteamHook() {
     g_steam();
@@ -71,6 +91,7 @@ extern "C" __attribute__((force_align_arg_pointer)) void __cdecl SteamHook() {
     was = down;
     if (hit) Key(now);
     g_hello.Frame(now);
+    if (g_can_stay) Away(g_hello.on && pid != GetCurrentProcessId(), now);
 }
 
 void Start() {
@@ -100,6 +121,7 @@ void Start() {
     }
     void** slot = FindImport(GetModuleHandleW(0), "steam_api.dll", "SteamAPI_RunCallbacks");
     if (!slot || !g_get_net || !g_get_user || !net5 || !user16) { Log("The game's Steam file was not as expected. Doing nothing."); return; }
+    g_can_stay = FindFocus((DWORD)GetModuleHandleW(0) - 0x400000, &g_focus);
     g_steam = (void(__cdecl*)()) * slot;
     if (!SwapOne(slot, (void*)SteamHook)) { Log("Could not swap the entry. Doing nothing."); return; }
     Log("Ready. F3 says hello to the friend in lanoiremp-friend.txt, F3 again ends it. It works in menus too.");

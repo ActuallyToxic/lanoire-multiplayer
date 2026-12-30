@@ -93,8 +93,15 @@ Second run, 00:51, Abtrifunyun's side, meant to be short: 177 seconds, 2391 mess
 27.2 seconds, in the first 38 seconds. After that it kept running and nothing was slow: about 40 ms there and back, worked out from the
 averages in the log. The plugin says NOT FINISHED, because it wants 5 minutes. So the loss is under the mark, the length is not met.
 
-V-Patch's own notes say the game pauses on purpose when you alt-tab, unless it is started with `-ignorefocus` (Rockstar's option, DOCS).
-Not tried yet. Both players would need it.
+### Leaving the window (alt-tab): fix built 2026-12-30, not run in the game yet
+When the game's window is no longer in front, the main loop goes into a waiting loop (`0xC6BBE0`) until it is in front again (READ).
+Nothing else runs then: no world, no Steam call, no messages. The option `-ignorefocus` (Rockstar's own, DOCS) skips that. See [MAP.md](MAP.md).
+`plugin/focus.cpp` does the same as the option, but only while the connection is on. So nobody has to set anything, and alone the game pauses as always.
+- The game reads the keyboard only while it is in front, and the mouse only while its window is active (READ). What you type elsewhere does not reach it.
+- But it would keep the last state: a held W would stay down (READ). So the plugin lets go of all keys when you leave.
+- It does not work with `Fullscreen:YES` (READ). The log says so.
+- **Test:** both press F3, one leaves the window for 20 seconds while walking, comes back. The log says how long the game stood still.
+  Pass: under half a second, and the person stops walking. Both PCs need this version of the plugin.
 
 ### How to run test B
 Both PCs need the game on Steam and `build/link/lanoiremp.asi` in the game's `plugins` folder (with an ASI loader, as for the other plugins).

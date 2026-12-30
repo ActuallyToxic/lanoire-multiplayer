@@ -115,6 +115,18 @@ to save or method 5 to load. The game's own save code does exactly this. TESTED 
 - The case itself keeps a full save of the last checkpoint: `+0x104` bytes, `+0x108` room for 81920. `0x948D20` writes it, `0x948E00` loads it.
   THEORY: that is what a guest needs when they join.
 
+## Leaving the window (READ)
+| Address | What |
+|---|---|
+| `0x9F1B20` | the window got or lost the front: opens the pause menu, mutes the sound, tells the engine |
+| `0x1394598`, bit 2 | `-ignorefocus` was given. Then `0x9F1B20` does nothing, unless the window is fullscreen |
+| `0x15269A4` | pointer to the window: `+0x10` fullscreen, `+0x20` is in front |
+| `0xC6BBE0` | the waiting loop, until `+0x20` is 1 again |
+| `0x152657C` | pointer to the input devices: list at `+0`, end at `+4`, window at `+0x2C` |
+| Device `+0x14`, `+0x18` | state now and before, 0x48 bytes each. Keyboard: 256 bits. Mouse: buttons `+0`, place `+0x20`, movement `+0x28` |
+
+`PCKeyboard` (table `0x1238988`) and `PCMouse` (`0x123899C`) keep the last state when they cannot be read.
+
 ## The main loop (READ)
 | Address | What it does |
 |---|---|
