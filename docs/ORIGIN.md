@@ -2,6 +2,8 @@
 
 Written 2026-12-30. This is our own work. The commits in this repo show it step by step, from the first map of the game to two PCs walking together.
 
+**Nobody earns anything with it.** It is not sold and takes no donations. It is a fun project to make an old game better for friends, free for everyone.
+
 ## Where each part comes from
 | Part | Source |
 |---|---|
@@ -16,6 +18,7 @@ Read for ideas only, no code taken: V-Patch (how a plugin loads), Seamless Co-op
 ## Other multiplayer projects for this game
 There is another one, Noire Multiplayer. We found it on 2026-12-30, after our first run with two PCs. Only its public web pages were read, to make sure that
 ours is different. Its program was not downloaded, run or taken apart, and nothing from it is used here.
+Abtrifunyun had never heard of it before that day, and says that neither of us ever used its program or code.
 
 | | This mod | That project, by its own pages |
 |---|---|---|
@@ -32,6 +35,6 @@ ours is different. Its program was not downloaded, run or taken apart, and nothi
 - Never use Rockstar's logos, art or music. This is a fan project, not made or approved by Rockstar Games.
 
 ## Still to do
-- ActuallyToxic has to confirm that this page is right for their part too.
+- ActuallyToxic still has to confirm this page for their own part.
 - Our files are called `lanoiremp`. The other project uses the same word in its server settings. It is just short for "L.A. Noire multiplayer", but ours gets
   another name so nobody mixes them up.

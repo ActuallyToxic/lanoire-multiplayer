@@ -100,4 +100,4 @@ and reset its settings.
 - Never put game files in it, and never a Steam ID.
 - Mark every finding as read from the file, tested in the game, or theory.
 
-This is a fan project. It is not made or approved by Rockstar Games or Valve.
+This is a free fan project. It is not sold and takes no donations. It is not made or approved by Rockstar Games or Valve.
