@@ -13,7 +13,8 @@ the story together yet. Expect bugs, and back up your saves first.
 | Two games connect directly through Steam | Tested on two PCs. About 40 to 50 ms there and back. When both games kept running, under 1% of the messages were lost |
 | Each player's partner becomes the other player and walks where they walk | Tested on two PCs, once, about 15 seconds on foot. Runs of 10 minutes are still to do |
 | The joining player looks like the partner on their own screen | Tested on two PCs, held for 49 seconds and went back at the end |
-| The game keeps running when you leave its window | Built. Passes its tests outside the game. No result in the game yet |
+| The game keeps running when you leave its window | Tested on one PC, without a friend: 28 seconds out of the window, and it never stood still. Not tried while connected |
+| Joining through your Steam friends list, with no Steam ID | Built. Passes its tests outside the game. No result in the game yet |
 | A clue and an objective can be loaded from saved bytes | Tested on one PC, in two cases. Not sent to a second PC yet |
 | A car can be saved, moved and put back | Tested on one PC. Not sent to a second PC yet |
 
@@ -29,7 +30,7 @@ the story together yet. Expect bugs, and back up your saves first.
 - The game can crash. The plugins call the game's own functions from outside.
 - Only use it with someone you trust. Steam connects the two PCs directly if it can. Valve's page does not say if that
   shows your internet address to the other player.
-- Your friend's Steam ID is kept in a text file on your PC. Never post that file. The log has no Steam IDs in it.
+- The old way to connect keeps your friend's Steam ID in a text file on your PC. Never post that file. The log has no Steam IDs in it.
 - To remove it: quit the game and delete `partners.asi` from the `plugins` folder.
 
 ## Try it
@@ -51,20 +52,24 @@ Then copy `build/together/partners.asi` into the game's `plugins` folder.
 **Had a version from before 2026-12-31?** Its files were called `lanoiremp`. Delete `lanoiremp.asi`, and rename `lanoiremp-friend.txt` to
 `partners-friend.txt`.
 
-**Connect, the first time**
-1. Both start the game and press F3. That makes two text files in the `plugins` folder.
+**Play**
+1. You have to be friends on Steam. Both start the game with the plugin.
+2. Both load the same place, on foot, each with a partner. Stay within 40 metres of each other.
+3. The host presses **F8**. The other one opens Steam with Shift+Tab, right-clicks the host in the friends list and picks **Join Game**.
+4. After a few seconds a beep means your partner is your friend. The host is the main officer.
+5. Press **F8** again to end it, before you quit the game.
+
+**If Join Game does not show up**, use the old way:
+1. Both press F3 once. That makes two text files in the `plugins` folder.
 2. Send each other the number in `partners-my-id.txt`, privately.
 3. Put your friend's number in `partners-friend.txt` and save it.
-
-**Play**
-1. Both load the same place, on foot, each with a partner. Stay within 40 metres of each other.
-2. The host presses **F3**, the one who joins presses **F4**. After a few seconds a beep means your partner is your friend.
-3. Press the same key again to end it, before you quit the game.
+4. The host presses **F3**, the one who joins presses **F4**. The same key again ends it.
 
 | Key | What it does |
 |---|---|
-| F3 | Start or end as the host, the main officer |
-| F4 | Start or end as the partner |
+| F8 | Let a Steam friend join. F8 again ends it and closes the game to others. The one who joined leaves with F8 too |
+| F3 | The old way: start or end as the host, the main officer |
+| F4 | The old way: start or end as the partner |
 | F5 | Swap the looks, or put them back. Use it before a story scene |
 | F9 | Let the partner go. F9 again goes on |
 

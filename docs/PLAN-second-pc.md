@@ -93,7 +93,10 @@ Second run, 00:51, Abtrifunyun's side, meant to be short: 177 seconds, 2391 mess
 27.2 seconds, in the first 38 seconds. After that it kept running and nothing was slow: about 40 ms there and back, worked out from the
 averages in the log. The plugin says NOT FINISHED, because it wants 5 minutes. So the loss is under the mark, the length is not met.
 
-### Leaving the window (alt-tab): fix built 2026-12-30, no result in the game yet
+### Leaving the window (alt-tab): fix works on one PC, 2026-12-30
+**TESTED** on one PC, without a friend, 13:49: F3, then out of the window for 19 seconds and for 9 seconds. In 164 seconds the game never stood still for a second or more.
+Not shown yet: the same while connected.
+
 When the game's window is no longer in front, the main loop goes into a waiting loop (`0xC6BBE0`) until it is in front again (READ).
 Nothing else runs then: no world, no Steam call, no messages. The option `-ignorefocus` (Rockstar's own, DOCS) skips that. See [MAP.md](MAP.md).
 `plugin/focus.cpp` does the same as the option, but only while the connection is on. So nobody has to set anything, and alone the game pauses as always.
@@ -131,7 +134,7 @@ Both PCs need `build/together/partners.asi` from the same version, in place of t
 4. Within 40 metres of each other a beep comes after 3 seconds, and the partner is your friend. On the guest's screen the looks swap.
    Further apart nothing happens yet. The log says how many metres, every 10 seconds.
 5. Walk around together for 10 minutes. Try walking, running, stopping and corners.
-   No alt-tab with a version without `plugin/focus.cpp`. With it, alt-tab should be fine, but that has no result in the game yet.
+   No alt-tab with a version without `plugin/focus.cpp`. With it, alt-tab is fine on one PC (TESTED). While connected it has not been tried yet.
 6. F3 or F4 again ends it, before quitting. The log ends with RESULT.
 
 F5 gives the own look back or swaps again. Use it before a case scene. F9 lets the partner go, F9 again goes on.

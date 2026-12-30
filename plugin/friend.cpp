@@ -4,7 +4,8 @@
 #include <wchar.h>
 
 typedef void*(__cdecl* GetFn)();
-static GetFn g_get_net, g_get_user;
+static GetFn g_get_net, g_get_user, g_get_friends;
+static RegisterFn g_register;
 
 static bool PathOf(const wchar_t* name, wchar_t* out) {
     HMODULE me;
@@ -54,28 +55,38 @@ const char* LinkToFriend(Link* l) {
     *l = {net, with, 0};
     return 0;
 }
+bool FriendsKnown() { return g_get_friends && g_register; }
+bool ListenForFriends(Invites* i) {
+    void *friends = g_get_friends(), *net = g_get_net();
+    if (!friends || !net || !MyId(g_get_user())) return false;
+    Listen(i, friends, net, g_register);
+    return true;
+}
 bool SteamFound() {
     HMODULE steam = GetModuleHandleA("steam_api.dll");
-    g_get_net = steam ? (GetFn)(void*)GetProcAddress(steam, "SteamNetworking") : 0;
-    g_get_user = steam ? (GetFn)(void*)GetProcAddress(steam, "SteamUser") : 0;
-    // The method order is only known for these two versions, so look for their names in the file.
-    bool net5 = false, user16 = false;
-    if (steam) {
-        BYTE* b = (BYTE*)steam;
-        DWORD size = ((IMAGE_NT_HEADERS32*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew))->OptionalHeader.SizeOfImage;
-        for (DWORD a = 0; a < size;) {
-            MEMORY_BASIC_INFORMATION m;
-            if (!VirtualQuery(b + a, &m, sizeof m)) break;
-            DWORD end = (DWORD)((BYTE*)m.BaseAddress - b + m.RegionSize);
-            if (end > size) end = size;
-            if (m.State == MEM_COMMIT && !(m.Protect & (PAGE_NOACCESS | PAGE_GUARD)))
-                for (; a + 19 <= end; a++) {
-                    if (b[a] != 'S') continue;
-                    net5 |= !memcmp(b + a, "SteamNetworking005", 19);
-                    user16 |= !memcmp(b + a, "SteamUser016", 13);
-                }
-            a = end;
-        }
+    if (!steam) return false;
+    g_get_net = (GetFn)(void*)GetProcAddress(steam, "SteamNetworking");
+    g_get_user = (GetFn)(void*)GetProcAddress(steam, "SteamUser");
+    // The method order is only known for these versions, so look for their names in the file.
+    static const char* const kNames[3] = {"SteamNetworking005", "SteamUser016", "SteamFriends009"};
+    bool has[3] = {};
+    BYTE* b = (BYTE*)steam;
+    DWORD size = ((IMAGE_NT_HEADERS32*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew))->OptionalHeader.SizeOfImage;
+    for (DWORD a = 0; a < size;) {
+        MEMORY_BASIC_INFORMATION m;
+        if (!VirtualQuery(b + a, &m, sizeof m)) break;
+        DWORD end = (DWORD)((BYTE*)m.BaseAddress - b + m.RegionSize);
+        if (end > size) end = size;
+        if (m.State == MEM_COMMIT && !(m.Protect & (PAGE_NOACCESS | PAGE_GUARD)))
+            for (; a + 19 <= end; a++) {
+                if (b[a] != 'S') continue;
+                for (int k = 0; k < 3; k++) has[k] |= !memcmp(b + a, kNames[k], strlen(kNames[k]) + 1);
+            }
+        a = end;
     }
-    return g_get_net && g_get_user && net5 && user16;
+    if (has[2]) {
+        g_get_friends = (GetFn)(void*)GetProcAddress(steam, "SteamFriends");
+        g_register = (RegisterFn)(void*)GetProcAddress(steam, "SteamAPI_RegisterCallback");
+    }
+    return g_get_net && g_get_user && has[0] && has[1];
 }

@@ -53,6 +53,9 @@ LinkState StateOf(const Link& l) {
     if (l.net && METHOD(l.net, 6, StateFn)(l.net, l.with, s)) r = {s[0] != 0, s[1] != 0, s[3] != 0, s[2]};
     return r;
 }
+void LetIn(const Link& l) {
+    if (l.net && GoodId(l.with)) METHOD(l.net, 3, CloseFn)(l.net, l.with);
+}
 void Close(const Link& l) {
     if (l.net) METHOD(l.net, 4, CloseFn)(l.net, l.with);
 }

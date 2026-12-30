@@ -1,0 +1,115 @@
+#include "party.h"
+#include "support.h"
+#include <string.h>
+
+void Party::Begin(const Game& g, const Legs& le, const Looks& lo) {
+    memset(this, 0, sizeof *this);
+    game = g;
+    legs = le;
+    looks = lo;
+}
+bool Party::Silent(DWORD now) const { return now - (both.hello.heard ? both.hello.newest : both.hello.began) > 30000; }
+
+void Party::Direct(Role r, const Link& l, DWORD now) {
+    open = by_steam = ending = false;
+    next = 0;
+    with = l.with;
+    both.Start(r, l, game, legs, looks, now);
+}
+
+int Party::Toggle() {
+    if (both.role && !by_steam) { Log("F8: you are already connected with F3 or F4. End that first"); return 0; }
+    if (open || both.role || next) {
+        open = false;
+        next = 0;
+        Log("F8: closed. Nobody can join through Steam now");
+        return both.role ? KEY_END : 0;
+    }
+    if (!steam) { Log("F8: joining through Steam does not work with this Steam file. F3 and F4 still do"); return 0; }
+    open = true;
+    told_full = told_stranger = false;
+    Log("F8: open for your Steam friends. They right-click your name in Steam and pick Join Game. F8 again closes it");
+    return 0;
+}
+
+void Party::TakeJoin(DWORD now) {
+    SteamId who = steam->joins;
+    if (!who) return;
+    steam->joins = 0;
+    int v = JoinVersion(steam->text);
+    const char* no = !v ? "that invite is not from this plugin" : v != kJoinVersion ? "your friend has another version. Both need the same one"
+                   : !IsFriend(*steam, who) ? "they are not on your Steam friends list" : 0;
+    if (no) { Log("Not joined, %s", no); return; }
+    if (both.role == GUEST && by_steam && with == who && !ending && !Silent(now)) return;
+    Log("Joining your friend through Steam");
+    open = false;
+    next = who;
+    next_role = GUEST;
+}
+
+void Party::TakeKnocks(DWORD now) {
+    int count = steam->knock_count;
+    steam->knock_count = 0;
+    for (int i = 0; i < count; i++) {
+        SteamId who = steam->knocks[i];
+        if (both.role && with == who && !ending) { LetIn({steam->net, who, 0}); continue; }
+        if (!open || next == who || (last == who && now - ended < 5000)) continue;
+        if (!IsFriend(*steam, who)) {
+            if (!told_stranger) Log("Someone who is not on your friends list wants to join. Ignored");
+            told_stranger = true;
+        } else if (next || (both.role && !Silent(now))) {
+            if (!told_full) Log("Another friend wants to join. Only two can play, so they have to wait");
+            told_full = true;
+        } else {
+            Log("Your friend joins through Steam");
+            next = who;
+            next_role = HOST;
+        }
+    }
+}
+
+bool Party::Over(DWORD now) {
+    const Hello& h = both.hello;
+    if (h.heard && h.their_front == 2) {
+        if (!gone) gone = now | 1;
+        return now - gone >= 2000 && now - gone < 0x80000000;
+    }
+    gone = 0;
+    if (both.role == GUEST && !h.heard && now - h.began > 60000) { Log("Your friend did not let you in. Are they still in the game, and open with F8?"); return true; }
+    return false;
+}
+
+void Party::Frame(DWORD now, int keys, bool front, DWORD away) {
+    int pass = keys & (KEY_END | KEY_LOOKS | KEY_HANDS);
+    if (keys & KEY_OPEN) pass |= Toggle();
+    if (steam) {
+        TakeJoin(now);
+        TakeKnocks(now);
+    }
+    if (both.role && !ending && (next || (by_steam && Over(now)))) pass |= KEY_END;
+    if (both.role && (pass & KEY_END)) ending = true;
+
+    bool ran = both.role;
+    both.Frame(now, pass, front, away);
+    if (ran && !both.role) {
+        last = with;
+        ended = now;
+        with = 0;
+        by_steam = ending = false;
+    }
+    if (next && !both.role) {
+        Link l = {steam->net, next, 0};
+        with = next;
+        next = 0;
+        gone = 0;
+        by_steam = true;
+        told_full = false;
+        if (next_role == HOST) LetIn(l);
+        both.Start(next_role, l, game, legs, looks, now);
+    }
+    bool show = steam && open && !next && (!both.role || Silent(now));
+    if (show != shown && steam) {
+        shown = show;
+        if (!ShowJoin(*steam, show)) Log("Steam did not take the Join Game button");
+    }
+}

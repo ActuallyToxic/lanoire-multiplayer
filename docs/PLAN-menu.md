@@ -1,6 +1,6 @@
 # Plan: a multiplayer menu with friend invites
 
-Written 2026-12-30. **Nothing here is built.** Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. DOCS means Valve's own page says so.
+Written 2026-12-30. **Step M1 is built and passes its tests outside the game. It has no result in the game yet.** The rest is not built. Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. DOCS means Valve's own page says so.
 HEADER means it comes from a public copy of Steam's headers for the exact version this game has.
 
 **What the user wants (Abtrifunyun, 2026-12-30):** nobody should need a Steam ID. A real menu, and invites from your own Steam friends list.
@@ -25,13 +25,15 @@ Today one player presses F3, the other F4, and both type an ID into a text file.
 | A way to listen to those events | The game imports `SteamAPI_RegisterCallback` and uses it for 5 events of its own, one is the Steam overlay | READ |
 
 The header's order fits the game: it calls method 0 (the name) and method 22 with 110800, which the header calls "open the store page" (READ).
+It also fits the Steam on Abtrifunyun's PC (READ, 2026-12-30): in `steamclient.dll` the methods 10, 34 and 39 for `SteamFriends009`, and 0, 3 and 4 for
+`SteamNetworking005`, take exactly as many bytes as the header says.
 
 The connection does not have to change. `LinkToFriend` in `plugin/friend.cpp` reads the ID from the text file. The ID will come from the invite instead.
 
 ## Three ways to show it
 | Way | Good | Bad |
 |---|---|---|
-| **Steam's own friends list** (Shift+Tab) | Nothing to draw. Everyone knows it | Only Join and Invite. Not known if Shift+Tab works in this game with V-Patch |
+| **Steam's own friends list** (Shift+Tab) | Nothing to draw. Everyone knows it | Only Join and Invite. Shift+Tab works in this game with V-Patch (TESTED by Abtrifunyun, 2026-12-30) |
 | **The game's own menus** | Looks like the game, for mouse and controller. The pause menu has an entry for Social Club (`UIPauseMenu +0x170`, `SocialClubPause`) that could become Multiplayer, and the game has its own yes or no box (`UIYesNo`, `0x15268D0`). Fields and classes are READ, using them is THEORY | Nobody has done it here. Needs reading first |
 | **Our own window drawn over the game**, for example with Dear ImGui | A well-known way | Looks like a mod. Has to work in DirectX 9 and 11, and has to take the mouse from the game |
 
@@ -47,19 +49,34 @@ Each one has to pass before the next.
 | M3 | **Multiplayer in the pause menu:** Invite a friend, Leave, Looks. The invite comes up in the game's own yes or no box | Both players do everything without a function key | Keep the keys for what does not work |
 | M4 | **Clear messages** on screen: waiting, connected, friend left, other version of the plugin | Nobody has to open the log to know what is going on | - |
 
+### M1 as built
+In `build/together`, source `plugin/party.cpp` (who may join, and when) and `plugin/invite.cpp` (the calls to Steam). Tests: `plugin/test_party.cpp`.
+- **F8** opens the game to friends. Steam then shows Join Game on the host. F8 again closes it, and ends it for both.
+- The friend presses no key. They are the partner, the host is the main officer.
+- When the friend leaves, the host stays open, so they can join again. Join Game is hidden while two play.
+- Nothing from the friend for 30 seconds, as after a crash: Join Game comes back.
+- No answer from the host for a minute: the friend stops trying, and the log says why.
+- A host that is open keeps running when they leave the window. Else it would not notice the friend.
+
+**Test in the game, alone:** press F8, wait half a minute, F8 again. The game goes on, and the log does not say that Steam refused the button. Any Steam friend who is online can
+look if your name has Join Game in between. You cannot see it on yourself.
+**Test with two:** the table above, M1. Both need this version.
+
 ## Rules
 - Only Steam friends can join. Everyone else is ignored, as now.
 - Nothing connects directly before the host has let that friend in. A direct connection may show your internet address, see [PLAN-second-pc.md](PLAN-second-pc.md).
-- The text that goes with the invite holds the plugin's version. If the versions differ, both are told and nothing starts.
+- The text that goes with the invite holds the plugin's version. If the versions differ, the one who joins is told and nothing starts.
 - No Steam ID in the log or on GitHub.
 - The text file and F3 and F4 stay as a second way until M3 passes.
 
 ## Not known yet
 - If Steam shows Join Game for this old game. It should (DOCS), but nobody has tried it here.
-- If joining works when the friend's game is closed. Steam would then start it with our text on the command line (DOCS), but the game starts through its own
-  launcher first. So for now both have the game open.
+- If you can press Join Game while your own game is still closed. Steam would start it with our text on the command line (DOCS), but the game starts through its
+  own launcher first. So for now both start the game first.
 - If the pause menu's Social Club entry shows on PC.
-- If opening the pause menu stops our plugin. If it does, the menu needs the same fix as leaving the window.
+
+## Known since
+- Opening the pause menu does not stop our plugin (TESTED on one PC, 2026-12-30: paused for about 10 seconds with F3 on, and the log shows no stop).
 
 ## Who does it (proposal, not agreed yet)
 Abtrifunyun does this plan. It touches `plugin/friend.cpp`, `plugin/together_main.cpp` and a new file. ActuallyToxic keeps the bodies.

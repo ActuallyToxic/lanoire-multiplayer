@@ -19,4 +19,5 @@ bool Send(const Link& l, const void* data, int size, bool wait);   // wait: keep
 int Receive(Link* l, void* to, int room);          // bytes from the friend, 0: nothing left
 LinkState StateOf(const Link& l);
 void Close(const Link& l);
+void LetIn(const Link& l);                         // answers yes to the friend, when Steam says they want to connect
 const char* ErrorName(int error);
