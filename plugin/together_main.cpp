@@ -1,4 +1,5 @@
 // Test D for L.A. Noire build 2675.1: two PCs, both walk, live.
+// The pause menu has a Multiplayer tab, where Social Club was: invite a friend, join one, leave, swap the looks.
 // F8 lets a Steam friend join: they right-click your name in Steam and pick Join Game. You are the main officer, they are the partner. F8 again ends it.
 // F3 and F4 are the old way, with the Steam ID in a text file: F3 you are the main officer, F4 you are the partner. F3 or F4 again ends it.
 // F5 swaps the looks or puts them back. F9 lets the partner go, F9 again goes on.
@@ -11,6 +12,7 @@
 #include "focus.h"
 #include "friend.h"
 #include "hold.h"
+#include "menu.h"
 #include "name.h"
 #include "party.h"
 #include "support.h"
@@ -64,6 +66,7 @@ static void Frame() {
         was[i] = down;
     }
     if (!g_party.steam && FriendsKnown() && ListenForFriends(&g_invites)) g_party.steam = &g_invites;
+    MenuThread();
     DWORD now = GetTickCount();
     int keys = (hit[0] || hit[1] ? KEY_END : 0) | (hit[2] ? KEY_LOOKS : 0) | (hit[3] ? KEY_HANDS : 0) | (hit[4] ? KEY_OPEN : 0);
     if (!g_party.both.role && (hit[0] || hit[1])) {
@@ -115,6 +118,8 @@ void Start() {
     else Log("The car functions were not found, so cars are not shared and F6 does nothing");
     g_steam = (void(__cdecl*)()) * slot;
     if (!TakeHold() || !SwapOne(slot, (void*)SteamHook)) { Log("Could not swap the entry. Doing nothing."); return; }
+    MenuGame menu;
+    if (!FindMenu((DWORD)GetModuleHandleW(0) - 0x400000, &menu) || !AddMenu(menu, &g_party)) Log("The pause menu was not as expected, so there is no Multiplayer tab. F8 still works");
     g_places = GamePlaces((DWORD)GetModuleHandleW(0) - 0x400000);
     EventLinks(g_places.links);
     if (OpenEvents(LogFolder(), L"" MOD "-events")) {
@@ -122,7 +127,7 @@ void Start() {
         g_events = true;
         Log("Everything that happens goes into %s-events.log, %d of 386 listeners are in place", MOD, HookEvents((DWORD)GetModuleHandleW(0) - 0x400000));
     } else Log("The event log could not be opened");
-    Log("Ready. F8: let a Steam friend join, F8 again ends it. F5 looks, F9 lets the partner go. F6: get in your friend's car or out of it. Alone: rehearsal, F6 in a car writes down your drive, F6 on foot plays it. The old way: F3 host, F4 guest, with the text file.");
+    Log("Ready. Multiplayer is in the pause menu, where Social Club was. F8: let a Steam friend join, F8 again ends it. F5 looks, F9 lets the partner go. F6: get in your friend's car or out of it. Alone: rehearsal, F6 in a car writes down your drive, F6 on foot plays it. The old way: F3 host, F4 guest, with the text file.");
     // This thread only looks which window is in front, so the log can say if a stop was an alt-tab.
     for (DWORD last = GetTickCount();;) {
         Sleep(100);

@@ -18,18 +18,39 @@ void Party::Direct(Role r, const Link& l, DWORD now) {
 }
 
 int Party::Toggle() {
-    if (both.role && !by_steam) { Log("F8: you are already connected with F3 or F4. End that first"); return 0; }
+    if (both.role && !by_steam) { Log("You are already connected with F3 or F4. End that first"); return 0; }
     if (open || both.role || next) {
         open = false;
         next = 0;
-        Log("F8: closed. Nobody can join through Steam now");
+        Log("Closed. Nobody can join through Steam now");
         return both.role ? KEY_END : 0;
     }
-    if (!steam) { Log("F8: joining through Steam does not work with this Steam file. F3 and F4 still do"); return 0; }
+    if (!steam) { Log("Joining through Steam does not work with this Steam file. F3 and F4 still do"); return 0; }
     open = true;
     told_full = told_stranger = false;
-    Log("F8: open for your Steam friends. They right-click your name in Steam and pick Join Game. F8 again closes it");
+    Log("Open for your Steam friends. They pick Join under Multiplayer in the pause menu, or right-click your name in Steam and pick Join Game. F8 closes it");
     return 0;
+}
+
+bool Party::Ask(int act, SteamId who) {
+    if (act == ACT_LOOKS) { asked |= both.role ? KEY_LOOKS : 0; return both.role; }
+    if (act == ACT_END) {
+        if (!Busy()) return false;
+        asked |= both.role && !by_steam ? KEY_END : Toggle();
+        return true;
+    }
+    if (!steam) return false;
+    if (act == ACT_JOIN) {
+        if (both.role || next || !ReadJoin(*steam, who, steam->text, sizeof steam->text)) return false;
+        steam->joins = who;
+        return true;
+    }
+    if (both.role || next) return false;
+    if (!open) Toggle();
+    if (act != ACT_INVITE) return open;
+    bool sent = SendInvite(*steam, who);
+    Log(sent ? "Invited a friend through Steam" : "Steam did not send the invite");
+    return sent;
 }
 
 void Party::TakeJoin(DWORD now) {
@@ -75,12 +96,13 @@ bool Party::Over(DWORD now) {
         return now - gone >= 2000 && now - gone < 0x80000000;
     }
     gone = 0;
-    if (both.role == GUEST && !h.heard && now - h.began > 60000) { Log("Your friend did not let you in. Are they still in the game, and open with F8?"); return true; }
+    if (both.role == GUEST && !h.heard && now - h.began > 60000) { Log("Your friend did not let you in. Are they still in the game, and is it open?"); return true; }
     return false;
 }
 
 void Party::Frame(DWORD now, int keys, bool front, DWORD away) {
-    int pass = keys & (KEY_END | KEY_LOOKS | KEY_HANDS | KEY_CAR);
+    int pass = (keys & (KEY_END | KEY_LOOKS | KEY_HANDS | KEY_CAR)) | asked;
+    asked = 0;
     if (keys & KEY_OPEN) pass |= Toggle();
     if (steam) {
         TakeJoin(now);

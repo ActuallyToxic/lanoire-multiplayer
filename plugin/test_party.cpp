@@ -1,85 +1,11 @@
-#include "test_two.h"
-#include "party.cpp"
-#include "invite.cpp"
-
-static Party p[2];
-static Invites inv[2];
-static SteamEvent* events[2][2];
-static std::string rich[2];
-static int rich_calls[2];
-static bool stranger, no_rich;
-static SteamId extra[2];
-
-static void __cdecl Register(SteamEvent* e, int number) { e->flags |= 1; e->number = number; events[who][number == 1202] = e; }
-static void __attribute__((thiscall)) Wrong(void*) { printf("FAIL a Steam function we do not know was called\n"); exit(1); }
-static bool __attribute__((thiscall)) Has(void*, SteamId w, int flags) { return flags == 4 && !stranger && (w == A || w == B || w == C); }
-static bool __attribute__((thiscall)) Rich(void*, const char* key, const char* v) {
-    if (strcmp(key, "connect") || no_rich) return false;
-    rich[who] = v;
-    rich_calls[who]++;
-    return true;
-}
-static void* pals_table[44];
-static void** pals = pals_table;
-
-static void Tell(int c, int which, const void* data) {
-    SteamEvent* e = events[c][which];
-    who = c;
-    ((void(__attribute__((thiscall))*)(SteamEvent*, const void*))e->table[1])(e, data);
-}
-static void Joins(int c, SteamId id, const char* text) {
-    BYTE d[264] = {};
-    memcpy(d, &id, 8);
-    lstrcpynA((char*)d + 8, text, 256);
-    Tell(c, 0, d);
-}
-static bool Click(int c) {
-    if (rich[!c].empty()) return false;
-    Joins(c, c ? A : B, rich[!c].c_str());
-    return true;
-}
-static void PartyStep(int c, int keys) {
-    if (t_knocks[c]) {
-        SteamId id = c ? A : B;
-        t_knocks[c] = 0;
-        if (!t_let[c]) Tell(c, 1, &id);
-    }
-    if (extra[c]) { Tell(c, 1, &extra[c]); extra[c] = 0; }
-    p[c].Frame(Ticks(c), keys, front[c], away[c]);
-}
-static void Fresh(int c) {
-    who = c;
-    p[c].Begin(game[c], legs, Looks());
-    Listen(&inv[c], &pals, &net[c], Register);
-    p[c].steam = &inv[c];
-    rich[c].clear();
-    box[c].clear();
-    t_let[c] = false;
-    held[c] = 0;
-}
-static void New(float apart) {
-    World(apart);
-    stranger = no_rich = false;
-    t_accepts = 0;
-    for (int c = 0; c < 2; c++) { Fresh(c); t_knocks[c] = t_sends[c] = rich_calls[c] = 0; extra[c] = 0; }
-}
-static bool Paired() { return p[0].both.role == HOST && p[1].both.role == GUEST && held[0] == P(0, 1) && held[1] == P(1, 1); }
-static bool Apart() { return !p[0].both.role && !p[1].both.role && !held[0] && !held[1]; }
-static void Meet() { New(10); One(0, KEY_OPEN); Go(1); Click(1); Go(8); }
-static int Count(int c, const char* text) {
-    int n = 0;
-    for (size_t at = 0; (at = lines[c].find(text, at)) != std::string::npos; at++) n++;
-    return n;
-}
+#include "test_party.h"
 
 int main() {
     srand(7);
     t_now = 0xFFFF0000;
     t_strict = true;
     step = PartyStep;
-    for (void*& f : pals_table) f = (void*)&Wrong;
-    pals_table[10] = (void*)&Has;
-    pals_table[34] = (void*)&Rich;
+    FriendsTable();
 
     New(10);
     SteamEvent *e = events[0][0], *k = events[0][1];

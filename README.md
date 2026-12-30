@@ -59,11 +59,14 @@ Then copy `build/together/secondbadge.asi` into the game's `plugins` folder.
 **Play**
 1. You have to be friends on Steam. Both start the game with the plugin.
 2. Both load the same place, on foot, each with a partner. Stay within 40 metres of each other.
-3. The host presses **F8**. The other one opens Steam with Shift+Tab, right-clicks the host in the friends list and picks **Join Game**.
+3. The host pauses, picks **Multiplayer** (it was Social Club) and invites the other one. The other one opens the same tab and picks **Join**.
 4. After a few seconds a beep means your partner is your friend. The host is the main officer.
-5. Press **F8** again to end it, before you quit the game.
+5. To end it, pick **Leave** in the same tab before you quit the game.
 
-**If Join Game does not show up**, use the old way:
+**If the tab does not work**, the host presses **F8**. The other one opens Steam with Shift+Tab, right-clicks the host in the friends list and picks
+**Join Game**. F8 again ends it.
+
+**If that does not work either**, use the old way:
 1. Both press F3 once. That makes two text files in the `plugins` folder.
 2. Send each other the number in `secondbadge-my-id.txt`, privately.
 3. Put your friend's number in `secondbadge-friend.txt` and save it.
@@ -86,7 +89,7 @@ Then copy `build/together/secondbadge.asi` into the game's `plugins` folder.
 - [docs/PROBLEMS.md](docs/PROBLEMS.md): crash at the start, spinning camera, how to get free roam, tiny window
 - [docs/PLAN-second-pc.md](docs/PLAN-second-pc.md): two PCs that see each other walk
 - [docs/PLAN-true-multiplayer.md](docs/PLAN-true-multiplayer.md): one shared world, with the host in charge
-- [docs/PLAN-menu.md](docs/PLAN-menu.md): a menu with invites from the Steam friends list, so nobody needs a Steam ID. Only a plan
+- [docs/PLAN-menu.md](docs/PLAN-menu.md): a menu with invites from the Steam friends list, so nobody needs a Steam ID. Built, not tried in the game yet
 - [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the first steps, moving the partner on one PC
 - [docs/PLAN-cars-and-time.md](docs/PLAN-cars-and-time.md): the same time of day, and cars you both see
 - [docs/ORIGIN.md](docs/ORIGIN.md): where every part of this mod comes from
