@@ -1,6 +1,6 @@
 # Plan: true multiplayer, one shared world
 
-Written 2026-12-29. The work is on the branch `car-test`. **Tests 1, 2 and 3 passed in the game, and test 5 as far as one PC can show. Nothing has been sent to a second PC yet.**
+Written 2026-12-29. The newest work is on the branch `clue-test`, which has everything from `car-test`. **Tests 1, 2 and 3 passed in the game, and test 5 as far as one PC can show. Nothing has been sent to a second PC yet.**
 Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. REPORTED means another project's page says so.
 
 ## Who does what (2026-12-29)
@@ -9,7 +9,7 @@ So we do not build the same thing twice. Change this list when it is no longer r
 | Who | What | Where |
 |---|---|---|
 | ActuallyToxic | How the second player's body moves: place, hold, copy a walk, then a second PC | `main`, [partner plan](PLAN-partner-plugin.md) |
-| Abtrifunyun | The shared world: cars, clues, objectives, through the game's own save code | `car-test`, this plan |
+| Abtrifunyun | The shared world: cars, clues, objectives, through the game's own save code | `clue-test`, this plan |
 
 Both meet when a second PC joins: the body and the world can use the same connection.
 Only one plugin at a time for now. Both take over the same Steam call. Keys: F6 car test, F7 to F9 partner test.
