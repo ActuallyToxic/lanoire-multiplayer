@@ -48,7 +48,7 @@ version of it (for example `LANoireInputManager` for `InputManager`), and 24 wer
 | `+0xC8` | pointer to its `Actor` | TESTED |
 | `+0x150` | pointer to `Character` | TESTED |
 | `+0x168` | pointer to `hkpRigidBody` (physics body) | TESTED |
-| `+0x18C` | pointer to `Actor_Vehicle` | TESTED |
+| `+0x18C` | pointer to what they are doing now, one of the state objects inside the same `ActorInstance` | TESTED for driving |
 | `+0x190`, `+0x194` | pointers to `AnimationGroup` | TESTED |
 | `+0x1A0` | position and rotation, 4x4 decimal numbers, newest | TESTED |
 | `+0x1E0` | the same, usually slightly behind. THEORY: the previous frame | see left |
@@ -57,6 +57,10 @@ Inside the block at `+0x1A0`: x is `+0x1D0`, height is `+0x1D4`, z is `+0x1D8`, 
 the facing direction. Units look like metres (THEORY): two people in a car read 0.6 apart.
 How it was tested: the numbers followed player and partner walking to a car, getting in and driving.
 Travel matched the third row at 0.86 out of 1. Check: `tools/watch.py`.
+
+States inside `ActorInstance` (TESTED that they are there): `Actor_OnFoot +0x1A60`, `Actor_Vehicle +0x1CC4`, `Actor_Brawling +0x1690`,
+`Actor_Climbing +0x16D0`, `Actor_Cover +0x1760`, `Actor_Shooting +0x1804`, `Actor_Dead +0x1830`, `Actor_Falling +0x1860`,
+`Actor_Seated +0x1B60`. `+0x1CD4` is a 2-byte link to the car: player and partner in one car had the same value (TESTED once).
 
 `+0x60` also holds a 4x4 block, but its numbers jump around. What it is for is not known.
 
@@ -73,13 +77,13 @@ The game's missions already do these things, so a mod may be able to call them. 
 | Change who you play | `SwitchPlayerCharacterAction` | `NewPlayerCharacter +0xC`, `SpawnPoint +0x10` |
 | Move cars | `TeleportVehicleAction` | `CaseVehicle +0x54`, `Transform +0x10` |
 
-The game's own function for placing a person is at `0x541340` (READ, 59 callers). Details and the plan to use it:
+The game's own function for placing a person is at `0x541340` (59 callers). TESTED: calling it from our plugin moves the partner. Details and the plan to use it:
 [PLAN-partner-plugin.md](PLAN-partner-plugin.md).
 
 Best first idea (THEORY): take over the partner. The game already spawns, animates, seats and moves them.
 
 ## Not known yet
-- Where the current animation sits in memory, and which car a person is in
+- Where the current animation sits in memory
 - Whether writing to the position moves the body, or the game puts it straight back
 - How to call the actions above safely, and from which thread
 - Whether two bodies far apart work, since the city loads around one player

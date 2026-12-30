@@ -9,3 +9,6 @@ HISTORY.txt
 *.big
 *.dmp
 __pycache__/
+# build tools and output
+compiler/
+build/

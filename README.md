@@ -2,13 +2,15 @@
 
 Goal: see a second player walk around the city in L.A. Noire on PC. Co-op cases would come much later, if at all.
 
-**Status: mapping only. There is no mod to install yet.**
+**Status: there is no mod to play yet.** The player and partner can be read live. A test plugin can put
+the partner next to the player with F8.
 
 - [docs/MAP.md](docs/MAP.md): what is inside the game and what multiplayer would use
 - [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the next step, a plugin that moves the partner
 - `map/classes.csv`: game classes, with method table address and parents
 - `map/fields.csv`: named fields, with their offset inside the object
 - `map/singletons.csv`: where each manager's global pointer probably is
+- `plugin/`: the plugin's source, its tests and `build.sh`
 - `tools/`: the scripts that made these. None of them change the game
 
 ## Remake the map

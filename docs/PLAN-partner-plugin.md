@@ -1,6 +1,6 @@
 # Plan: a plugin that moves the partner
 
-Written 2026-12-29. **Nothing here is built yet.** Labels are the same as in [MAP.md](MAP.md).
+Written 2026-12-29. **Steps 0 to 2 are done: our code can place the partner. Step 3 is next.** Labels are the same as in [MAP.md](MAP.md).
 
 **The question to answer:** can our code put the partner where we want, and do they stay there without a crash?
 If yes, a second player can control that body.
@@ -37,17 +37,35 @@ The order is READ. The names come from the action's fields, so what each one rea
 
 ## Steps
 
-### 0. Get ready
+### 0. Get ready (done 2026-12-29)
 - Back up the saves folder (about 250 KB) and compare the copies.
-- Get a C++ compiler that can build 32-bit plugins. None is installed.
-  Pick: llvm-mingw `20261215`, `msvcrt-x86_64.zip`, 165 MB, from github.com/mstorsjo/llvm-mingw. It is a zip, no installer.
+- Get a C++ compiler that can build 32-bit plugins. Unpack it as `compiler/`.
+  Used: llvm-mingw `20261215`, `msvcrt-x86_64.zip`, 165 MB, from github.com/mstorsjo/llvm-mingw. It is a zip, no installer.
 
-### 1. A plugin that only watches
+### 1. A plugin that only watches (passed 2026-12-29)
+Source in `plugin/`, build with `plugin/build.sh`. Tested outside the game: calls pass through unchanged, counts are
+exact, and it does nothing in a program that is not this build.
+
 Loads, checks the build, finds a spot that runs once per frame, and logs. It does not move anything.
-- Candidates: methods 1, 2 and 3 of the `LANoire` class (`0x9E9A80`, `0x9EE910`, `0x9EEEE0`). THEORY: one is the frame update.
+- Version 1 watched methods 1, 2 and 3 of the `LANoire` class (`0x9E9A80`, `0x9EE910`, `0x9EEEE0`). TESTED 2026-12-29:
+  it ran over 5 minutes of play with V-Patch and no crash, but the first two ran once each and the third never ran.
+  None of them is the frame update.
+- Version 2 watched three outside functions through the game's import table. TESTED 2026-12-29, over 10 minutes of play
+  with V-Patch and no crash:
+  - `SteamAPI_RunCallbacks` (one call, at `0x9E7CA6`): about 60 a second at a 60 FPS limit, always the same thread. **We use this one.**
+  - `PeekMessageA`: same thread, 60 to 210 a second.
+  - FMOD `EventSystem::update`: about 60 a second, but it jumps between threads.
 - **Pass:** one of them runs about once per frame, always on the same thread, for 5 minutes, with V-Patch on and no crash.
 
-### 2. Move the partner once
+### 2. Move the partner once (passed 2026-12-29, short distance only)
+**Result:** 14 presses, no crash. The function put the partner exactly on the spot each time, and they were still there
+3 seconds later, on the ground. The user saw the same. What this did not test: the first press moved them only 0.5 m,
+and the other 13 sent them to where they already stood, because the player never moved. So longer moves, walking
+afterwards, and whether the game pulls them back when the player walks away are all still open.
+
+Built as `build/move/lanoiremp.asi`. It refuses, and logs why, unless both people exist, both are on foot and they are
+within 50 metres. It logs where the partner is 0.1, 1, 3 and 10 seconds later.
+
 On foot, in the open, standing still. Press F8: place the partner 2 metres to the player's side, using the game's function.
 Values to start with: `matrix, 0, 0, 1, 1, 0, 0, 0`. At least six of the game's own calls use this set (READ).
 - **Pass:** the partner appears there, on the ground, can walk after, and 10 presses in a row do not crash.
