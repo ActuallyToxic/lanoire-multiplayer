@@ -76,13 +76,26 @@ Keep the connection in one small file, so plain UDP can replace it if test B fai
   It throws messages away until the connection is up (DOCS), which is fine here.
 - One message may be 1200 bytes at most for the fast types (DOCS, for the no-delay type it is implied). Ours is 36.
 
+BUILT 2026-12-30: `plugin/link.cpp` (the connection), `plugin/hello.cpp` (test B). The order of Steam's functions was checked in public
+headers of `SteamNetworking005`. The plugin does nothing if the game's Steam file has another version.
+
+### How to run test B
+Both PCs need the game on Steam and `build/link/lanoiremp.asi` in the game's `plugins` folder (with an ASI loader, as for the other plugins).
+It takes the place of any other `lanoiremp.asi`. It changes nothing in the game.
+1. Both start the game and press **F3** once. That makes two text files next to the plugin and says so in the log.
+2. Send each other the number in `lanoiremp-my-id.txt`, privately. Never put it on GitHub.
+3. Both put the OTHER person's number in `lanoiremp-friend.txt` and save it.
+4. Both press **F3** again. A beep, and "Your friend is there" in `lanoiremp.log`, mean it works.
+5. Leave both games running for 6 minutes. You can play, open menus and alt-tab.
+6. Both press **F3** again, before quitting. The log ends with RESULT. Compare both logs.
+
 ## The message
 Sent 20 times a second. 36 bytes, so under 1 KB a second each way. BUILT: `plugin/message.cpp`.
 
 | Field | Why |
 |---|---|
 | Mark and version | Ignore anything that is not ours, or from another version |
-| Kind | 1 = body, 2 = clue inspected, 3 = notebook and objectives. More are free for the shared world |
+| Kind | 1 = body, 2 = clue inspected, 3 = notebook and objectives, 4 = hello (test B). More are free for the shared world |
 | Counter | Drop old or double messages |
 | Sender's clock in milliseconds | Play the path with the right timing |
 | Position, 3 numbers | Where to walk |
@@ -101,8 +114,8 @@ Sent 20 times a second. 36 bytes, so under 1 KB a second each way. BUILT: `plugi
 **Keeping up when running** is the known weak spot: 3.4 metres behind on average once running started, against 1.3 before that.
 Why (from the run 6 log): you run at about 6.2 metres a second, and "run" moves the partner at about 5.9, so they never catch up.
 The speed order `0x5FC0C0` also takes a ratio that the speed is multiplied by (READ). The game's own calls use 0.5 to 1.2.
-The mirror uses 0.8 to 1.2, aims one second ahead, and reacts to how far behind they are. That the ratio really makes them faster is
-THEORY until test A. The log gives the partner's top speed: about 7 means it works, about 5.9 means it does not.
+The mirror uses 0.8 to 1.2, aims one second ahead, and reacts to how far behind they are. TESTED 2026-12-30: with ratio 1.2 they
+run at about 7.2, so they do catch up. What is left is the start of a run and sharp turns.
 
 ## Safety
 - Only talk to **one** Steam ID, written by hand in a settings file next to the plugin. Everything else is ignored.
@@ -130,7 +143,8 @@ Each one has to pass before the next.
 Test R has STARTED, 2026-12-30: F5 swapped both looks and swapped them back, no crash, both looked right (TESTED, seen by the user).
 It swapped twice, for 62 and 107 seconds, and the looks held both times. Still to do: 10 minutes, a load, driving and a clue.
 
-Test A is BUILT, not run in the game yet: F2 starts and stops it. The log ends with the averages for walking and running.
+Test A was RUN 2026-12-30 for 5 min 24 s, no crash. F2 starts and stops it. Walking 1.25 m off, PASS. Running 3.53 m off, NOT PASSED.
+Next idea: play the path 0.6 s late instead of 0.2, so the steering sees a run coming.
 A pretend cable holds each message for 1.8 seconds and drops one in 50. The steering then runs 0.2 seconds late, as with a real second PC.
 The long part of test R is put off (user said so, 2026-12-30). It still has to pass before two PCs rely on it.
 
@@ -141,7 +155,7 @@ Before C, both load free roam at the same desk and meet at the same spot.
 | Who | What |
 |---|---|
 | ActuallyToxic | Test A: the live mirror and keeping up when running. Test R: the roles |
-| Abtrifunyun | Test B: the connection file. The clue part of F and G, since it is the shared world |
+| Abtrifunyun | Runs test B on the second PC (ActuallyToxic built it, 2026-12-30). The clue part of F and G, since it is the shared world |
 | Both | C, D, E, F and G |
 
 ## Not known yet

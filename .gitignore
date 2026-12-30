@@ -1,6 +1,8 @@
 # private notes, not for the shared repo
 PROJECT_BRIEF.txt
 HISTORY.txt
+# Steam IDs
+lanoiremp-*.txt
 # never commit game files
 *.exe
 *.dll
