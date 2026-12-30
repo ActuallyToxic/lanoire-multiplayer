@@ -5,6 +5,7 @@ Goal: see a second player walk around the city in L.A. Noire on PC. Co-op cases 
 **Status: mapping only. There is no mod to install yet.**
 
 - [docs/MAP.md](docs/MAP.md): what is inside the game and what multiplayer would use
+- [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the next step, a plugin that moves the partner
 - `map/classes.csv`: game classes, with method table address and parents
 - `map/fields.csv`: named fields, with their offset inside the object
 - `map/singletons.csv`: where each manager's global pointer probably is

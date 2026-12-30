@@ -73,6 +73,9 @@ The game's missions already do these things, so a mod may be able to call them. 
 | Change who you play | `SwitchPlayerCharacterAction` | `NewPlayerCharacter +0xC`, `SpawnPoint +0x10` |
 | Move cars | `TeleportVehicleAction` | `CaseVehicle +0x54`, `Transform +0x10` |
 
+The game's own function for placing a person is at `0x541340` (READ, 59 callers). Details and the plan to use it:
+[PLAN-partner-plugin.md](PLAN-partner-plugin.md).
+
 Best first idea (THEORY): take over the partner. The game already spawns, animates, seats and moves them.
 
 ## Not known yet
