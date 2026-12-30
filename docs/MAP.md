@@ -64,6 +64,36 @@ States inside `ActorInstance` (TESTED that they are there): `Actor_OnFoot +0x1A6
 
 `+0x60` also holds a 4x4 block, but its numbers jump around. What it is for is not known.
 
+## Cars and how they are saved
+A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleInstance`. READ, unless it says TESTED.
+
+| In `CaseVehicle` | What |
+|---|---|
+| `+0xC` | pointer to its name, for example `Kelsos_Chevrolet`. TESTED |
+| `+0x28` | link to its `VehicleType`. TESTED |
+| `+0x138` | link to the `VehicleInstance`, `0xFFFF` when it is not in the world. TESTED |
+| `+0x13E` | 1 while the game is still fetching it |
+| `+0x150` | starting position and rotation, 4x4 decimal numbers. TESTED |
+| `+0x190` | 1 if it should be in the world. TESTED |
+
+- `VehicleInstance +0xFE0` is where the car is now, 4x4, position at `+0x1010`. TESTED: it matched the player sitting in it.
+- **A link** is 2 bytes. The object is at `[[0x15264D4] + 8] + 8 * link + 4`. TESTED
+- **List of all `CaseVehicle`:** `TrafficManager` (`0x1526690`) `+0x174` first, `+0x178` end. TESTED: 13 in Traffic free roam, one of
+  them in the world. The car the player drove there was not one of them. Their link: `PlayableCharacterManager +0x2C76`. TESTED
+- **What a save holds:** 65 bytes, `+0x150` and `+0x190`. Not the speed, the damage or where the car is now. TESTED live: a car's
+  starting position stayed the same while the car itself was a kilometre away.
+- The game's teleport action moves the car and writes the new spot to `+0x150` as well.
+
+| Function | What it does | How it is called |
+|---|---|---|
+| `0xB44470` | puts a vehicle somewhere, on the ground. 14 callers | `eax` matrix, `ecx` `VehicleInstance` |
+| `0x95C7C0` | fetches a `CaseVehicle` into the world | two values: the car, force. Cleans the stack |
+| `0x95C970` | takes it out of the world | the same |
+
+**Saving into our own memory:** `0x13F1264` points at the stream everything saves to, and is 0 when nobody saves. Point it at a
+`TB::StaticContinuousMemoryStream` (table `0x11AF5CC`, data `+8`, size `+0xC`, position `+0x10`), then call the object's method 4
+to save or method 5 to load. The game's own save code does exactly this.
+
 ## The main loop (READ)
 | Address | What it does |
 |---|---|
@@ -73,7 +103,8 @@ States inside `ActorInstance` (TESTED that they are there): `Actor_OnFoot +0x1A6
 | `0x9EE930` | the work of one frame. Called directly by the loop, so it is in no method table |
 
 Inside one frame, in this order:
-1. The loop waits for an event, then handles window messages.
+1. The loop waits until the job from step 4 is done, then handles window messages. `SteamAPI_RunCallbacks` comes after that
+   wait, so the world is not being updated while our hook there runs.
 2. `I3DEngine` method 126 (`0xD4C0F0`) is called with the frame time in seconds. `DX9_Engine` and `DX11_Engine` share it.
    TESTED on DirectX 11: once per frame, always the same thread, over 304 seconds.
 3. Triggers, props, actors, cinematics and vehicles get their direct calls.

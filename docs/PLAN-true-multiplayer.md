@@ -74,12 +74,23 @@ Each step has to pass before the next one. The safety rules in the partner plan 
 | 0 | No code. Load the same save on both PCs | Same case, objective and clues on both | Look at what differs first |
 | 1 | The watcher plugin from the partner plan | One spot runs every frame on one thread | Try other spots |
 | 2 | Save one object (a `CaseVehicle`) into our memory, twice | Same bytes both times, no crash | Check when the game itself calls it |
-| 3 | Move that car, then load the bytes back | The car returns, no crash | Try during a load screen, then only story objects |
+| 3 | Move that car, load the bytes back, let the game apply them | The car returns within 0.5 metres, no crash | Try during a load screen, then only story objects |
 | 4 | Send the bytes to the second PC and load them there | The car moves on the other PC | Compare names and bytes of both |
 | 5 | Same with a clue and an objective | The guest's notebook matches the host's | Send the mission step instead of the state |
 | 6 | Stop the guest's own mission steps | 10 minutes in one case, no mismatch in the log | Log which step still ran |
 | 7 | A body for the second player that is not the partner | Both players and the partner in one scene | Use the partner for now |
 | 8 | One short case from start to end | Both reach the same ending | Fix what the log names |
+
+### What tests 2 and 3 found so far (2026-12-29)
+- **Test 1 passed.** See the partner plan.
+- **A save does not hold the live state of a car** (READ, and seen live). It holds the starting spot and if the car is there. So the save
+  code can make a car appear, move to a spot or disappear on the other PC, but a moving car needs our own position messages.
+  Other objects have to be checked one by one: clues and objectives have no position, so they may be fine.
+- **The load only changes the numbers.** The game normally builds the world after it. In the middle of play we have to call the
+  fetch, move or remove function ourselves.
+- Built: `build/car/lanoiremp.asi`, source `plugin/car.cpp`. Press F6 on foot in a wide open place. It takes `Kelsos_Chevrolet`, or
+  another car the story is not using, and does all of this in about 30 seconds: appear 8 metres ahead, save twice, move 6 metres,
+  load back, disappear, appear again on the saved spot, disappear. At the end the car's bytes are as they were. NOT RUN in the game yet.
 
 **Test 3 decides it.** The game normally loads objects behind a load screen. If loading one in the middle of play works, this
 plan is realistic. If not, we send mission steps instead, which is more work.
