@@ -3,19 +3,21 @@
 Two players walking around together in L.A. Noire on PC. The host plays the main officer. The player who joins is the partner,
 on both screens.
 
-**Status, 2026-12-30: an early test, not a finished mod.** Two PCs have been in it together twice, the second time for almost 11 minutes without a crash. You cannot play
+**Status, 2026-12-30: an early test, not a finished mod.** Two PCs have been in it together six times, the longest for almost 16 minutes without a crash. You cannot play
 the story together yet. Expect bugs, and back up your saves first.
 
 ## What works
 
 | What | How it is known |
 |---|---|
-| Two games connect directly through Steam | Tested on two PCs. About 40 to 50 ms there and back. When both games kept running, under 1% of the messages were lost |
-| Each player's partner becomes the other player and walks where they walk | Tested on two PCs, twice. The second time 10 min 46 s on foot, 1.7 metres off when walking and 3.5 when running. That is still too far off, and they get stuck for a moment about twice a minute |
+| Two games connect directly through Steam | Tested on two PCs. About 40 to 95 ms there and back. When both games kept running, under 1% of the messages were lost |
+| Each player's partner becomes the other player and stays where they are | Tested on two PCs. In the sixth test 0.10 metres off standing, 0.21 walking and 0.36 running, on average. His own legs do only about 60% of the way, the rest he is moved |
 | The joining player looks like the partner on their own screen | Tested on two PCs, held for 49 seconds and went back at the end |
 | The game keeps running when you leave its window | Tested on two PCs. Both left the window several times while connected, and the game went on. New and only tested outside the game: the picture does not go black, the mouse is not trapped, and a Steam invite works while you are out of the window |
-| Inviting, joining and leaving through Multiplayer in the pause menu, with no Steam ID | Tested on two PCs, once |
-| Seeing your friend drive | Tested on two PCs, once, for 39 seconds. 0.10 metres off on average. After a restart it went wrong, see below |
+| Inviting, joining and leaving through Multiplayer in the pause menu, with no Steam ID | Tested on two PCs, in three sessions |
+| Seeing your friend drive | Tested on two PCs. In the sixth test the right kind of car, 0.05 metres off on average, over 141 seconds |
+| Riding along in your friend's car, with F6 | Tested on two PCs, for 31 seconds in the sixth test. Getting out between two cars that touch goes wrong |
+| The same street: near the host, the one who joined sees the host's cars and people | Tested on two PCs, once. Cars 1.5 metres off on average, people 0.25. Some cars are missing, and trolleys and small events are still different on each PC |
 | The same time of day for both | Works on two PCs |
 | A log of everything that happens: deaths, cars, fights, screens, 298 kinds of mission actions | Works in the game |
 | A clue and an objective can be loaded from saved bytes | Tested on one PC, in two cases. Not sent to a second PC yet |
@@ -23,11 +25,11 @@ the story together yet. Expect bugs, and back up your saves first.
 
 ## What does not work yet
 - Playing a case together. Each PC still runs its own story and clues.
-- Climbing. The partner gets over fences and climbed about 5 metres after the other player in the fourth test, but not every time. After it the partner got a new way to follow: he is held on the other player's spot every frame, and makes their jumps and climbs with them. That is only tested outside the game. In the second test the host sank into the ground, why is not known yet.
-- Driving together. In the fourth test cars were missing or jumped after a player had died and the game restarted. That is changed now, but only tested outside the game. The same goes for getting out: the partner opens the door and gets out, before he was on foot from one moment to the next. Riding along with F6 is not tried with two yet.
+- Climbing. Going up a ladder together worked in the sixth test. Going down did not: the other player saw him drop off and lie there for 4 seconds. Fences worked most of the time in the fourth test. Since then the partner makes the same jump at the same moment, and that is not proven in the game yet.
+- Cars, the finer things. Your friend walks to a car and is suddenly inside, and damage is not shared. The same paint on both PCs is new and only tested outside the game.
 - Name tags. Your friend's Steam name stands above their head, also through walls. That is new and only tested outside the game. An empty file `secondbadge-no-names.txt` in the `plugins` folder turns it off.
-- The same street. Near the host, the one who joined sees the host's cars and people: the same kinds, colours and drivers. That is new and only tested outside the game. Trolleys and small events on the street are still different on each PC.
-- Smooth running. The partner falls behind when a run starts, and sometimes gets stuck for a moment.
+- Standing still. In the sixth test the host saw the other player walk on the spot while he stood still. That is changed now, but only tested outside the game.
+- Smooth walking. The partner is moved a part of the way, so his steps do not always fit.
 - Scenes and interviews. Nothing keeps the two games in step there.
 
 ## Risks

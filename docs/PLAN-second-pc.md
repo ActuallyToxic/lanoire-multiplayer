@@ -285,7 +285,7 @@ In the log: "gets out of the car by himself", "stands in the way of your friend'
 | A cutscene on one PC only (said) | Street cases. UB004 ran on the guest's PC alone. Not shared yet |
 | Other cars and people | Each PC still has its own traffic |
 
-### Built after it, NOT TESTED in the game
+### Built after it, tried in the sixth run
 - **He looks where your friend looks.** Turned a bit every frame.
 - **His own legs walk.** He is only moved when he is over 0.5 m off, 0.9 running, and then until he is right again. The log says how much of the way his own legs did, with and without being moved. That tests the theory above.
 - **Small scenes end** when your friend walks on.
@@ -296,6 +296,20 @@ In the log: "gets out of the car by himself", "stands in the way of your friend'
 - **The same street.** Near the host the guest sees the host's cars and people. See "The same street" in [PLAN-cars-and-time.md](PLAN-cars-and-time.md).
 
 The messages are different and the join version is 3, so **both PCs need this version**.
+
+### Sixth run, 2026-12-30, from 19:58, main 67b025a
+Over 6 minutes connected, no crash, two deaths, filmed on both PCs. Seen in the two videos, or read in the guest's log. The host's log is not here yet.
+
+| What | Result |
+|---|---|
+| Where the partner is | 0.10 m off standing, 0.21 walking, 0.36 running (3 seconds of it), on average |
+| His own legs | 58% of the way while left alone, 30% while we moved him. He looked 34 degrees away from where the friend looks |
+| The friend's car | The right kind, 0.05 m off on average, at most 0.11 m too high or low. It slid 1.5 m in 61 s of standing still |
+| Riding along with F6 | 31 seconds. Getting out between two cars that touch: he sits stuck on the ground until F6 again |
+| The same street | Works. Cars 1.46 m off on average, people 0.25. No room 1371 times, 47 cars waited for their kind at the end |
+| Colours | Several cars had another paint on each PC. Changed in ed13158 |
+| Ladders | Up together, 0.08 m off. Down: the host saw him drop off and lie there for 4 s. FOR TOXIC |
+| Walking on the spot | The host saw it while the guest stood still, 20:01:28 to 20:01:47. Changed in bc454f7, if that was the cause is a THEORY |
 
 ### Seventh run: what to try
 Run 6 (2026-12-30) was filmed on both PCs and compared picture by picture. The street, the friend's car and riding along worked. These are new since then.
