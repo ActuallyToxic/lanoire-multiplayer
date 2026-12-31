@@ -27,6 +27,7 @@ struct Together {
     Ride* ride;                // the same. 0: cars are not shared
     Street* street;            // the same. 0: traffic and people are not shared
     int clocks;                // how often this game's time was set
+    DWORD body;                // the person who is your friend right now, 0: nobody
 private:
     static bool GotBody(void* me, const BYTE* data, int size, DWORD now);
     const char* NotWalking(const char* no, bool there, DWORD player, DWORD partner, DWORD now);

@@ -6,6 +6,7 @@ int main() {
     t_now = 0xFFFE0000;   // the clock wraps to 0 on the way
     Both(10);
     Check("both start walking together, and each holds its own partner", t[0].follow.partner == P(0, 1) && t[1].follow.partner == P(1, 1) && held[0] == P(0, 1) && held[1] == P(1, 1));
+    Check("the name belongs to the partner on both PCs", t[0].body == P(0, 1) && t[1].body == P(1, 1));
     Check("only the guest gets the partner's look", !dressed[0] && dressed[1] == 1 && t[1].disguise.On());
     // Ten minutes: both walk, run, stop and turn, not at the same time.
     for (int i = 0; i < 10; i++) {
@@ -61,6 +62,7 @@ int main() {
     Check("  a minute right, then another load: put on again", again[1] == 11 && !look_lost[1]);
     One(0, KEY_END); Go(2);
     Check("host ends it: it lets go, closes, and says PASS", !t[0].role && !held[0] && Says(0, "RESULT: PASS"));
+    Check("nobody has a name any more on the host's PC", !t[0].body);
     Check("guest: told so, partner let go, own look back, still waiting", t[1].role && !held[1] && undressed[1] == 1 && Says(1, "Your friend ended it"));
     Begin(0, HOST); Go(8);
     Check("host starts again: both go on, the look too", held[0] && held[1] && dressed[1] == 2);
@@ -115,6 +117,7 @@ int main() {
     Check("friend drives off in a car you cannot see: the partner goes with it, not back to you", held[0] == P(0, 1) && Off(0) < 32 && !walking[0]);
     Both(10); manager[0][5] = 0; Go(1);
     Check("partner gone, as in a load: let go, not touched", !held[0] && t[0].role);
+    Check("  and no name on somebody who is gone", !t[0].body);
     manager[0][5] = P(0, 2); Go(5);
     Check("another partner after it: goes on with that one", held[0] == P(0, 2));
     Both(10); manager[0][5] = 0; Go(1); manager[0][4] = 0xDEAD0000; Go(5);

@@ -196,6 +196,7 @@ void Together::Finish(DWORD now) {
 }
 
 void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
+    body = 0;
     if (!role) return;
     DWORD gap = now - frame, out = away - was_away;
     frame = now;
@@ -307,6 +308,7 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
         Log("The partner is your friend now, %.0f m from you", Flat(follow.mirror.last, Pos(player)));
         MessageBeep(MB_OK);
     }
+    body = cars ? partner : follow.partner;
     Dress(no, there, player, partner, now);
     if (now - minute >= 60000) { minute = now; Numbers(now); }
 }

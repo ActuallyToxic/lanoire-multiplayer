@@ -308,9 +308,12 @@ Both connected from start to end, free roam, about 15 minutes. Keep both logs fr
 7. One runs the other over, first lightly, then until they die. Does he fall, stay down, and come back after the restart?
 8. The guest walks or drives over 200 m away, waits a bit and comes back. Does the street change when far, and match again when close?
 
+9. All the time: is the friend's **Steam name** above their head, on both PCs? On foot, in a car, far away, behind a wall? Is it gone in the pause menu and in a cutscene?
+
+If the name makes trouble, an empty file `secondbadge-no-names.txt` in the `plugins` folder turns it off on that PC.
 If the guest's game crashes: note the time, start again, and put an empty file `secondbadge-no-street.txt` in the guest's `plugins` folder for the rest of the session.
 
-In the log: "You see your friend's street now", "Street: the first car stands", "Street: the first person stands", "your friend's street:", "off on average", "wait for their kind", "took a car off your street", "his own legs did", "too high", "is down, so is the partner".
+In the log: "You see your friend's street now", "Street: the first car stands", "Street: the first person stands", "your friend's street:", "off on average", "wait for their kind", "took a car off your street", "his own legs did", "too high", "is down, so is the partner", "Name tag: it is on the screen", "the name tag was on the screen for".
 
 ### The event log (built 2026-12-30, works in the game)
 `secondbadge-events.log`, next to the plugin. The last five games are kept, 32 MB each at most. It only listens. To send one over: it holds no Steam IDs.

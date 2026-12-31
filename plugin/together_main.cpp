@@ -18,6 +18,7 @@
 #include "party.h"
 #include "street.h"
 #include "support.h"
+#include "tag.h"
 #include "watch.h"
 
 static void(__cdecl* g_steam)();
@@ -35,6 +36,8 @@ static StreetGame g_town;
 static Street g_street;
 static Drive g_drive;
 static Alone g_alone;
+static TagGame g_tags;
+static Tag g_tag;
 static bool g_can_drive;
 static volatile bool g_events;
 static volatile LONG g_away;
@@ -58,6 +61,22 @@ static void Watch(DWORD now, bool front, const bool* hit) {
     if (state != friend_) Event(0, "FRIEND %s", state < 0 ? "no messages" : kDoing[state <= DEAD ? state : 2]);
     friend_ = state;
     WatchEvents(g_places, now);
+}
+static void NameTag(DWORD now) {
+    static wchar_t name[kNameSize];
+    static SteamId who;
+    static DWORD asked;
+    static bool was;
+    const Together& both = g_party.both;
+    if (was && !both.role) g_tag.Result();
+    was = both.role;
+    if (both.body && (who != g_party.Friend() || now - asked >= 5000)) {
+        who = g_party.Friend();
+        asked = now;
+        if (g_party.steam) NameOfPal(*g_party.steam, who, name);
+        else lstrcpynW(name, L"Friend", kNameSize);
+    }
+    g_tag.Take(both.role ? both.body : 0, name, both.body && Read(both.body + 0x18C) == both.body + 0x1CC4, now);
 }
 static void Frame() {
     static const int kKeys[6] = {VK_F3, VK_F4, VK_F5, VK_F9, VK_F8, VK_F6};
@@ -99,6 +118,7 @@ static void Frame() {
         }
     }
     g_party.Frame(now, keys, front, (DWORD)g_away);
+    NameTag(now);
     if (const char* say = KeepFront(g_party.Busy(), front, now)) Log("%s", say);
 }
 extern "C" __attribute__((force_align_arg_pointer)) void __cdecl SteamHook() {
@@ -130,6 +150,11 @@ void Start() {
         g_party.both.street = &g_street;
         g_ride.numbers = &kNumbers;
     } else Log("The street functions were not found, so traffic and people are not shared");
+    lstrcpynW(off, LogFolder(), MAX_PATH - 40);
+    lstrcatW(off, L"secondbadge-no-names.txt");
+    if (GetFileAttributesW(off) != INVALID_FILE_ATTRIBUTES) Log("secondbadge-no-names.txt is there, so there are no name tags");
+    else if (FindTag((DWORD)GetModuleHandleW(0) - 0x400000, &g_tags)) g_tag.Begin(&g_tags);
+    else Log("The text functions were not found, so there are no name tags");
     g_steam = (void(__cdecl*)()) * slot;
     if (!TakeHold() || !SwapOne(slot, (void*)SteamHook)) { Log("Could not swap the entry. Doing nothing."); return; }
     if (can_leave) GuardFront(g_window, SteamHook);

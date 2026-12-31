@@ -285,6 +285,7 @@ int main() {
     Check("both walk together before any car", t[0].follow.partner == P(0, 1) && t[1].follow.partner == P(1, 1));
     GetIn(0, 0); Go(1.5f);
     Check("the host gets in: the guest's partner sits at a wheel", Theirs(1) && !SeatIs(1, 1) && Says(1, "Your friend drives a Nash_600"));
+    Check("the name stays on the partner in the car", t[1].body == P(1, 1) && t[0].body == P(0, 1));
     Check("it is the same kind of car, the nearest one", Theirs(1) == cars[1][2] && Gap(1) < 1);
     Check("he is held and not told to walk", held[1] == P(1, 1) && !t[1].follow.partner && !walking[1]);
     Laps(0, 120);

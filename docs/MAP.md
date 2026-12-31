@@ -295,6 +295,35 @@ The game had at most 75 cars and 100 people at a time (TESTED, log of run 5).
 **What people want to do:** every kind of behaviour has a table, and the third method in it answers "do you want to run?". Each frame `0x67DB90` asks them in order and starts the first that says yes.
 There are 44 kinds. For the people who come from the friend's street, 39 of them say no: all but being dead, standing around, partner, player and scripted ones. The rest of the game is not changed.
 
+## Writing on the screen (READ 2026-12-30, used by `plugin/tag.cpp`, not seen in the game yet)
+**Signing up to draw.** `0xD4CF80` (ecx the engine at `0x15264E0`, stack: function, order) puts a function without arguments in a list at engine `+0xC4`, sorted by
+order. `0xD4D080` calls them all at the end of every picture, on the main thread. All menus and hints are one such function, `0xC6B0A0`, order 1000. Order 999 comes
+just under them. Nothing of the game has to be swapped for this.
+
+**A text** is an object of 0x80 bytes on a 16-byte boundary. Our own memory will do, the drawing only reads it. Engine method `+0x2CC` (`0xD65E00`, stack: the text) draws it.
+| Text | What |
+|---|---|
+| `+0x00`, `+0x04` | -1 |
+| `+0x10` | colour, 4 floats |
+| `+0x30` | colour of a box behind it, drawn when the 4th is over 0. `+0x20` is the same colour made linear |
+| `+0x40` | font |
+| `+0x44`, `+0x48`, `+0x4C`, `+0x50` | left, top, width, height in real pixels |
+| `+0x59` | 0 left, 1 centre, 2 right, 3 justified |
+| `+0x5C`, `+0x60`, `+0x62` | the letters (16 bits each), how many, room |
+| `+0x68` | size: 1 is the font's own |
+
+**Fonts.** The screen manager (`0x1526684`) has every `UIFont` in a list at `+0x28` to `+0x2C`. In a `UIFont`: `+0x79` loaded, `+0x7C` the font, `+0x78` always loaded,
+`+0x70` spacing, copied to font `+0x28` before each drawing (`+0x74` for Japanese), `+0x24` the file. They come and go with the screens, so look every time.
+In a font: `+0x14` leads to the height of a line (16 bits), `+0x1C` to the sorted list of letters, 20 bytes each, the letter first.
+`0xD51680` (stack: first letter, end, font) gives the width in xmm0.
+
+**From the world to the screen.** The camera in use is at `0x1526504`: `+0x10` view and `+0x50` lens, both finished matrices, `+0x90`, `+0xA0`, `+0xB0` side, up, ahead, `+0xC0` spot.
+Spot times view times lens, the 4th number is over 0 when it is in front. They are fresh when the list above is called. Picture size: engine `+0x1D4`, `+0x1D8`,
+the window `+0x1A40`, `+0x1A44`, black bars when the byte at `+0xBA8` is set.
+
+**A joint of a body.** `0x406D40` (eax out, 16 floats on a 16-byte boundary, edx joint, stack person) gives where it is in the world. 1 hips, 60 neck, 61 head, 62 top of the head.
+Only when person `+0x1668` leads to something with bit 3 set at `+0x1EC`. The function is scrambled in the file, its 25 callers are not.
+
 ## Pieces multiplayer could use
 The game's missions already do these things, so a mod may be able to call them. Fields are READ, using them is THEORY.
 
