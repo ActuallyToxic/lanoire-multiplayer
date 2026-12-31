@@ -30,6 +30,10 @@ struct Follow {
     DWORD far_;
     int sunk;              // how often the partner stayed up while the other player sank into the ground
     float fastest;
+    bool distant;
+    float reach, gone_far;
+    int bare, moved;
+    void Vanished(DWORD now);
     struct { int n, quick; double after, off; } starts;   // runs: how many, how many got up to speed within 3 s, after how long, worst distance
     Cure cure;
 
@@ -40,6 +44,9 @@ struct Follow {
     void Numbers();
 private:
     DWORD t0, tick, said, spoke;
+    DWORD moved_at, lost_at;
+    float moved_to[3];
+    bool Far(DWORD player, const float* at, DWORD now);
     int was, off_foot;
     Hop hop;
     bool climbing;

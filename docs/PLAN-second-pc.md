@@ -32,7 +32,7 @@ What this means:
 - The guest replaces the computer's partner. What the case makes the partner do by itself (hints, driving, talk) must stop or
   be passed on. Not solved yet, so start in free roam.
 - Traffic, people and the case are not shared yet. Each PC has its own.
-- Both must stay in the same part of the city. Our safety check stops at 50 metres.
+- Both can go anywhere in the city. Up to 300 metres away your friend is seen walking. Further out the partner is only moved along with them, about once a second (built 2026-12-30, NOT TESTED in the game).
 
 ### Two ways to make the guest the partner
 | Way | What was found | Verdict |
@@ -139,7 +139,7 @@ Both PCs need `build/together/secondbadge.asi` from the same version, in place o
 6. F3 or F4 again ends it, before quitting. The log ends with RESULT.
 
 F5 gives the own look back or swaps again. Use it before a case scene. F9 lets the partner go, F9 again goes on.
-It lets go by itself when they are over 50 metres apart, when the partner changes (a load), or when nothing came for a minute, and starts
+It lets go by itself when the partner changes (a load), or when nothing came for a minute, and starts
 again by itself when all is well for 3 seconds. That it does so after a real load is THEORY.
 The log says for every stop over a second how long it was and how much of that the game was not in front.
 
@@ -289,6 +289,20 @@ Why (from the run 6 log): you run at about 6.2 metres a second, and "run" moves 
 The speed order `0x5FC0C0` also takes a ratio that the speed is multiplied by (READ). The game's own calls use 0.5 to 1.2.
 The mirror uses 0.8 to 1.2, aims one second ahead, and reacts to how far behind they are. TESTED 2026-12-30: with ratio 1.2 they
 run at about 7.2, so they do catch up. What is left is the start of a run and sharp turns.
+
+## How far apart
+The first limits were 50 metres on foot and 250 in a car. They were only our own caution. In run 4 people were on the street up to about 350 metres from the player and cars up to 404 (from the
+event logs). The game's own code for the two officers (`0xA35000` to `0xA3D800`) compares their distance only once, at `0xA3B583`: over 50 metres the partner does not call out to you (READ).
+
+| Your friend is | What you get |
+|---|---|
+| On foot, up to 300 m away | The partner walks and runs after them |
+| On foot, further away | The partner is put where they are, about once a second, and stands there when they stand. He walks again when they are within 270 m |
+| Driving, up to 400 m away | A car with the partner in it. Over 400 m he is moved along without a car, and gets the car back within 350 m |
+| In a car that your PC can not show | The partner is moved along with them when they are over 30 m from him. He does not run back to you |
+
+NOT TESTED in the game: if there is ground under him so far out. If he falls, he is put back up each second and the log says how far away that was. If the game takes him away twice in a minute
+while he is far out, the plugin stays below that distance for the rest of the session.
 
 ## Who can die
 - The partner is your friend, so their own game decides if they die. Yours gives the partner the game's mark for people who can not be hurt: `Actor +0x1D9`, checked at `0x52B860` and `0x52B8D0`

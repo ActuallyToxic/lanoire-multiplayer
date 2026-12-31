@@ -258,7 +258,7 @@ int main() {
     Street(); GetIn(0, 0); Go(2); k = Theirs(1); D(street[1] + 0x20C) += 4 * 3; Go(3);
     Check("the car disappears from the street: another one is taken", Theirs(1) && Theirs(1) != k && Says(1, "the car is gone"));
     Street(); D(street[1] + 0x20C) = D(street[1] + 0x210); GetIn(0, 0); Go(8);
-    Check("no car on the street: the game is asked for one, once, and it is used", Theirs(1) == cars[1][kCars - 1] && asked[1] == 1 && Says(1, "Within 80 m: 0 cars") && Gap(1) < 0.6f);
+    Check("no car on the street: the game is asked for one, once, and it is used", Theirs(1) == cars[1][kCars - 1] && asked[1] == 1 && Says(1, "Within 200 m: 0 cars") && Gap(1) < 0.6f);
     One(1, KEY_END); Go(2);
     Check("and it is given back at the end", gone_back[1] == 1 && !D(case_car[1] + 0x150) && !*(BYTE*)(case_car[1] + 0x190) && !Theirs(1));
     Street(); D(street[1] + 0x20C) = D(street[1] + 0x210); *(BYTE*)(case_car[1] + 0x190) = 1; GetIn(0, 0); Go(32);
@@ -277,8 +277,16 @@ int main() {
     Check("everybody gone, as in a load: nothing is read from them", !ride[1].who && !held[1]);
     Street(); GetIn(0, 0); Go(2); One(1, KEY_HANDS); Go(3); bool out = !Theirs(1) && !held[1]; One(1, KEY_HANDS); Go(5);
     Check("F9 lets him out, F9 again puts him back in", out && Theirs(1));
-    Street(); GetIn(0, 0); Go(2); gas[0] = 20; Go(18);
-    Check("over 250 m away: the partner is let go", !Theirs(1) && Says(1, "too far away"));
+    Street(); GetIn(0, 0); Go(2); gas[0] = 20; Go(18); bool seen = Theirs(1); Go(8); k = ride[1].car;
+    printf("     %.0f m away, the partner %.0f m from the friend\n", Flat(At(1, 0), At(0, 0)), Off(1));
+    Check("300 m away: still seen driving. Over 400 m: out of the car, but kept near the friend", seen && !Theirs(1) && Says(1, "too far away") && held[1] == P(1, 1) && Off(1) < 40);
+    Go(10); gas[0] = 0; Go(4); steer[0] = 0; Turn(cars[0][0], Angle(cars[0][0]) + 3.14159f); gas[0] = 20; Go(24);
+    Check("they drive back: in a car again, the same one, nothing asked for", Theirs(1) == k && !asked[1] && Gap(1) < 6);
+    n = 0, a = 0; while ((a = lines[1].find("drives too far away from you", a)) != std::string::npos) { n++; a++; }
+    Check("it is not said over and over", n == 1);
+    Street(); D(street[1] + 0x20C) = D(street[1] + 0x210); GetIn(0, 0); Go(8); k = Theirs(1);
+    D(street[1] + 0x210) = D(street[1] + 0x20C); *(WORD*)(case_car[1] + 0x138) = 0xFFFF; Go(1); bool lost_ = !Theirs(1) && k; D(street[1] + 0x210) += 4; D(street[1] + 0x20C) = D(street[1] + 0x210); Go(12);
+    Check("the car the game gave vanishes: given back, and a new one is asked for", lost_ && gone_back[1] == 1 && asked[1] == 2 && Theirs(1) && Says(1, "asked for is gone"));
     Street(); memcpy(At(1, 0), Spot_(cars[0][0]), 12); GetIn(0, 0); Go(3); out = Says(1, "step aside") && !Theirs(1); At(1, 0)[2] += 6; Go(3);
     Check("you stand where the car has to be: it waits until you step aside", out && Theirs(1));
     Street(); One(1, KEY_CAR); Go(1); Check("F6 without a friend at the wheel: said", Says(1, "not driving a car near you"));
@@ -349,6 +357,11 @@ int main() {
     Check("it ends on one PC: off on both", !Safe(0, 1) && !Safe(1, 2));
     Street(); One(1, KEY_END); Go(1); Safe(1, 1) = 1; Begin(1, GUEST); Go(6); One(1, KEY_END); Go(1);
     Check("a partner the story made unkillable stays that way", Safe(1, 1) == 1);
+
+    Street(); D(street[1] + 0x20C) += 4 * 3; D(street[1] + 0x210) -= 4; k = cars[1][3]; memcpy(At(1, 0), Spot_(k), 12); At(1, 0)[2] += 3; Go(1); memcpy(at, Spot_(k), 12); GetIn(0, 0); Go(1.5f);
+    Check("the only car stands next to you and is another kind: it does not vanish, the game is asked for one", Flat(Spot_(k), at) < 0.1f && asked[1] == 1 && Says(1, "1 yours or next to you"));
+    Street(); GetIn(1, 3); Go(1); GetOut(1); k = cars[1][3]; D(street[1] + 0x20C) += 4 * 3; D(street[1] + 0x210) -= 4; memcpy(at, Spot_(k), 12); At(1, 0)[0] -= 40; Go(1); GetIn(0, 0); Go(1.5f);
+    Check("your own parked car is not taken for them either", Flat(Spot_(k), at) < 0.1f && !Theirs(1) && asked[1] == 1);
 
     static Route road;
     static Alone alone;

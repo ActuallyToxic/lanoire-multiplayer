@@ -8,7 +8,7 @@ static const BYTE kHead[6] = {'L', 'N', 'M', 'P', 1, 6};
 static const DWORD kSeats = 0x11D0, kEachSeat = 0x24, kSeatOf = 0x1CD8, kAI = 0x1340, kLies = 0x10DD;
 static const DWORD kCases = 0x174, kCaseType = 0x28, kForce = 0xE4, kLive = 0x138, kAsked = 0x13E, kStart = 0x150, kSpawned = 0x190;
 static const double kBehind = 0.15;
-static const float kNear = 200, kFar = 250;
+static const float kNear = 350, kFar = 400, kSearch = 200, kParks = 300, kAsks = 250;
 
 static float Away(const float* a, const float* b) { return sqrtf((a[0] - b[0]) * (a[0] - b[0]) + (a[2] - b[2]) * (a[2] - b[2])); }
 
@@ -190,7 +190,7 @@ bool Ride::Story(DWORD v) {
 bool Ride::Usable(DWORD v) {
     return InWorld(game->cars, v) && BodyOfCar(v) && Empty(v) && (Read(v + kLies - 1) >> 8 & 0xFF) <= 1 && (!Read(v + kAI) || (Fast(v) < 0.5f && Story(v)));
 }
-DWORD Ride::Pick(DWORD in, const float* at, const char* want, bool same, float* score) {
+DWORD Ride::Pick(const float* me, DWORD in, const float* at, const char* want, bool same, float* score) {
     DWORD m = Read(game->cars.cars_ptr), a = m ? Read(m + 0x20C) : 0, end = m ? Read(m + 0x210) : 0, best = 0;
     *score = 1e9f;
     near_ = {};
@@ -198,7 +198,7 @@ DWORD Ride::Pick(DWORD in, const float* at, const char* want, bool same, float* 
         DWORD v = Read(a);
         if (!v || v == in || !IsCar(v)) continue;
         float d = Away(CarMatrix(v) + 12, at);
-        if (d > 80) continue;
+        if (d > kSearch && (v != car || same)) continue;
         near_.all++;
         if (!Empty(v)) { near_.people++; continue; }
         if (Read(v + kAI) && (Fast(v) >= 0.5f || !Story(v))) { near_.game++; continue; }
@@ -208,7 +208,8 @@ DWORD Ride::Pick(DWORD in, const float* at, const char* want, bool same, float* 
         TypeOf(v, type);
         bool other = strcmp(type, want);
         if (same && (other || v == mine)) continue;
-        float s = d + (other ? 100 : 0) + (v == mine ? 20 : 0) - (v == car ? 200 : 0);
+        if (v != car && d > 5 && (v == mine || (other && Away(CarMatrix(v) + 12, me) < 15))) { near_.yours++; continue; }
+        float s = v == car ? -1 : d + (other ? kSearch : 0);
         if (s < *score) { *score = s; best = v; }
     }
     return best;
@@ -218,6 +219,14 @@ void Ride::Fetch(double now) {
     static const char* const kNames[] = {"Detective_Buick", "Kelsos_Chevrolet", "Galloways_Pontiac", "Earles_Cadillac", "Biggs_Hudson"};
     typedef void(__stdcall * Fn)(DWORD, DWORD);
     if (fetched) {
+        DWORD v = EventLinked(Read(fetched + kLive));
+        if (fetch_seen && (!v || (Empty(v) && !Usable(v)))) {
+            Log(v ? "  the car that was asked for cannot be used any more" : "  the car that was asked for is gone");
+            Return();
+            fetch_at = now - 25;
+            fetch_seen = false;
+            return;
+        }
         if (now - fetch_at > 20 && !EventLinked(Read(fetched + kLive)) && !fetch_said) {
             fetch_said = true;
             Log("  the car that was asked for did not come within 20 seconds");
@@ -240,7 +249,7 @@ void Ride::Fetch(double now) {
             memcpy((void*)(c + kStart), last.m, 64);
             *(BYTE*)(c + kSpawned) = 1;
             fetched = c;
-            fetch_said = false;
+            fetch_said = fetch_seen = false;
             ((Fn)game->spawn)(c, Read(c + kForce) & 0xFF);
             Log("  so the game is asked for one: %s", name);
             return;
@@ -274,13 +283,13 @@ const char* Ride::Ready(DWORD player, DWORD in, int my_seat) {
     if (far_away && Away(Pos(player), at) > kNear) return "your friend drives too far away from you";
     far_away = false;
     float score;
-    DWORD c = Pick(in, at, last.type, false, &score);
+    DWORD c = Pick(Pos(player), in, at, last.type, false, &score);
     if (!c) {
         double now = game->clock() / 1000;
         if (told_at == 0 || now - told_at > 10)
-            Log("No empty car near your friend. Within 80 m: %d cars, %d with people in them, %d driven by the game, %d without a body, %d lying on their side", near_.all, near_.people,
-                near_.game, near_.body, near_.side);
-        Fetch(now);
+            Log("No empty car near your friend. Within %.0f m: %d cars, %d with people in them, %d driven by the game, %d without a body, %d lying on their side, %d yours or next to you", kSearch, near_.all, near_.people,
+                near_.game, near_.body, near_.side, near_.yours);
+        if (Away(Pos(player), at) < kAsks) Fetch(now);
         return "a car for them is not there yet";
     }
     float d = Away(CarMatrix(c) + 12, at);
@@ -431,13 +440,13 @@ void Ride::Park(DWORD player, DWORD in, double now) {
     if (!player || now - left_heard > 5 || now < park_wait || now - park_at < 0.5) return;
     park_at = now;
     const float *at = left.m + 12, *me = Pos(player);
-    if (Away(me, at) > 80) return;
+    if (Away(me, at) > kParks) return;
     char type[24] = "";
     if (car) TypeOf(car, type);
     if (!car || car == in || car == mine || strcmp(type, car_type) || !Usable(car)) {
         if (now - there_at < 5) return;
         float score;
-        DWORD c = Pick(in, at, left.type, true, &score);
+        DWORD c = Pick(me, in, at, left.type, true, &score);
         if (!c) {
             if (!park_said) Log("Your friend's parked %s is not on your street", left.type);
             park_said = true;
@@ -488,6 +497,7 @@ bool Ride::Frame(DWORD player, DWORD partner, bool can, bool free, const float* 
         Log("The partner is not in the car any more: they changed or are gone");
         who = 0;
     }
+    if (fetched && !fetch_seen && EventLinked(Read(fetched + kLive))) fetch_seen = true;
     if (car && !InWorld(game->cars, car)) {
         if (who) Free(partner, on_foot, "the car is gone");
         car = 0;
@@ -532,8 +542,10 @@ bool Ride::Frame(DWORD player, DWORD partner, bool can, bool free, const float* 
     }
     if (!any || now - heard > 1 || on_foot || !can || !player || !partner || now - tried < 2 || seated >= 200) return false;
     if (const char* no = Ready(player, in, my_seat)) {
-        if (no != told || now - told_at > 10) Log("Your friend is in a car, but %s", no);
-        if (no != told || now - told_at > 10) told_at = now;
+        if (no != told || (!far_away && now - told_at > 10)) {
+            Log("Your friend is in a car, but %s", no);
+            told_at = now;
+        }
         told = no;
         tried = now - 1.5;
         return false;

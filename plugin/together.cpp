@@ -4,8 +4,6 @@
 #include "support.h"
 #include <string.h>
 
-static const float kNear = 40, kFar = 50;   // the partner becomes your friend within the first, and is let go beyond the second
-
 bool Together::GotBody(void* me, const BYTE* data, int size, DWORD now) {
     Together& t = *(Together*)me;
     Body b;
@@ -59,13 +57,14 @@ const char* Together::NotWalking(const char* no, bool there, DWORD player, DWORD
     if (follow.partner) {
         if (!there || partner != follow.partner) return "the partner changed or is gone";
         if (m.Quiet(now) > 60000) return "nothing from your friend for a minute";
-        return Flat(m.last, Pos(player)) > kFar ? "your friend is too far away" : 0;
+        return m.state != ELSEWHERE && Flat(m.last, Pos(player)) > follow.reach ? "your friend is too far away" : 0;
     }
-    if (no) return no;
+    bool driving = there && Read(player + 0x18C) == player + 0x1CC4 && Read(partner + 0x18C) == partner + 0x1A60;
+    if (no && !driving) return no;
     if (!LegsOk(partner)) return "the partner's movement part does not look right";
     if (m.Quiet(now) > 1000) return "nothing from your friend right now";
-    if (m.state != ON_FOOT) return "your friend is not on foot";
-    return Flat(m.last, Pos(player)) > kNear ? "your friend is too far away" : 0;
+    if (m.state != ON_FOOT && m.state != IN_CAR) return "your friend is not on foot";
+    return Flat(m.last, Pos(player)) > follow.reach ? "your friend is too far away" : 0;
 }
 
 void Together::Dress(const char* no, bool there, DWORD player, DWORD partner, DWORD now) {
@@ -202,7 +201,7 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
         return;
     }
     DWORD player, partner;
-    const char* no = WhyNot(game, &player, &partner);
+    const char* no = WhyNot(game, &player, &partner, 1e9f);
     bool me = player && Read(player) == game.actor_vtable, there = me && partner && Read(partner) == game.actor_vtable;
     if (!there || no) ready = now;
 
@@ -250,6 +249,7 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
         near_said = now;
     } else if (in_car) {
         in_car = false;
+        car_end = now;
         Hold(0);
     }
 
@@ -259,14 +259,16 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
         bool same = there && partner == follow.partner;
         if (!why) why = follow.Step(player, now);
         if (why) {
+            if (!same) follow.Vanished(now);
             follow.End(same && Read(partner + 0x18C) == partner + 0x1A60);
             Log("The partner is let go: %s", why);
             told = why;
             fine = now;
         }
+    } else if (why && car_end && now - car_end < 500) {
     } else if (why) {
         fine = now;
-        bool far_away = me && follow.mirror.any && Flat(follow.mirror.last, Pos(player)) > kNear;
+        bool far_away = me && follow.mirror.any && Flat(follow.mirror.last, Pos(player)) > follow.reach;
         if (why != told && !(told && !strcmp(why, told))) { Log("Not walking together: %s", why); near_said = now - 10000; }
         told = why;
         if (far_away && hello.their_front != 2 && now - near_said >= 10000) {

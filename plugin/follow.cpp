@@ -7,6 +7,7 @@
 // Play the path this late. The partner needs about a second to get going, so they have to see a run coming. It also means they are sent
 // along ground the other player really walked on. With 200, before 2026-12-30, they were 5.7 m off on average after a run started.
 static const DWORD kBehind = 600;
+static const float kWalks = 300, kNoCar = 30;
 
 // Two bits the partner behaviour sets when it starts and clears when it ends.
 bool Following(DWORD partner) { return (Read(partner + 0x1004) >> 8 & 3) == 3; }
@@ -63,6 +64,7 @@ void Follow::Clear(const Game& g, const Legs& l, const char* w, DWORD s) {
     legs = l;
     who = w;
     say = s;
+    reach = 1e9f;
 }
 void Follow::Begin(DWORD p, DWORD now) {
     partner = p;
@@ -70,7 +72,7 @@ void Follow::Begin(DWORD p, DWORD now) {
     t0 = said = tick = spoke = now;
     was = STAND;
     off_foot = 0;
-    have = quiet = running = timing = climbing = waiting = crossing = roomy = false;
+    have = quiet = running = timing = climbing = waiting = crossing = roomy = distant = false;
     hops = mirror.hops;
     mirror.waiting = 0;
     no_way = 0;
@@ -96,6 +98,7 @@ void Follow::Numbers() {
                       starts.quick ? starts.after / starts.quick : 0);
     if (mirror.hops || jumps || climbs) Log("  fences: the other player jumped %lu times, the partner %d times. The partner climbed %d times", mirror.hops, jumps, climbs);
     if (crossed || helped || turned) Log("  after them: %d times over alone, %d times put over, %d times they came back first", crossed, helped, turned);
+    if (moved) Log("  far away: the partner was moved along %d times, up to %.0f m from you, without ground under them %d times", moved, gone_far, bare);
     if (sunk) Log("  the other player sank into the ground %d times, the partner stayed up", sunk);
     Log("  orders the game found no way for: %d, still working on at the next order: %d", failed, slow);
 }
@@ -190,6 +193,48 @@ bool Follow::Cross(DWORD player, const float* at, float d, float fast, DWORD now
     }
     return true;
 }
+void Follow::Vanished(DWORD now) {
+    if (!distant) return;
+    Log("  the partner is gone from your game while your friend is far away");
+    if (lost_at && now - lost_at < 60000 && gone_far > 100) {
+        reach = gone_far * 0.8f;
+        Log("  twice in a minute, so from now on they are only moved up to %.0f m away", reach);
+    }
+    lost_at = now | 1;
+}
+bool Follow::Far(DWORD player, const float* at, DWORD now) {
+    bool foot = mirror.state == ON_FOOT, car = mirror.state == IN_CAR;
+    bool old = !mirror.any || mirror.Quiet(now) > 1000 || (!foot && !car);
+    if (old && (!distant || !moved_at)) return distant;
+    const float* spot = old ? moved_to : mirror.last;
+    float away = Flat(spot, Pos(player)), off = Flat(spot, at);
+    bool now_far = old || away > (distant ? kWalks - 30 : kWalks) || (car && (distant || off > kNoCar));
+    if (now_far != distant) {
+        distant = now_far;
+        Log(distant ? "  %s %.0f m away: the partner is moved along from here on" : "  %s %.0f m away: the partner walks again", who, away);
+        if (distant && was != STAND) StopWalk(legs, partner);
+        was = STAND;
+        climbing = running = timing = crossing = waiting = false;
+        no_way = off_foot = 0;
+        mirror.waiting = 0;
+        hop.Reset();
+        cure.stage = 0;
+        cure.stuck.Reset(at, now);
+        moved_at = 0;
+        if (!distant) return false;
+    }
+    if (!distant) return false;
+    bool fell = moved_at && moved_to[1] - at[1] > 1.5f;
+    if (now - moved_at < 1000 || (off < 3 && !fell && fabsf(spot[1] - at[1]) < 2.5f)) return true;
+    if (fell && !bare++) Log("  there is no ground under the partner %.0f m from you, so they are put back up", away);
+    if (away > gone_far) gone_far = away;
+    moved++;
+    moved_at = now | 1;
+    memmove(moved_to, spot, 12);
+    PutOn(game, player, partner, moved_to);
+    memcpy(before, moved_to, 12);
+    return true;
+}
 const char* Follow::Step(DWORD player, DWORD now) {
     if (Held() != partner) return "the partner was let go";
     if (!LegsOk(partner)) return "the movement part does not look right";
@@ -200,6 +245,7 @@ const char* Follow::Step(DWORD player, DWORD now) {
     float going = Flat(at, before) / dt;
     memcpy(before, at, 12);
     if (going > fastest && going < 12) fastest = going;
+    if (Far(player, at, now)) return 0;
     DWORD st = Read(partner + 0x18C) - partner;
     if (st == 0x16D0 || st == 0x1950 || st == 0x1860) {   // climbing, on a ledge or falling: let the game finish it, an order would break it off
         if (!climbing) { climbing = true; climb_at = now; climb_from = at[1]; }
@@ -240,7 +286,6 @@ const char* Follow::Step(DWORD player, DWORD now) {
         return 0;
     }
     float d = Flat(at, spot), fast = sqrtf(v[0] * v[0] + v[1] * v[1]);
-    if (d > 50) return "more than 50 metres apart";
     if (hops != mirror.hops) {
         hops = mirror.hops;
         if (mirror.waiting) {

@@ -39,7 +39,7 @@ struct Ride {
     float sign;
     double steered, rode, along;
 private:
-    DWORD Pick(DWORD in, const float* at, const char* type, bool same, float* score);
+    DWORD Pick(const float* me, DWORD in, const float* at, const char* type, bool same, float* score);
     bool Story(DWORD v);
     bool Usable(DWORD v);
     void Settle(double now, float dt);
@@ -66,9 +66,9 @@ private:
     DWORD fetched;
     BYTE fetched_was[65];
     double fetch_at;
-    bool fetch_said, park_said;
+    bool fetch_said, fetch_seen, park_said;
     double left_heard, there_at, settle, out_at, park_at, park_sent, park_wait;
     float mine_at[3], rest[16];
     char car_type[24], mine_type[24];
-    struct { int all, people, game, body, side; } near_;
+    struct { int all, people, game, body, side, yours; } near_;
 };

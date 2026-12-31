@@ -29,7 +29,7 @@ static bool GoodMatrix(DWORD p) {
     return true;
 }
 
-const char* WhyNot(const Game& g, DWORD* player, DWORD* partner) {
+const char* WhyNot(const Game& g, DWORD* player, DWORD* partner, float most) {
     DWORD m = Read(g.manager_ptr);
     *player = m ? Read(m + kPlayer) : 0;
     *partner = m ? Read(m + kPartner) : 0;
@@ -39,7 +39,7 @@ const char* WhyNot(const Game& g, DWORD* player, DWORD* partner) {
     if (Read(*player + kState) != *player + kOnFoot) return "you are not on foot";
     if (Read(*partner + kState) != *partner + kOnFoot) return "the partner is not on foot";
     if (!GoodMatrix(*player) || !GoodMatrix(*partner)) return "a position does not look right";
-    if (Apart(*player, *partner) > 50) return "the partner is more than 50 metres away";
+    if (Apart(*player, *partner) > most) return "the partner is more than 50 metres away";
     return 0;
 }
 

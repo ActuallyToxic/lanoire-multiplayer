@@ -161,7 +161,7 @@ int main() {
     Fresh(); Press(VK_F2); Go(4, 0, 1.7f); Press(VK_F9);
     Check("F9 ends it and lets go, and does not hold again", !g_live && !Held());
     Fresh(); Press(VK_F2); Go(4, 0, 1.7f); P(0)[2] += 200; Go(4, 0, 0);
-    Check("over 50 metres apart: let go", !g_live && !Held());
+    Check("200 metres apart at once: not let go, put near you", g_live && Held() == b && Flat(P(0), P(1)) < 3);
     Fresh(); Press(VK_F2); Go(4, 0, 1.7f); manager[5] = 0; Go(1, 0, 0);
     Check("partner gone, as in a load: ends without touching them", !g_live && !Held());
     Fresh(); Press(VK_F2); Go(4, 0, 1.7f); Set(1, 0xE40, 0); s = l_stops; Go(1, 0, 0);

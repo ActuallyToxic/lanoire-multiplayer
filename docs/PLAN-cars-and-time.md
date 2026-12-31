@@ -70,7 +70,7 @@ is and how it is turned, and the name of its type.
 | Presses F6 next to your car | On their PC they sit down beside you. On yours the partner does |
 | Gets out | The partner gets out where they are, and walks after them again |
 | Is silent | The car stops. After a minute the partner gets out |
-| Is over 250 m away | The partner is let go, and it goes on when you are within 200 m |
+| Is over 400 m away | No car. The partner is moved along with them, and has a car again when you are within 350 m |
 
 - Each PC only moves its own copy. Whoever sits at the wheel decides where the car is.
 - You stand where the car has to go: it waits until you step aside.
@@ -78,7 +78,7 @@ is and how it is turned, and the name of its type.
 
 **First try with two, 2026-12-30:** the messages came, but no car was used. The plugin skipped every car that stood still, because it took "stands on its wheels" for "lies on its roof".
 Fixed the same day. Also new:
-- If there is no empty car within 80 m of your friend, the game is asked for one of the story's own cars, and it is given back at the end. That is the call from the save test (TESTED there). If the game saves while
+- If there is no empty car within 200 m of your friend, the game is asked for one of the story's own cars, and it is given back at the end. That is the call from the save test (TESTED there). If the game saves while
   such a car is out, the save has the car at that spot (THEORY).
 - The log counts the cars near your friend and says why each one could not be used.
 
@@ -89,6 +89,8 @@ Fixed the same day. Also new:
 - **Parked cars.** A car that a player drove and left stands in the same place on both PCs. The one who drove it says every 2 seconds where it stands: the same message, seat 4. The other PC
   moves its copy there: it rolls the last few metres, and is only put there at once when it is over 8 m off and you are not next to it. After a restart it takes another car of the same kind.
 - An older version does not understand seat 4 and leaves it out.
+- **Distance.** Cars are shown up to 400 m away, parked cars match up to 300 m. A car the game gave us can vanish when you are far from it (TESTED: at 268 m in run 4). It is given back then, and a new one
+  is asked for. A car next to you is never taken away for it, unless it is the same kind.
 
 ### Rehearsal alone
 **Not a step of the plan.** Every test in the game is done by two connected players, from start to end (decided 2026-12-30). This stays in only for looking into one single mistake.

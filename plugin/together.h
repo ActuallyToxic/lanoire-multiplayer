@@ -35,7 +35,7 @@ private:
     void Finish(DWORD now);
     Legs legs;
     bool hands_off, want_look, was_front, leaving, in_car, told_cars;
-    DWORD car_since;
+    DWORD car_since, car_end;
     DWORD frame, was_away, left_at, fine, ready, tried, tries, minute, near_said, start;
     DWORD quiet_ms, still_ms, stills, away_ms;   // friend silent; this game stood still, how often, and of that out of the window
     const char *told, *look_told;

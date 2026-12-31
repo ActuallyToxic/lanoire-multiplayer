@@ -42,17 +42,37 @@ int main() {
     Check("a minute of walking too far off is not passed", Says(0, "RESULT: NOT PASSED, 3.00 m off"));
 
     Both(300);
-    Check("300 m apart: nobody is held, the log says how far", !held[0] && !held[1] && Says(0, "too far away") && Says(0, "300 m apart"));
-    Check("but the guest already has the look", dressed[1] == 1);
-    At(1, 0)[0] = At(1, 1)[0] = 25; Go(5);
-    Check("they meet: it starts by itself", held[0] && held[1] && Off(0) < 2 && Off(1) < 2);
-    At(1, 0)[0] = At(1, 1)[0] = 90; Go(1);
-    Check("one goes over 50 m away: let go, nobody is put anywhere far", !held[0] && !held[1] && Flat(At(0, 1), At(0, 0)) < 50);
+    Check("300 m apart from the start: each partner is where the friend is", held[0] && held[1] && Off(0) < 2 && Off(1) < 2);
+    Check("and the guest has the look", dressed[1] == 1);
+    At(1, 0)[0] = 25; Go(5);
+    Check("they meet: they go on walking together", held[0] && held[1] && Off(0) < 2 && Off(1) < 2);
+    Walk(1, 5.9f, 0); Go(40);
+    Check("one runs off to 260 m: the partner runs there too, not let go", held[0] == P(0, 1) && walking[0] && Off(0) < 5 && Flat(At(0, 1), At(0, 0)) > 240 && !Says(0, "moved along"));
+    Go(30); int pl_ = places[0]; Go(60);
+    printf("     %.0f m away, %.1f m off, moved %d times in a minute\n", Flat(At(0, 1), At(0, 0)), Off(0), places[0] - pl_);
+    Check("780 m away: moved along with them, about once a second, no walking orders", held[0] == P(0, 1) && !walking[0] && Off(0) < 13 && places[0] - pl_ > 40 && places[0] - pl_ < 65 && Says(0, "moved along from here on"));
+    Walk(1, 0, 0); Go(3); pl_ = places[0]; Go(20);
+    Check("they stand still far away: the partner is left alone there", Off(0) < 3 && places[0] == pl_);
+    more = [](int c, float) { if (!c && Flat(At(0, 1), At(0, 0)) > 300) At(0, 1)[1] -= 0.15f; }; pl_ = places[0]; Go(20);
+    Check("no ground so far out: put back up again and again, said once", held[0] == P(0, 1) && places[0] - pl_ > 10 && fabsf(At(0, 1)[1] - 5) < 12 && Says(0, "no ground under the partner") && lines[0].find("no ground under") == lines[0].rfind("no ground under"));
+    frozen[1] = true; pl_ = places[0]; Go(20); bool kept = places[0] - pl_ > 10 && held[0]; frozen[1] = false; Go(3); more = 0;
+    Check("their game stands still meanwhile: he is kept up there", kept);
+    At(1, 0)[0] = 200; Go(4); Walk(1, -1.7f, 0); Go(8); Walk(1, 0, 0); Go(3);
+    Check("they come back to 190 m: the partner walks again", held[0] == P(0, 1) && Off(0) < 2 && Says(0, "the partner walks again") && fabsf(At(0, 1)[1] - 5) < 1);
+    At(1, 0)[0] = 1500; Go(4); manager[0][5] = 0; Go(1); bool once = !Says(0, "from now on"); manager[0][5] = P(0, 1); Go(6); bool again_ = held[0] != 0; manager[0][5] = 0; Go(1); manager[0][5] = P(0, 1); Go(8);
+    Check("the game takes him away twice when he is so far out: a limit from then on", once && again_ && !held[0] && Says(0, "from now on they are only moved up to") && Says(0, "too far away"));
+    At(1, 0)[0] = 700; Go(6);
+    Check("within that limit it goes on", held[0] == P(0, 1) && Off(0) < 3);
 
+    Both(10); Set(0, 0, 0x18C, P(0, 0) + 0x1CC4); One(0, KEY_HANDS); Go(1); One(0, KEY_HANDS); Go(5);
+    Check("you sit in a car when it starts: the partner is still taken, not left to run after you", held[0] == P(0, 1));
+
+    Both(10); At(1, 0)[0] = 900; Go(4); One(0, KEY_HANDS); Go(1); One(0, KEY_HANDS); Go(5);
+    Check("F9 off and on while they are 900 m apart: taken again, not left standing there", held[0] == P(0, 1) && Off(0) < 3);
     Both(10); Set(1, 0, 0x18C, P(1, 0) + 0x1CC4); Walk(1, 0, 3); Go(5);
     Check("friend gets in a car: the partner stands still", held[0] && !walking[0] && Says(0, "your friend is not on foot"));
     Go(20);
-    Check("friend drives off: the partner is let go", !held[0]);
+    Check("friend drives off in a car you cannot see: the partner goes with it, not back to you", held[0] == P(0, 1) && Off(0) < 32 && !walking[0]);
     Both(10); manager[0][5] = 0; Go(1);
     Check("partner gone, as in a load: let go, not touched", !held[0] && t[0].role);
     manager[0][5] = P(0, 2); Go(5);

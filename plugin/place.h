@@ -9,7 +9,7 @@ struct Game {
 };
 
 // 0 when it is safe, else the reason in plain words. Fills in both people.
-const char* WhyNot(const Game& g, DWORD* player, DWORD* partner);
+const char* WhyNot(const Game& g, DWORD* player, DWORD* partner, float most = 50);
 
 // The partner's own rotation, this many metres to the player's side and ahead of them.
 // out must be on a 16-byte boundary.
