@@ -145,7 +145,8 @@ bool Together::Cars(bool me, bool there, DWORD player, DWORD partner, bool key, 
         told_cars = true;
         Log("Your friend is in a car, but nothing comes about it. Do both have the newest version?");
     }
-    return ride->Frame(me ? player : 0, there ? partner : 0, now - awake >= 3000, !follow.partner, foot, key);
+    bool left = m.any && m.state == ELSEWHERE && m.Quiet(now) < 1000;
+    return ride->Frame(me ? player : 0, there ? partner : 0, now - awake >= 3000, !follow.partner, foot, key, left);
 }
 
 void Together::Numbers(DWORD now) {

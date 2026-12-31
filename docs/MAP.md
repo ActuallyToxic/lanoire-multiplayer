@@ -118,6 +118,16 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 
 A car without a driver is still simulated every frame (`0xB4B1BE`), as long as its body is in the physics world.
 
+**Getting out with the animation (READ, not tried in the game yet):** the part of a person that sits in cars is at person `+0x1CC4`. Its `+0x1C` (person `+0x1CE0`) says what they do: 8 sit, 2 get out.
+They still count as in the car while the animation plays (TESTED: both event logs of run 4 go from "Vehicle" straight to "OnFoot").
+- `+0x40` (person `+0x1D04`) counts down to getting out. No countdown is the largest float there is. The game's own `ExitVehicleAction` (`0x8DE500`) only writes 0 there, and bit 4 of `+0x32` when the door has to be closed.
+- At 0 the game tries every frame (`0x5E0370`) until the car is slow enough and stands on its wheels (`VehicleInstance +0x10DD` = 1), then the animation starts (`0x5E0990`).
+
+**Taking a car off the street (READ, not tried in the game yet):** `VehicleInstance +0x10DC` is the kind: 1 its own or the story's, 2 street traffic, 3 bus, 4 and 5 trolley.
+- `0xB61610` (`eax` = the car) gives it back to whoever made it. For traffic that is `0xA58B20`, which takes out the driver first.
+- The game does this itself for a scene (`ClearInconvenientVehiclesAction`, `0x8D3B30`) and for cars far away (`0xA58765`). It leaves these alone: `+0x1356` not 0 (somebody uses it), `+0x1344` (a story car),
+  `+0x1348`, and a car whose driver is needed: `0x6727F0` (`eax` = the `AIVehicle` at `+0x1340`) gives `al` = 0. We leave the same ones alone.
+
 **Saving into our own memory:** `0x13F1264` points at the stream everything saves to, and is 0 when nobody saves. Point it at a
 `TB::StaticContinuousMemoryStream` (table `0x11AF5CC`, data `+8`, size `+0xC`, position `+0x10`), then call the object's method 4
 to save or method 5 to load. The game's own save code does exactly this. TESTED from our plugin, in the middle of play.

@@ -245,6 +245,18 @@ All four files are on the branch `logs`, folder `runs/run04_2026-12-30_1722_59fc
 **Fixed after it, NOT TESTED in the game:** the partner can not die in your game any more, only your friend's own game decides that. A partner in a story car works, see
 [PLAN-cars-and-time.md](PLAN-cars-and-time.md). The time of day waits 3 seconds after the game stood still.
 
+### Fifth run: what to try
+Both need the same version and are connected from start to end. Free roam, about 15 minutes. Keep both logs from both PCs.
+1. Join through Multiplayer in the pause menu, both choose the looks. Walk, run, jump two fences, climb one ladder. Then the other one does it.
+2. The host drives around the block in traffic, stops next to the guest and gets out. **The guest looks:** does the partner drive, get out by the door, and does the car stay where it was left?
+3. The guest does the same, the host looks.
+4. One drives, the other presses **F6** and rides along for a few minutes. **F6** again to get out.
+5. One runs the other over. **Both say what happened on their own screen.**
+6. One drives over 400 m away and comes back.
+7. Quit to the menu on one PC, join again. **Both look:** are the looks still swapped?
+
+In the log: "gets out of the car by himself", "stands in the way of your friend's car", "The partner died", "no ground under the partner", "gone from your game".
+
 ### The event log (built 2026-12-30, works in the game)
 `secondbadge-events.log`, next to the plugin. The last five games are kept, 32 MB each at most. It only listens. To send one over: it holds no Steam IDs.
 

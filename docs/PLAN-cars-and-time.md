@@ -68,7 +68,8 @@ is and how it is turned, and the name of its type.
 |---|---|
 | Gets in a car and drives | Takes an empty car near them, the same kind if there is one, and puts it there. The partner sits at the wheel. The car follows 0.15 s behind |
 | Presses F6 next to your car | On their PC they sit down beside you. On yours the partner does |
-| Gets out | The partner gets out where they are, and walks after them again |
+| Gets out | The partner opens the door and gets out at the same time, then walks after them again |
+| Is held up on your PC by a car that they do not have | A street car is taken off the street. Anything else: their car is put past it |
 | Is silent | The car stops. After a minute the partner gets out |
 | Is over 400 m away | No car. The partner is moved along with them, and has a car again when you are within 350 m |
 
@@ -91,6 +92,12 @@ Fixed the same day. Also new:
 - An older version does not understand seat 4 and leaves it out.
 - **Distance.** Cars are shown up to 400 m away, parked cars match up to 300 m. A car the game gave us can vanish when you are far from it (TESTED: at 268 m in run 4). It is given back then, and a new one
   is asked for. A car next to you is never taken away for it, unless it is the same kind.
+
+**Third version, 2026-12-30, NOT TESTED in the game:**
+- **Getting out.** In run 4 the partner was on foot from one frame to the next ("he poofed out of the car"). Now the game's own getting out is used, with the door. It starts when your friend opens the door,
+  about half a second later. If he is not getting out after 4 seconds, he is put next to the car as before. If the car is not standing still, he waits for it. More than 100 m from you nobody sees it, so he is put there at once.
+- **Traffic.** When your friend's car is more than 1.5 m behind for almost half a second, the nearest street car within 7 m is taken off the street. It is never a car somebody sits in or uses, a story car, or one whose
+  driver the game needs. If there is none and it is still held up after 0.8 seconds, the car is put past what is in the way. The spot where their car is put is cleared the same way.
 
 ### Rehearsal alone
 **Not a step of the plan.** Every test in the game is done by two connected players, from start to end (decided 2026-12-30). This stays in only for looking into one single mistake.
@@ -126,7 +133,8 @@ First the plugin compares the numbers in the car's body with the real movement. 
 - If the camera is fine for a player who does not sit at the wheel.
 - If the front wheels turn and the engine sounds right when nobody uses the pedals.
 - What happens when the car is far away from you, and loses its body.
-- What to do about traffic. It is different on each PC. A car that only you see can stop your friend's car on your PC, and then it jumps after them (THEORY from run 4).
+- If a car that only you have is what stopped your friend's car in run 4 (THEORY). The log says it now: "stands in the way of your friend's car" or "something holds your friend's car up".
+- If a street car vanishing in front of you looks bad. It only happens next to your friend's car.
 - Damage, lights and the siren. They can wait.
 
 ## Who does it

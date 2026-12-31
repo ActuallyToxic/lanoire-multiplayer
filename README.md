@@ -24,8 +24,8 @@ the story together yet. Expect bugs, and back up your saves first.
 ## What does not work yet
 - Playing a case together. Each PC still runs its own story, clues, traffic and people.
 - Climbing. The partner gets over fences and climbed about 5 metres after the other player in the fourth test, but not every time. After it the partner got a new way to follow: he is held on the other player's spot every frame, and makes their jumps and climbs with them. That is only tested outside the game. In the second test the host sank into the ground, why is not known yet.
-- Driving together. In the fourth test cars were missing or jumped after a player had died and the game restarted. That is changed now, but only tested outside the game. Riding along with F6 is not tried with two yet.
-- Traffic. It is different on each PC, and a car that only one of you has can get in the way.
+- Driving together. In the fourth test cars were missing or jumped after a player had died and the game restarted. That is changed now, but only tested outside the game. The same goes for getting out: the partner opens the door and gets out, before he was on foot from one moment to the next. Riding along with F6 is not tried with two yet.
+- Traffic. It is different on each PC. A street car that is in the way of your friend's car, and that they do not have, is taken away on your PC. That is only tested outside the game.
 - Smooth running. The partner falls behind when a run starts, and sometimes gets stuck for a moment.
 - Scenes and interviews. Nothing keeps the two games in step there.
 

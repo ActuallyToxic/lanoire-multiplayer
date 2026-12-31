@@ -6,6 +6,7 @@
 #include "walk.h"
 
 bool Following(DWORD partner);                       // is the game's own "follow you" behaviour still on?
+bool GettingOut(DWORD person);
 Body BodyOf(DWORD player, DWORD count, DWORD now);   // what to send about this player
 void PutOn(const Game& g, DWORD player, DWORD partner, const float* spot);   // a spot the other player walked over
 

@@ -13,13 +13,15 @@ static const float kSnap = 6, kRoom = 0.6f;   // further off than the first: put
 // Two bits the partner behaviour sets when it starts and clears when it ends.
 bool Following(DWORD partner) { return (Read(partner + 0x1004) >> 8 & 3) == 3; }
 
+bool GettingOut(DWORD person) { return Read(person + 0x18C) == person + 0x1CC4 && Read(person + 0x1CE0) == 2; }
+
 Body BodyOf(DWORD player, DWORD count, DWORD now) {
     const float *p = Pos(player), *m = p - 12;
     Body b = {count, now, {p[0], p[1], p[2]}, {m[8], m[10]}, ELSEWHERE};
     float f = sqrtf(b.face[0] * b.face[0] + b.face[1] * b.face[1]);
     if (f > 0.1f) { b.face[0] /= f; b.face[1] /= f; } else { b.face[0] = 0; b.face[1] = 1; }
     DWORD st = Read(player + 0x18C);
-    b.state = st == player + 0x1A60 ? ON_FOOT : st == player + 0x1CC4 ? IN_CAR : ELSEWHERE;
+    b.state = st == player + 0x1A60 ? ON_FOOT : st == player + 0x1CC4 && !GettingOut(player) ? IN_CAR : ELSEWHERE;
     return b;
 }
 void PutOn(const Game& g, DWORD player, DWORD partner, const float* spot) {
