@@ -11,6 +11,7 @@
 #include "events.h"
 #include "focus.h"
 #include "friend.h"
+#include "front.h"
 #include "hold.h"
 #include "menu.h"
 #include "name.h"
@@ -24,7 +25,7 @@ static Legs g_legs;
 static Looks g_looks;
 static Party g_party;
 static Invites g_invites;
-static Focus g_focus;
+static Front g_window;
 static Clock g_clock;
 static EventPlaces g_places;
 static RideGame g_cars;
@@ -33,7 +34,6 @@ static Drive g_drive;
 static Alone g_alone;
 static bool g_can_drive;
 static volatile bool g_events;
-static bool g_can_stay;
 static volatile LONG g_away;
 
 static bool InFront() {
@@ -96,7 +96,7 @@ static void Frame() {
         }
     }
     g_party.Frame(now, keys, front, (DWORD)g_away);
-    if (const char* say = g_can_stay ? Stay(g_focus, g_party.Busy(), front) : 0) Log("%s", say);
+    if (const char* say = KeepFront(g_party.Busy(), front, now)) Log("%s", say);
 }
 extern "C" __attribute__((force_align_arg_pointer)) void __cdecl SteamHook() {
     g_steam();
@@ -106,10 +106,10 @@ extern "C" __attribute__((force_align_arg_pointer)) void __cdecl SteamHook() {
 void Start() {
     Log("---- two PC test loaded, process %lu", GetCurrentProcessId());
     if (!RightBuild()) { Log("Not build 2675.1. Doing nothing."); return; }
+    bool can_leave = FindFront((DWORD)GetModuleHandleW(0) - 0x400000, &g_window);
+    if (can_leave) StayWindowed(g_window);
     void** slot = FindImport(GetModuleHandleW(0), "steam_api.dll", "SteamAPI_RunCallbacks");
     if (!slot || !SteamFound() || !FindGame(&g_game, &g_legs, &g_looks)) { Log("The game or its Steam file was not as expected. Doing nothing."); return; }
-    g_can_stay = FindFocus((DWORD)GetModuleHandleW(0) - 0x400000, &g_focus);
-    if (!g_can_stay) Log("The game stops when you leave its window, so stay in it");
     if (!FindMoves((DWORD)GetModuleHandleW(0) - 0x400000, &g_legs.moves)) Log("The functions for an exact spot, jumps and ladders were not found, so the partner only walks");
     g_party.Begin(g_game, g_legs, g_looks);
     if (FindClock((DWORD)GetModuleHandleW(0) - 0x400000, &g_clock)) g_party.both.clock = &g_clock;
@@ -119,6 +119,8 @@ void Start() {
     else Log("The car functions were not found, so cars are not shared and F6 does nothing");
     g_steam = (void(__cdecl*)()) * slot;
     if (!TakeHold() || !SwapOne(slot, (void*)SteamHook)) { Log("Could not swap the entry. Doing nothing."); return; }
+    if (can_leave) GuardFront(g_window, SteamHook);
+    else Log("The game stops when you leave its window, so stay in it");
     MenuGame menu;
     if (!FindMenu((DWORD)GetModuleHandleW(0) - 0x400000, &menu) || !AddMenu(menu, &g_party)) Log("The pause menu was not as expected, so there is no Multiplayer tab. F8 still works");
     g_places = GamePlaces((DWORD)GetModuleHandleW(0) - 0x400000);

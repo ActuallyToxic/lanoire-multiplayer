@@ -161,10 +161,14 @@ to save or method 5 to load. The game's own save code does exactly this. TESTED 
 ## Leaving the window (READ)
 | Address | What |
 |---|---|
-| `0x9F1B20` | the window got or lost the front: opens the pause menu, mutes the sound, tells the engine |
+| `0x9F1860` | the window's own message function. `WM_ACTIVATEAPP` goes to `0x9F1B20`, then it catches the mouse (`0x9F1F00`) or lets it go |
+| `0x9F1B20` | the window got or lost the front. **First it paints the window black** (`BitBlt` with `BLACKNESS`, `0x9F1B4C`), both ways and always. Then it opens the pause menu, mutes the sound, tells the engine. Stack: window, 1 or 0. Cleans the stack |
 | `0x1394598`, bit 2 | `-ignorefocus` was given. Then `0x9F1B20` does nothing, unless the window is fullscreen |
 | `0x15269A4` | pointer to the window: `+0x10` fullscreen, `+0x20` is in front |
-| `0xC6BBE0` | the waiting loop, until `+0x20` is 1 again |
+| `0x9EEDFA` | the main loop asks `+0x20`. When it is 0 it skips `0x9E7BA0`, so no world, no picture and **no Steam** (`SteamAPI_RunCallbacks` is called there, `0x9E7CA8`). It still handles window messages |
+| `0xC6BBE0` | the same kind of waiting, but only for the films at the start (`logos.bik`) |
+| `0x9F1F00` | puts the mouse in the middle (`0x9F1CC0`) and locks it in the window (`ClipCursor`, `SetCapture`). Also called when the window changes size, in front or not |
+| `0x9EA094` | start-up asks for the `Fullscreen` setting. The answer goes to the window and to the engine |
 | `0x152657C` | pointer to the input devices: list at `+0`, end at `+4`, window at `+0x2C` |
 | Device `+0x14`, `+0x18` | state now and before, 0x48 bytes each. Keyboard: 256 bits. Mouse: buttons `+0`, place `+0x20`, movement `+0x28` |
 

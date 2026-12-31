@@ -13,7 +13,7 @@ the story together yet. Expect bugs, and back up your saves first.
 | Two games connect directly through Steam | Tested on two PCs. About 40 to 50 ms there and back. When both games kept running, under 1% of the messages were lost |
 | Each player's partner becomes the other player and walks where they walk | Tested on two PCs, twice. The second time 10 min 46 s on foot, 1.7 metres off when walking and 3.5 when running. That is still too far off, and they get stuck for a moment about twice a minute |
 | The joining player looks like the partner on their own screen | Tested on two PCs, held for 49 seconds and went back at the end |
-| The game keeps running when you leave its window | Tested on two PCs. Both left the window several times while connected, and the game went on |
+| The game keeps running when you leave its window | Tested on two PCs. Both left the window several times while connected, and the game went on. New and only tested outside the game: the picture does not go black, the mouse is not trapped, and a Steam invite works while you are out of the window |
 | Inviting, joining and leaving through Multiplayer in the pause menu, with no Steam ID | Tested on two PCs, once |
 | Seeing your friend drive | Tested on two PCs, once, for 39 seconds. 0.10 metres off on average. After a restart it went wrong, see below |
 | The same time of day for both | Works on two PCs |

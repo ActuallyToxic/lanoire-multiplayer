@@ -98,7 +98,18 @@ averages in the log. The plugin says NOT FINISHED, because it wants 5 minutes. S
 The person was running when the player left, and stopped by itself (the player said so).
 While connected, 15:20 to 15:33: both players left the window several times, for up to 40 seconds, and the games went on (TESTED).
 
-When the game's window is no longer in front, the main loop goes into a waiting loop (`0xC6BBE0`) until it is in front again (READ).
+**Second version, 2026-12-30, NOT TESTED in the game** (`plugin/front.cpp`). It runs all the time, not only while connected. In `test_front` the game's own window code runs with it, and there it works.
+- The window is not painted black any more. The last picture stays.
+- Alone, the game waits while you are out of it, as before. But Steam is answered 30 times a second or so, so an invite you accept in Steam works at once, and the game wakes up by itself.
+- With a friend it never stops.
+- The game can not catch or move the mouse while another window is in front.
+- If Windows did not tell the game which window is in front, it is told after half a second.
+- `Fullscreen:YES` in `settings.ini`: the game opens in a window without a border over the whole screen instead. The file is not changed.
+- No script and no other tool is needed for it. `LA_Noire_Borderless.cmd` should be closed: it tells the game that it is in front when it is not.
+
+How it was before:
+
+When the game's window is no longer in front, the main loop skips everything until it is in front again (READ, `0x9EEDFA`).
 Nothing else runs then: no world, no Steam call, no messages. The option `-ignorefocus` (Rockstar's own, DOCS) skips that. See [MAP.md](MAP.md).
 `plugin/focus.cpp` does the same as the option, but only while the connection is on. So nobody has to set anything, and alone the game pauses as always.
 - The game reads the keyboard only while it is in front, and the mouse only while its window is active (READ). What you type elsewhere does not reach it.
