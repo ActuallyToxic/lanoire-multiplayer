@@ -18,6 +18,27 @@ static void GameWalks(int c, float) {
     Going_(P(c, 1) + 0xE40, true);
 }
 
+static const float kPi = 3.14159265f;
+static float worst_turn;
+static struct { int frames, bad, legs, jerks; float me[3], they[3], face; bool any; } watched;
+static void Head(float pace, float way) { Walk(0, pace * sinf(way), pace * cosf(way)); FaceTo(0, 0, way); }
+static void Watch(int c) {
+    if (!c) return;
+    auto& w = watched;
+    float *a = At(1, 1), *b = At(0, 0), step = Flat(a, w.me), theirs = Flat(b, w.they);
+    static int steady;
+    steady = w.any && fabsf(theirs - sqrtf(vel[0][0] * vel[0][0] + vel[0][1] * vel[0][1]) / 60) < 0.002f && theirs > 0.01f ? steady + 1 : 0;
+    static float way[2];
+    if (way[0] != vel[0][0] || way[1] != vel[0][1]) { way[0] = vel[0][0]; way[1] = vel[0][1]; steady = 0; }
+    if (steady > 40) {
+        w.frames++;
+        w.bad += step < 0.4f * theirs || step > 2 * theirs;
+        w.legs += sp[1] > 0.4f * theirs * 60;
+    }
+    if (w.any) w.jerks += fabsf(Turn(w.face, Facing(1, 1))) > 0.35f;
+    memcpy(w.me, a, 12); memcpy(w.they, b, 12); w.face = Facing(1, 1); w.any = true;
+}
+
 int main() {
     srand(5);
     t_now = 0xFFFE0000;   // the clock wraps to 0 on the way
@@ -145,14 +166,27 @@ int main() {
     Check("guest gets another partner: old look back, then swapped again", undressed[1] == 1 && dressed[1] == 2);
 
     for (int k = 0; k < 2; k++) {
-        Both(10); legs_halt = k;
-        for (int i = 0; i < 6; i++) { Walk(0, 0, i & 1 ? -1.7f : 1.7f); Go(8); Walk(0, i & 1 ? -5.9f : 5.9f, 0); Go(8); }
-        Walk(0, 0, 0); Go(3);
+        Both(10); own_mind = true; legs_halt = k; watched = {}; seen = Watch;
+        int before = 0, straight = 0;
+        for (int i = 0; i < 6; i++) {
+            Head(1.7f, i & 1 ? kPi : 0); Go(2); before = gos[1]; Go(6); straight = gos[1] - before > straight ? gos[1] - before : straight;
+            Head(5.9f, i & 1 ? -kPi / 2 : kPi / 2); Go(8);
+        }
+        Walk(0, 0, 0); Go(3); seen = 0;
         auto& f = t[1].follow;
-        double own = f.steps[0].own + f.steps[1].own, they = f.steps[0].they + f.steps[1].they;
-        printf("     %s: his own legs did %.0f%% of the way, %.2f m off walking, %.2f running\n", k ? "steps that are lost whenever he is moved" : "normal legs", 100 * own / they, f.off[1].sum / f.off[1].n, f.off[2].sum / f.off[2].n);
-        Check("he walks with his own legs most of the way", own > 0.85 * they && f.off[1].sum / f.off[1].n < 0.4 && f.off[2].sum / f.off[2].n < 0.7 && Off(1) < 0.3f);
+        printf("     %s: %d of %d frames he stood still or shot ahead while they went on, his legs went %.0f%% of the time, %d orders in 6 s straight on, %.2f m off walking, %.2f running\n",
+               k ? "steps that are lost whenever he is moved" : "normal legs", watched.bad, watched.frames, 100.0 * watched.legs / watched.frames, straight, f.off[1].sum / f.off[1].n, f.off[2].sum / f.off[2].n);
+        Check("he glides along with them: no stopping and catching up", watched.frames > 5000 && watched.bad * 100 < watched.frames && Off(1) < 0.1f);
+        Check("  his legs walk nearly all the time, also after a turn", watched.legs * 100 > 88 * watched.frames);
+        Check("  straight on he is not told again and again", straight <= 6 && straight > 0);
+        Check("  and he is where they are", f.off[1].sum / f.off[1].n < 0.15 && f.off[2].sum / f.off[2].n < 0.2);
     }
+    Both(10); own_mind = true; Head(1.7f, 0); Go(3); Walk(0, 0, 0); Go(1); FaceTo(0, 0, 1.9f); Go(3);
+    watched = {}; seen = Watch; Go(30); seen = 0;
+    printf("     they stand and look another way than he came: he jerks %d times in 30 s, %.0f degrees off\n", watched.jerks, fabsf(Turn(Facing(1, 1), 1.9f)) * 180 / kPi);
+    Check("he stands and looks where they look, without a twitch", !watched.jerks && fabsf(Turn(Facing(1, 1), 1.9f)) < 0.2f);
+    for (int i = 0; i < 8; i++) { FaceTo(0, 0, i * 0.8f); Go(4); worst_turn = fmaxf(worst_turn, fabsf(Turn(Facing(1, 1), i * 0.8f))); }
+    Check("they turn on the spot, eight times: so does he, within 4 seconds", worst_turn < 0.25f && !m_wrong);
     Both(10); for (int c = 0; c < 2; c++) for (int i = 0; i < 2; i++) { Set(c, i, 0x9DC, 0x42C80000); Set(c, i, 0x9E0, 0x42C80000); Set(c, i, 0x1A64, 7); }
     Set(0, 0, 0x9E0, 0); Go(3); bool lies = Down(P(1, 1)) && !Down(P(0, 1)); Go(6); lies &= Down(P(1, 1)); frozen[0] = true; Go(8); lies &= Down(P(1, 1)); frozen[0] = false;
     Set(0, 0, 0x9E0, 0x42C80000); At(0, 0)[0] += 40; Go(6);

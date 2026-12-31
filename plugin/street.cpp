@@ -490,7 +490,7 @@ bool Street::MakeCar(Car& c, double now) {
         c.lent = B(v + kKind) == 1;
         B(v + kKind) = 1;
         c.it = v;
-        c.rests = false;
+        c.rests = c.loose = false;
         c.sat = c.lent;
         adopted++;
         return true;
@@ -530,7 +530,7 @@ bool Street::MakeCar(Car& c, double now) {
     Do(game->doors, {0, 0, 0, v, 0}, 1);
     Do(game->fresh, {0, 0, 0, v, 0});
     c.it = v;
-    c.rests = c.sat = c.lent = false;
+    c.rests = c.sat = c.lent = c.loose = false;
     made_cars++;
     Once(1, "the first car stands");
     return true;
@@ -582,6 +582,18 @@ void Street::GiveCar(Car& c) {
     Do(game->ride->remove, {v, 0, 0, 0, 0});
     given_cars++;
 }
+bool Street::Loosen(Car& c, DWORD player, bool goes, float away) {
+    DWORD v = c.it, st = Read(player + 0x18C);
+    bool foot = st == player + 0x1A60, gets_in = c.loose && st == player + 0x1CC4 && !CarOf(player), was_ = c.loose;
+    c.loose = gets_in ? away < 10 : !goes && (c.loose ? away < 9 : foot && away < 6);
+    Rails(game->ride->cars, v, !c.loose);
+    if (c.loose == was_) return gets_in && c.loose;
+    c.rests = false;
+    if (c.loose && ++loosened <= 12)
+        Log("Street: you are next to a car, so it can be driven. Marks %02lx %02lx %02lx %02lx %02lx, kind %d, users %d, of a story %d, %s at the wheel, %.1f m", Read(v + 0x135B) & 0xFF, Read(v + 0x135E) & 0xFF,
+            Read(v + 0x1158) & 0xFF, Read(v + 0x1126) & 0xFF, Read(v + 0x19C6) & 0xFF, B(v + kKind), B(v + kUsers), Read(v + 0x1344) || Read(v + 0x1348), EventLinked(*(WORD*)(v + kSeats + kSitter)) ? "somebody" : "nobody", away);
+    return gets_in && c.loose;
+}
 void Street::MoveCar(Car& c, DWORD player, double now, float dt) {
     DWORD v = c.it, body = BodyOfCar(v);
     float age = Clamp((float)(now - shift - c.t), 0, 0.4f), away = Away(CarMatrix(v) + 12, Pos(player));
@@ -594,7 +606,7 @@ void Street::MoveCar(Car& c, DWORD player, double now, float dt) {
         s.at[2] += z * age;
         s.heading = Turned(s.heading + turn);
     }
-    Rails(game->ride->cars, v, true);
+    if (Loosen(c, player, goes, away)) return;
     const float* m = CarMatrix(v);
     float off = Away(m + 12, s.at), wrong = fabsf(Turned(s.heading - Heading(m)));
     if (goes) {
@@ -775,6 +787,7 @@ void Street::Show(DWORD player, const float* them, const Ride* ride, bool can) {
     all.Read(Read(vm + 0x1FC), Read(vm + 0x200));
     folk.Read(Read(pm + 0x14), Read(pm + 0x18));
     const float* me = Pos(player);
+    if (sits && CarOf(player) != sits) sits = 0;
     Car* new_car = 0;
     Man* new_man = 0;
     float car_at = kShow, man_at = kStreetPeople;
@@ -784,7 +797,8 @@ void Street::Show(DWORD player, const float* them, const Ride* ride, bool can) {
         if (c.it && !Ours(c)) c.it = 0;
         bool gone = now - c.heard > kForget;
         if (c.it && Busy(c.it, player, ride)) {
-            c.rests = false;
+            c.rests = c.loose = false;
+            if (CarOf(player) == c.it && sits != c.it && !(ride && ride->Moves(c.it))) { sits = c.it; if (++got_in <= 12) Log("Street: you got into one of your friend's street cars"); }
             if (CarOf(player) == c.it && !(ride && ride->Moves(c.it))) Rails(game->ride->cars, c.it, false);
             if (!gone) continue;
             if (!c.lent) B(c.it + kKind) = 2;
@@ -843,5 +857,6 @@ void Street::Numbers() {
     if (odd) Log("  %d cars have the right paint number but look different", odd);
     Log("  cars %.2f m off on average, worst %.1f, put back %d times. People %.2f m, worst %.1f, put back %d times, falls %d", car_time > 0 ? car_off / car_time : 0, car_worst, placed_cars,
         man_time > 0 ? man_off / man_time : 0, man_worst, placed_people, falls);
+    if (loosened || got_in) Log("  you came next to a street car %d times and got into one %d times", loosened, got_in);
     Log("  %d cars wait for their kind. Kinds asked for %d times. Not known here: cars %d, looks %d. No room %d times", waiting, asked, no_type, no_look, full);
 }

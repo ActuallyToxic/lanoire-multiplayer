@@ -61,6 +61,7 @@ static void Fresh() {
     l_stops = l_places = 0; l_walk = l_frozen = t_hole = false; sp = 0; t_fell = 0;
 }
 static float Away3(const float* a, const float* b) { float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return sqrtf(x * x + y * y + z * z); }
+static bool l_turns;                                       // the made-up game turns him when it is asked
 // Seconds of play at 60 frames a second, the player going at vx, vz.
 static void Go(float seconds, float vx, float vz, float vy = 0) {
     for (int f = 0; f < seconds * 60; f++) {
@@ -73,6 +74,7 @@ static void Go(float seconds, float vx, float vz, float vy = 0) {
         sp += (g - sp) / 30;
         if (d > 0.05f && !l_frozen && foot) { P(1)[0] += (l_to[0] - P(1)[0]) / d * sp / 60; P(1)[2] += (l_to[2] - P(1)[2]) / d * sp / 60; }
         MoveFrame((DWORD)body[1], 1 / 60.0f, t_height);
+        if (l_turns && m_who == (DWORD)body[1]) { float* m = (float*)(body[1] + 0x1A0); m[0] = m[10] = m_mind[1]; m[8] = m_mind[0]; m[2] = -m_mind[0]; m_who = 0; }
         Frame();
         const float* e = (const float*)(m_ladder + 0x70);
         if (t_hole && Read((DWORD)body[1] + 0x18C) == (DWORD)body[1] + 0x1A60 && Flat(P(1), e) < 0.35f && P(1)[1] > e[1] + t_height - 0.5f) { t_fell++; Set(1, 0x18C, (DWORD)body[1] + 0x1860); Set(1, 0x1870, 0); }
@@ -267,7 +269,7 @@ int main() {
     Check("you die: he goes down once, stays down, and is not hurt by it", stays && fell_ == 1 && m_limps == 1 && g_follow.deaths == 1 && !m_wrong);
     Check("  you live again 30 m away: he is on his feet, next to you", !Down(b) && Next() && g_follow.raised == 1 && m_falls == 1 && l_places == 1);
     Press(VK_F2);
-    Fresh(); Press(VK_F2); Go(4, 0, 0); m_no_getup = true; Set(1, 0x18C, b + 0x1860); Go(5, 0, 1); bool still_ = Down(b); Go(3, 0, 1); Go(1, 0, 0);
+    Fresh(); Press(VK_F2); Go(4, 0, 0); m_no_getup = true; Set(1, 0x18C, b + 0x1860); Go(5, 0, 1); bool still_ = Down(b); Go(3, 0, 1); Go(3, 0, 0);
     Check("he falls and does not get up by himself: after 6 seconds he is put on his feet", still_ && !Down(b) && g_follow.raised == 1 && Next() && !m_wrong);
     Press(VK_F2);
     Fresh(); Press(VK_F2); Go(4, 0, 0); Set(1, 0x18C, b + 0x1B18); Go(2, 0, 0); bool acts = Acting(b); Go(2, 0, 1.7f); Go(2, 0, 0);
@@ -275,13 +277,16 @@ int main() {
     Press(VK_F2);
     Fresh(); Press(VK_F2); Go(4, 0, 0);
     static const float kLooks[4] = {1.5f, -1.5f, 3.0f, 0.2f};
-    for (float a : kLooks) {
-        float* m = (float*)(body[0] + 0x1A0); m[0] = m[10] = cosf(a); m[8] = sinf(a); m[2] = -sinf(a); Go(3, 0, 0);
+    for (int k = 0; k < 8; k++) {
+        float a = kLooks[k & 3], near_ = k < 4 ? 0.21f : 0.01f;       // first a game that does not do what it is asked, then one that does
+        l_turns = k > 3;
+        float* m = (float*)(body[0] + 0x1A0); m[0] = m[10] = cosf(a); m[8] = sinf(a); m[2] = -sinf(a); Go(5, 0, 0);
         float* h = (float*)(b + 0x1A0);
         printf("     you look at %.2f, he at %.2f\n", a, atan2f(h[8], h[10]));
-        faces &= fabsf(sinf(atan2f(h[8], h[10]) - a)) < 0.01f && cosf(atan2f(h[8], h[10]) - a) > 0 && fabsf(h[0] * h[8] + h[2] * h[10]) < 0.001f && fabsf(h[5] - 1) < 0.001f;
+        faces &= fabsf(sinf(atan2f(h[8], h[10]) - a)) < near_ && cosf(atan2f(h[8], h[10]) - a) > 0 && fabsf(h[0] * h[8] + h[2] * h[10]) < 0.001f && fabsf(h[5] - 1) < 0.001f;
     }
-    Check("he looks where you look", faces);
+    Check("he looks where you look", faces && g_follow.asked >= 8);
+    l_turns = false;
     Press(VK_F2);
     Fresh(); Press(VK_F2); Go(4, 0, 0); Set(1, 0x18C, b + 0x1860); P(1)[2] += 3.5f; sets = m_sets; Go(4, 0, 0);
     Check("a car knocks him down: nobody pulls at him while he lies there", g_live && m_sets == sets && g_follow.knocked == 1);

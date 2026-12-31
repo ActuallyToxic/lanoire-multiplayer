@@ -78,8 +78,9 @@ void Follow::Begin(DWORD p, DWORD now) {
     was = STAND;
     off_foot = 0;
     fell = 0;
-    distant = jumping = endless = quiet = on_ladder = tried = have_last = with = limp = dead = pull = have_spot = getting = hold = false;
+    distant = jumping = endless = quiet = on_ladder = tried = have_last = with = limp = dead = have_spot = getting = hold = false;
     pace = 0;
+    glide_at = sent.at = asked_at = off_since = now - 5000;
     knock_at = now - 5000;
     doing.done = true;                                 // a jump from before is over
     if (!Held()) StopWalk(legs, p);
@@ -110,13 +111,17 @@ void Follow::Numbers() {
         Log("  fences: they jumped %lu times. The partner jumped with them %d times, %.2f m off on average, by himself %d times, was only moved over %d times", mirror.hops, jumps,
             jumps ? jump_off / jumps : 0, own, carried);
     if (moved) Log("  far away: the partner was moved along %d times, up to %.0f m from you, without ground under them %d times", moved, gone_far, bare);
-    for (int i = 0; i < 2; i++)
-        if (steps[i].they > 5) Log("  %s his own legs did %.0f%% of the way, over %.0f m", i ? "while we moved him" : "left alone", 100 * steps[i].own / steps[i].they, steps[i].they);
+    if (steps.they > 5) Log("  his own legs did %.0f%% of the way, over %.0f m", 100 * steps.own / steps.they, steps.they);
     char d[200] = "nobody";
     if (partner && Held() == partner && LegsOk(partner)) Describe(partner, d);
     Log("  he walked although he should stand, stopped again %d times. Now: %s", walked_on, d);
+    if (partner && Held() == partner && LegsOk(partner)) {
+        const float* wish = (const float*)(partner + 0xE80);
+        Log("  the game wants him to look %.2f %.2f, at something %08lx, turn %ld %ld %08lx. They look %.2f %.2f, he is %.0f degrees off", wish[0], wish[2], Read(partner + 0xFE4),
+            (long)Read(partner + 0xB90), (long)Read(partner + 0xB94), Read(partner + 0xBC0), face[0], face[1], LooksOff(partner, face) * 180 / kPi);
+    }
     if (acts) Log("  small scenes of his that were stopped because they walked on: %d", acts);
-    if (turns) Log("  he looked %.0f degrees away from where they look, on average", turned / turns * 180 / kPi);
+    if (turns) Log("  he looked %.0f degrees away from where they look, on average. The game was asked to turn him %d times, %.1f s we did it ourselves", turned / turns * 180 / kPi, asked, by_hand / 5.0);
     if (knocked) Log("  he was knocked down or fell %d times", knocked);
     if (falls || deaths || raised) Log("  they fell %d times and died %d times. He had to be put on his feet %d times", falls, deaths, raised);
     if (climbs || unclimbed) Log("  ladders: climbed with them %d times, %.2f m off on average, could not get on %d times", climbs, climbs ? climb_off / climbs : 0, unclimbed);
@@ -278,8 +283,6 @@ bool Follow::Jump(DWORD t, DWORD st, const float* want, DWORD now) {
     return air;
 }
 
-// A part of the way to the right spot every frame: he is there within a quarter second, and nobody sees a step.
-// Moving him stops his own legs (theory), so while he is near enough they walk alone.
 void Follow::Force(DWORD player, const float* want, BYTE state, DWORD ms, DWORD now) {
     const float *at = Pos(partner), *me = Pos(player);
     float to[3] = {want[0], want[1], want[2]}, d = Flat(to, me);
@@ -298,30 +301,43 @@ void Follow::Force(DWORD player, const float* want, BYTE state, DWORD ms, DWORD 
         Stop(now);
         return;
     }
-    if (off_ < 0.01f || !legs.moves.set) return;
-    bool walks = state == ON_FOOT && pace > 0.4f;
-    if (!walks || off_ > (pace > 3 ? 0.9f : 0.5f)) pull = true;
-    else if (off_ < 0.12f) pull = false;
-    if (!pull) return;
-    if (walks && d >= kRoom) {                         // they go on while he is moved, so aim a tenth of a second ahead or he never gets there
-        to[0] += look.v[0] * 0.1f;
-        to[2] += look.v[1] * 0.1f;
-        off_ = Away(at, to);
-    }
-    float k = 1 - expf(-(float)ms / 100), most = kPush * ms / 1000, go[3];
-    if (off_ * k > most) k = most / off_;
-    for (int i = 0; i < 3; i++) go[i] = at[i] + (to[i] - at[i]) * k;
-    pushed += off_ * k;
-    SetSpot(legs.moves, partner, go);
+    if (!legs.moves.set) return;
+    if (now - glide_at > 100 || Away(at, put) > 1)
+        for (int i = 0; i < 3; i++) lag[i] = at[i] - to[i];
+    glide_at = now;
+    float far_off = sqrtf(lag[0] * lag[0] + lag[1] * lag[1] + lag[2] * lag[2]), k = expf(-(float)ms / 100), most = kPush * ms / 1000;
+    if (far_off * (1 - k) > most) k = 1 - most / far_off;
+    for (int i = 0; i < 3; i++) put[i] = to[i] + (lag[i] *= k);
+    float step = Away(at, put);
+    if (step < 0.005f) return;
+    pushed += step;
+    Nudge(legs.moves, partner, put);
 }
 
-// The legs: 5 times a second an order to walk the way they go, at their speed. Where he is does not depend on it any more.
+void Follow::Face(BYTE state, DWORD ms, DWORD now, bool often) {
+    float off_ = fabsf(LooksOff(partner, face));
+    if (often) { turned += off_; turns++; }
+    bool walks = was != STAND && state == ON_FOOT, near_ = off_ < (walks ? 0.6f : 0.2f);
+    bool other = face[0] * asked_face[0] + face[1] * asked_face[1] < 0.9995f;
+    if (!walks && legs.moves.face && now - asked_at > (other ? 200u : near_ ? 0xFFFFFFFFu : 2000u)) {
+        memcpy(asked_face, face, 8);
+        asked_at = now;
+        asked++;
+        FaceWay(legs.moves, partner, face);
+    }
+    if (near_) { off_since = now; return; }
+    if (legs.moves.face && now - off_since < (walks ? 800u : 1500u)) return;
+    if (often) by_hand++;
+    TurnTo(partner, face, ms);
+}
+
+// The legs: an order to walk the way they go, at their speed. Where he is does not depend on it any more.
 void Follow::Legwork(DWORD ms) {
     const float *at = Pos(partner), *v = look.v;
     float x = at[0] - spot[0], z = at[2] - spot[2];
     if (have_spot && pace > 1 && x * x + z * z < 0.25f) {
-        steps[pull].own += (x * v[0] + z * v[1]) / pace;
-        steps[pull].they += pace * ms / 1000;
+        steps.own += (x * v[0] + z * v[1]) / pace;
+        steps.they += pace * ms / 1000;
     }
     have_spot = false;
 }
@@ -354,12 +370,28 @@ void Follow::Walk(DWORD player, const float* want, BYTE state, bool lost, DWORD 
     if (path < 0) {                                    // the game's next step is to stop him, so send him to a spot that is surely fine
         failed++;
         if (o.speed != STAND) memcpy(o.to, look.known, 12);
+    } else if (o.speed != STAND && fast >= 0.4f && !(doing.any && !doing.done)) {
+        float x = o.to[0] - want[0], z = o.to[2] - want[2], n = sqrtf(x * x + z * z), more = fminf(n, fmaxf(0, 8 - n));
+        if (n > 0.3f) { o.to[0] += x / n * more; o.to[2] += z / n * more; }
     }
     if (o.speed != STAND && fast < 0.4f && Flat(want, Pos(player)) < 1.2f) o.speed = STAND;   // not into you
     if (o.speed == STAND) Stop(now);
     else {
-        GoTo(legs, partner, o.to, o.speed, true, o.ratio);
-        orders++;
+        float way[2] = {o.to[0] - at[0], o.to[2] - at[2]}, n = sqrtf(way[0] * way[0] + way[1] * way[1]);
+        if (n > 0.1f) { way[0] /= n; way[1] /= n; }
+        float same = way[0] * sent.way[0] + way[1] * sent.way[1], left = Flat(sent.to, at);
+        bool fresh = was == STAND || path < 0 || !Going(partner) || same < 0.94f || left < fmaxf(0.5f, fast * 0.6f);
+        if (was == STAND || (fresh && now - sent.at >= (same < 0.5f ? 200u : 500u))) {
+            GoTo(legs, partner, o.to, o.speed, true, o.ratio);
+            orders++;
+            memcpy(sent.to, o.to, 12);
+            memcpy(sent.way, way, 8);
+            sent.at = now;
+            sent.ratio = o.ratio;
+        } else if (o.speed != was || fabsf(o.ratio - sent.ratio) > 0.07f) {
+            SetPace(legs, partner, o.speed, o.ratio);
+            sent.ratio = o.ratio;
+        }
     }
     was = o.speed;
     if (now - said >= say) {
@@ -469,8 +501,7 @@ const char* Follow::Step(DWORD player, DWORD now) {
     if (Lying(want, state, lost, player, ms, now)) return 0;
     if (!lost) {
         Force(player, hold ? ledge : want, state, ms, now);
-        float a = TurnTo(partner, face, ms);
-        if (often) { turned += a; turns++; }
+        Face(state, ms, now, often);
     }
     if (often && st == 0x1A60) Walk(player, want, state, lost, t, now);
     memcpy(spot, Pos(partner), 12);

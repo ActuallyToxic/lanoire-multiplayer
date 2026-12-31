@@ -11,7 +11,7 @@ the story together yet. Expect bugs, and back up your saves first.
 | What | How it is known |
 |---|---|
 | Two games connect directly through Steam | Tested on two PCs. About 40 to 95 ms there and back. When both games kept running, under 1% of the messages were lost |
-| Each player's partner becomes the other player and stays where they are | Tested on two PCs. In the sixth test 0.10 metres off standing, 0.21 walking and 0.36 running, on average. His own legs do only about 60% of the way, the rest he is moved |
+| Each player's partner becomes the other player and stays where they are | Tested on two PCs. In the seventh test 0.02 metres off standing, 0.23 walking and 0.41 running, on average. He jitters while he walks and twitches while he stands. Both are changed since then, that is only tested outside the game |
 | The joining player looks like the partner on their own screen | Tested on two PCs, held for 49 seconds and went back at the end |
 | The game keeps running when you leave its window | Tested on two PCs. Both left the window several times while connected, and the game went on. New and only tested outside the game: the picture does not go black, the mouse is not trapped, and a Steam invite works while you are out of the window |
 | Inviting, joining and leaving through Multiplayer in the pause menu, with no Steam ID | Tested on two PCs, in three sessions |
@@ -27,9 +27,10 @@ the story together yet. Expect bugs, and back up your saves first.
 - Playing a case together. Each PC still runs its own story and clues.
 - Climbing. Going up a ladder together worked in the sixth test. Going down did not: the other player saw him drop off and lie there for 4 seconds. Fences worked most of the time in the fourth test. Since then the partner makes the same jump at the same moment, and that is not proven in the game yet.
 - Cars, the finer things. Your friend walks to a car and is suddenly inside, and damage is not shared. The same paint on both PCs is new and only tested outside the game.
-- Name tags. Your friend's Steam name stands above their head, also through walls. That is new and only tested outside the game. An empty file `secondbadge-no-names.txt` in the `plugins` folder turns it off.
+- Getting into cars, for the one who joined. In the sixth and seventh test no street car could be taken with the normal key, only with F6. That is changed now, but only tested outside the game.
+- Name tags. Your friend's Steam name stands above their head, also through walls. Seen on both PCs in the seventh test. How they behave in menus and scenes is not tested. An empty file `secondbadge-no-names.txt` in the `plugins` folder turns it off.
 - Standing still. In the sixth test the host saw the other player walk on the spot while he stood still. That is changed now, but only tested outside the game.
-- Smooth walking. The partner is moved a part of the way, so his steps do not always fit.
+- Smooth walking. See the table above.
 - Scenes and interviews. Nothing keeps the two games in step there.
 
 ## Risks

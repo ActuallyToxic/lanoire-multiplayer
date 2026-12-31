@@ -260,6 +260,7 @@ static DWORD Traffic(int c, int type, float x, float z, float speed_, bool parke
     return v;
 }
 static bool lively = true, far_bodies;
+static DWORD drives;                                       // this one drives straight on although the others stand
 static void Tick(int c, float dt) {
     City& y = city[c];
     who = c;
@@ -271,15 +272,17 @@ static void Tick(int c, float dt) {
         float *vel_ = F(b + 0x1A0), *w = F(b + 0x1B0), *m = F(v + 0xFE0);
         if (Street2(v)) {
             float* go = F(v + 0x19D0);
-            if (D(v + 0x1340) && lively) {
+            if ((D(v + 0x1340) && lively) || v == drives) {
                 float a = Angle(v) + go[1] * dt, u = go[0];
                 Turn(m, a);
                 vel_[0] = sinf(a) * u; vel_[2] = cosf(a) * u; w[1] = go[1];
                 m[12] += vel_[0] * dt; m[14] += vel_[2] * dt;
+                if (v != drives) {
                 float home = Turned(atan2f(At(0, 0)[0] - m[12], At(0, 0)[2] - m[14]) - a);
                 if (Flat(m + 12, At(0, 0)) > 110) go[1] = home > 0 ? 0.6f : -0.6f;
                 else if (rand() % 300 == 0) go[1] = Rand(-0.5f, 0.5f);
                 if (rand() % 500 == 0) go[0] = rand() % 3 ? Rand(4, 16) : 0;
+                }
             } else memset(vel_, 0, 32);
             if (far_bodies) D(b + 8) = Flat(m + 12, At(c, 0)) < 60;
         } else if (D(b + 8)) {
@@ -309,7 +312,7 @@ static void Tick(int c, float dt) {
             if (go[0] > 0) { float keep[3] = {at[0] + sinf(go[1]) * go[0] * dt, at[1], at[2] + cosf(go[1]) * go[0] * dt}; Turn(m, go[1]); memcpy(at, keep, 12); if (rand() % 400 == 0) go[1] += Rand(-1.5f, 1.5f); if (Flat(at, At(0, 0)) > 70) go[1] = atan2f(At(0, 0)[0] - at[0], At(0, 0)[2] - at[2]); }
         }
     }
-    for (int i = 0; i < 2; i++) if (D(P(c, i) + 0x18C) == P(c, i) + 0x1CC4) memcpy(At(c, i), Spot_(CarOf(P(c, i))), 12);
+    for (int i = 0; i < 2; i++) if (D(P(c, i) + 0x18C) == P(c, i) + 0x1CC4 && CarOf(P(c, i))) memcpy(At(c, i), Spot_(CarOf(P(c, i))), 12);
 }
 static void Town_(float apart = 6) {
     World(apart);
@@ -561,8 +564,10 @@ int main() {
     y = Compare();
     Print("after a ride", y);
     Check("they get out and it is a street car again, not two of them", Good(y) && Flat(Spot_(twin), Spot_(parked)) < 1.5f && Whole(1));
-    F(D(parked + 0x115C) + 0x1A0)[0] = 5; Go(4); memset((void*)(D(parked + 0x115C) + 0x1A0), 0, 32); Go(3);
-    Check("and when it moves again on the host's street, it moves on the guest's", OnRails(twin) && Flat(Spot_(twin), Spot_(parked)) < 1);
+    float from_[3]; memcpy(from_, Spot_(twin), 12);
+    drives = parked; F(parked + 0x19D0)[0] = 5; F(parked + 0x19D0)[1] = 0; Go(4); bool rails_ = OnRails(twin) && Flat(Spot_(twin), from_) > 15; drives = 0; Go(3);
+    printf("     moves again: rails %d, %.2f m apart, from the guest %.1f\n", rails_, Flat(Spot_(twin), Spot_(parked)), Flat(Spot_(twin), At(1, 0)));
+    Check("and when it moves again on the host's street, it moves on the guest's", rails_ && Flat(Spot_(twin), Spot_(parked)) < 1);
 
     { DWORD full_ = 0, copy_ = 0; lively = false; Go(3);
     float stood_[3], host_[3]; memcpy(stood_, At(1, 0), 12); memcpy(host_, At(0, 0), 12);
@@ -604,6 +609,37 @@ int main() {
     y = Compare();
     Print("after the guest's ride", y);
     Check("and a shared street car after that", Good(y, 1) && Whole(1));
+
+    { lively = false; Go(3);
+    DWORD real_ = 0, copy_ = 0; int loose_ = 0, seen_ = 0;
+    float stood_[3]; memcpy(stood_, At(1, 0), 12);
+    for (int k = 0; k < Size(city[0].vm + 0x20C) && !copy_; k++) {
+        DWORD v = D(D(city[0].vm + 0x20C) + 4 * k), o = Copy(k);
+        if (o && o != mine && Flat(Spot_(o), Spot_(v)) < 0.3f && D(D(o + 0x115C) + 8) && !Sitter(o, 0) && Flat(Spot_(o), stood_) > 15) { real_ = v; copy_ = o; }
+    }
+    bool before_ = copy_ && OnRails(copy_);
+    memcpy(At(1, 0), Spot_(copy_), 12); At(1, 0)[2] += 2;
+    flip_of = copy_; flips = 0;
+    Go(5);
+    printf("     next to a standing street car: rails %d, before %d, %d flips, %.2f m from where it stands\n", OnRails(copy_), before_, flips, Flat(Spot_(copy_), Spot_(real_)));
+    Check("the guest walks up to a standing street car: it can be driven, and stays where it is", before_ && !OnRails(copy_) && D(D(copy_ + 0x115C) + 0xD8) == 4 && flips == 1 && Flat(Spot_(copy_), Spot_(real_)) < 0.3f && Says(1, "you are next to a car"));
+    float at_[3]; memcpy(at_, Spot_(copy_), 12);
+    DWORD foot_ = D(P(1, 0) + 0x18C);
+    Set(1, 0, 0x18C, P(1, 0) + 0x1CC4);
+    drives = real_; F(real_ + 0x19D0)[0] = 4; F(real_ + 0x19D0)[1] = 0; Go(1.5f); drives = 0;
+    printf("     drives off: rails %d, moved %.2f here, %.2f there\n", OnRails(copy_), Flat(Spot_(copy_), at_), Flat(Spot_(real_), at_));
+    Check("  it drives off on the host's street while they get in: it waits for them", !OnRails(copy_) && Flat(Spot_(copy_), at_) < 0.3f && Flat(Spot_(real_), at_) > 4);
+    Set(1, 0, 0x18C, foot_);
+    who = 1; EmptyCar(city[1], copy_); DoSeat(P(1, 0), copy_, 0); Go(6);
+    Check("  they sit in it: the partner sits in the same one on the host's street", CarOf(P(1, 0)) == copy_ && CarOf(P(0, 1)) == real_ && !OnRails(copy_) && Says(1, "you got into one of your friend's street cars"));
+    who = 1; OutOfSeat(P(1, 0)); memcpy(At(1, 0), stood_, 12); Go(20);
+    for (int i = 0; i < Size(city[1].vm + 0x20C); i++) { DWORD o = D(D(city[1].vm + 0x20C) + 4 * i); if (o != copy_ && street[1].NumberOf(o) && D(D(o + 0x115C) + 8) && Flat(Spot_(o), stood_) > 12) { seen_++; loose_ += !OnRails(o); } }
+    Check("  they get out and walk away: the car stays theirs, all others only follow", seen_ > 5 && !loose_ && !OnRails(copy_) && Whole(1));
+    int made_ = city[1].made; lines[1].clear();
+    DWORD on_ = D(P(0, 0) + 0x18C);
+    Set(0, 0, 0x18C, P(0, 0) + 0x16D0); Go(12); Set(0, 0, 0x18C, on_); Go(3);
+    Check("the host is on a ladder for 12 seconds: the guest keeps the street", Copies(1) > 5 && !Says(1, "Your own street is back") && city[1].made <= made_ + 3);
+    lively = true; Go(3); }
 
     lively = false; Go(1); lively = true;
     float back = At(1, 0)[0];

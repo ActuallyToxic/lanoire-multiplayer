@@ -54,7 +54,9 @@ static void Going_(DWORD mover, bool on) {
     *(DWORD*)(mover + 0x1A0) = on ? (DWORD)way_there[who] : 0;
 }
 extern "C" {
-void __cdecl GotGo(DWORD mover, const float* t) { memcpy(to[who], t, 12); walking[who] = true; Going_(mover, true); }
+static int gos[2];
+static float turning[2], mind[2], turned_to[2];      // seconds left of the turn before he sets off; the way the game wants him to look; the way it has turned him itself
+void __cdecl GotGo(DWORD mover, const float* t) { memcpy(to[who], t, 12); walking[who] = true; gos[who]++; turning[who] = 0.35f; Going_(mover, true); }
 void __cdecl GotSpeed(int s, float r) { speed[who] = s; ratio[who] = r; }
 void __cdecl GotStop(DWORD mover) {
     DWORD p = mover - 0xE40;
@@ -77,7 +79,8 @@ static Together t[2];
 static Game game[2];
 static Legs legs;
 static float vel[2][2];
-static bool front[2], frozen[2], legs_halt;          // legs_halt: in a frame where he is moved his own step is lost, which the real game seems to do
+static bool front[2], frozen[2], own_mind;           // own_mind: the game has its own idea of where he looks, and turns before it walks, as seen in the videos of run 7
+static bool legs_halt;          // legs_halt: in a frame where he is moved his own step is lost, which the real game seems to do
 static DWORD away[2];
 static DWORD Ticks(int i) { return t_now + i * 77777; }
 
@@ -95,13 +98,37 @@ static void World(float apart) {
         held[c] = 0; look_lost[c] = look_stuck = false; again[c] = 0; places[c] = stops[c] = dressed[c] = undressed[c] = 0; walking[c] = false; sp[c] = 0; vel[c][0] = vel[c][1] = 0;
         front[c] = true; frozen[c] = false; lines[c].clear(); box[c].clear(); net[c].me = c; t[c].role = NOBODY;
     }
-    t_delay = 21; t_jitter = 15; t_loss = 3; t_error = 0; t_up = true; no_dress = 0; legs_halt = false;
+    t_delay = 21; t_jitter = 15; t_loss = 3; t_error = 0; t_up = true; no_dress = 0; legs_halt = own_mind = false; memset(gos, 0, sizeof gos); memset(turning, 0, sizeof turning); memset(mind, 0, sizeof mind); memset(turned_to, 0, sizeof turned_to);
 }
 static void Begin(int c, Role r) { who = c; Link l = {&net[c], c ? A : B, 0}; t[c].Start(r, l, game[c], legs, Looks(), Ticks(c)); }
 static void Step(int c, int keys) { t[c].Frame(Ticks(c), keys, front[c], away[c]); }
 static void (*step)(int c, int keys) = Step;
 static void One(int c, int keys = 0) { who = c; step(c, keys); }
 [[maybe_unused]] static void (*more)(int c, float dt);   // moves other things before each frame
+[[maybe_unused]] static void (*seen)(int c);             // what the screen shows after it
+static float Facing(int pc, int i) { float* m = (float*)(body[pc][i] + 0x1A0); return atan2f(m[8], m[10]); }
+static void FaceTo(int pc, int i, float a) {
+    float *m = (float*)(body[pc][i] + 0x1A0), c = cosf(a), s = sinf(a), r[12] = {c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0};
+    memcpy(m, r, 48);
+}
+static float Turn(float a, float b) { return atan2f(sinf(b - a), cosf(b - a)); }
+static float Mind(int c, float dt, float* pace) {
+    static float wait[2];
+    DWORD p = P(c, 1);
+    if (m_who == p) { mind[c] = atan2f(m_mind[0], m_mind[1]); m_who = 0; }
+    float* a = At(c, 1);
+    if (walking[c] && Flat(a, to[c]) > 0.3f) mind[c] = atan2f(to[c][0] - a[0], to[c][2] - a[2]);
+    float off = Turn(Facing(c, 1), mind[c]);
+    if (walking[c]) {
+        wait[c] = 0;
+        if (fabsf(Turn(turned_to[c], mind[c])) > 0.8f) {      // our own turning does not help him: every new order starts his turn again
+            *pace = 0;
+            if ((turning[c] -= dt) <= 0) FaceTo(c, 1, turned_to[c] = mind[c]);
+        } else FaceTo(c, 1, turned_to[c] = mind[c]);
+    } else if (fabsf(off) < 0.3f) wait[c] = 0;
+    else if ((wait[c] += dt) > 0.8f) { FaceTo(c, 1, mind[c]); wait[c] = 0; }
+    return off;
+}
 static void Go(float seconds) {
     static const float pace[4] = {1.7f, 2.8f, 5.9f, 5.9f};
     for (int f = 0; f < seconds * 60; f++) {
@@ -111,6 +138,7 @@ static void Go(float seconds) {
             if (frozen[c]) continue;
             At(c, 0)[0] += vel[c][0] / 60; At(c, 0)[2] += vel[c][1] / 60;
             float d = Flat(At(c, 1), to[c]), g = walking[c] && d > 0.3f && speed[c] >= 0 ? pace[speed[c]] * ratio[c] : 0;
+            if (own_mind) Mind(c, 1 / 60.0f, &g);
             sp[c] += (g - sp[c]) / 30;
             float was[3]; memcpy(was, At(c, 1), 12);
             if (d > 0.05f) { At(c, 1)[0] += (to[c][0] - At(c, 1)[0]) / d * sp[c] / 60; At(c, 1)[2] += (to[c][2] - At(c, 1)[2]) / d * sp[c] / 60; }
@@ -120,6 +148,7 @@ static void Go(float seconds) {
             int moved = m_sets;
             One(c);
             if (legs_halt && m_sets != moved) { At(c, 1)[0] -= stepped[0]; At(c, 1)[2] -= stepped[1]; }
+            if (seen) seen(c);
         }
     }
 }

@@ -14,6 +14,7 @@ enum { STAND = -2, WALK = 0, JOG = 1, RUN = 2, SPRINT = 3 };   // the game's own
 // True if this person's movement part looks right. Check before every call below.
 bool LegsOk(DWORD person);
 void GoTo(const Legs& f, DWORD person, const float* spot, int speed, bool map = true, float ratio = 1);   // map: only use spots on the walking map. ratio: faster or slower, the game uses 0.5 to 1.2
+void SetPace(const Legs& f, DWORD person, int speed, float ratio);
 void StopWalk(const Legs& f, DWORD person);
 bool Going(DWORD person);
 enum { NO_PATH = 9 };

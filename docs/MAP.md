@@ -114,6 +114,9 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 
 - `0xB46560` changes it: `eax` = pointer to the number, `esi` = car. `0xB4AE40` does that by itself every frame: full when the street is loaded there (`+0x1158` bit 2), simple when it is not.
 - `0xB470F0` keeps a car simple: `eax` = car, `cl` = 1. The mark is `+0x135B` bit 1. `cl` = 0 lets it go again. The game does this itself for scenes.
+- The game's own text calls that mark "Immobile": the car "cannot be moved by impact and cannot be driven by the player" (READ at `0x1211520`, and `0xAF10E0` never gives such a car full physics).
+  Every street car we made for the guest had it, all the time. In runs 6 and 7 the guest got into none of them with the normal key (SEEN), in run 5, before the shared street, into several. THEORY: this is the cause.
+  The function that offers a car to the player, `0x42D220`, is scrambled in the file. `Street::Loosen` takes the mark off a standing car within 6 m of the guest and puts it back at 9 m. NOT in the game yet.
 - A simple car needs its height and slope given too, and a speed of 0 when it should stand.
 - **We had these two the wrong way round until 2026-12-30:** the notes said 4 is the one without gravity. So the height was given to the car with weight and not to the one without.
 
@@ -393,6 +396,15 @@ That this is what was seen in run 6 is a THEORY, the host's log is missing. `Fol
 
 Calling these from the plugin makes the partner walk with normal leg movement (TESTED, seen by the user 2026-12-29).
 
+Jitter and stiff legs (run 7, both videos looked at frame by frame, SEEN). Three causes, all ours:
+- He was let go within 0.12 m of the right spot and caught again at 0.5 m (0.9 m running). So he stood dead still for 8 to 13 frames and then shot ahead, again and again (SEEN and READ).
+- Every "go to a point" with a new point ends move 10, Reposition, through `0x5FB0D0` and starts it anew. That is the turn on the spot before setting off (READ). We sent 5 a second,
+  so he could never finish it. That this is why his legs were stiff is a THEORY.
+- While he stood, the game turned him its own way about once a second and we turned him back within 0.2 s (SEEN). See "Turning" for where the game keeps that direction.
+
+`Follow::Force` puts him on the friend's path every frame now and never lets go. `Follow::Walk` gives one order with a point up to 8 m ahead, a new one only when the way changes or he is
+nearly there, and between them only the speed (`0x5FC0C0`). Outside the game: 36 of 5268 frames standing or rushing, before it 2006. NOT in the game yet.
+
 The 20 moves in the list at movement part `+0x78`, by class name (TESTED, read live 2026-12-30): 0 SitDown, 1 StandUp, 2 EnterCar, 3 ExitCar,
 4 EnterHiding, 5 ExitHiding, 6 ExitCover, 7 Walk, 8 Stand, 9 FleeFromCar, 10 Reposition, 11 Strafe, 12 GetUp, 13 PedestrianWander, 14 Climbable,
 15 EnterTrolleyCar, 16 ExitTrolleyCar, 17 Spline, 18 ShuffleCar, 19 GetOutOfTheWay. `tools/record_climb.py` records them with the state.
@@ -428,6 +440,7 @@ Person means `ActorInstance`. OnFoot is `person +0x1A60`, Climbing is `person +0
 | Function | What | How it is called |
 |---|---|---|
 | `0x542240` | put a person on a spot, the light way: bodies, grid and position | `eax` = 4 numbers on a 16 byte boundary, stack: person (ret 4). The game uses it for people who are not you |
+| `0x542190` | the same again, for people on foot and on ladders. It leaves out the call to `0x406520` with the physics body, which is scrambled (THEORY: that one sets the speed) | `eax` = 4 numbers on a 16 byte boundary, stack: person, 1, 0 (ret 0xC). Used every frame since run 7 |
 | `0x542080` | the same with a rotation | `ecx` = person, stack: matrix (ret 4) |
 | `0xC32180` | is there something to jump over from here | `eax` = kinds, `0x28` walking or `0x3C` faster, `ecx` = direction, stack: spot, `person +0xC20`. The caller cleans up. Gives a jump or 0 |
 | `0x5CC0A0` | try to jump | `ecx` = OnFoot, 5 yes or no values (ret 0x14), `al` = did it |
@@ -438,12 +451,16 @@ Person means `ActorInstance`. OnFoot is `person +0x1A60`, Climbing is `person +0
 
 - Someone who is not you jumps only with: OnFoot `+0x1E` bit `0x10`, a jump waiting at `person +0x6FC`, a path at `person +0xFE0` whose state is 2, and nobody on the landing spot.
   The function that looks at the path state, `0x405D40`, is scrambled in the file. That it reads path `+0xEC` is a THEORY from the places that call it.
-- A jump: a point every `0x30` bytes from `+0`, how many at `+0x120`, usable at `+0x121`, sections at `+0x12C` and `+0x130`. The last point is where it lands. While it lasts, OnFoot `+0x1C` is 1.
+- A jump: a point every `0x30` bytes from `+0`, how many at `+0x120`, usable at `+0x121`, sections at `+0x12C` and `+0x130`. The last point is where it lands. The points are measured from an origin at `+0x140` (READ), so
+  a landing spot taken from them is an offset and no place in the world. That is why every jump message of run 7 was refused (SEEN, 20 to 27 per jump). FOR TOXIC, found by both sides. While it lasts, OnFoot `+0x1C` is 1.
 - Climbing: `+0x28` the end he got on, `+0x34` metres up, `+0x20` what he does, `+0x24` what he does next: 2 still, 3 up, 4 down, 5 slide, 6 getting off at the top, 7 at the bottom.
   The bit with value 4 in `+0x8A` makes the game leave `+0x24` alone. An end has its spot at `+0x70` and its ladder at `+0x80`.
 
 ### Turning, falling, dying (READ 2026-12-30, not seen in the game yet, used by `plugin/puppet.cpp`)
 - The three lines of a person's rotation are at `+0x1A0`, `+0x1B0`, `+0x1C0`. The last one is the way they look. The game's own function to set them, `0x542370`, only copies three lines.
+- The way the game WANTS them to look is at movement part `+0x40` (person `+0xE80`), 0 when it wants nothing (READ). `0x6000F0` sets it: `esi` = movement part, stack: direction (ret 4), used in 80 places.
+  The stand move (`0x618210`) turns them there with steps, `0x600950` ends it when they look that way, and `0x5FFE80` with 1 clears it. Setting the rotation by hand does not change what the game wants, so it turns them back.
+  Something to look at, at movement part `+0x1A4`, seems to win over it when person `+0xBC2` bit 3 is set (THEORY, the log says both now). `Follow::Face` asks the game and turns him by hand only if that does not help within 1.5 s. NOT in the game yet.
 - What a person does, more of the numbers for `0x540960`: 2 dead (`+0x1830`), 11 falling (`+0x1860`), 17 a small scene (`+0x1B18`). From 17 the game goes to 0 first and then to 7, see `0x53D000`.
 - `0x540310` lets somebody fall. Stack: person, 0. The caller cleans up. It uses `root.global.falls.shot_default` and sets bit `0x10` at person `+0x1D72`. The next update of that person (`0x540F80`) then starts the fall.
 - `0x5BCBC0` (`eax` = the falling part) is what the game calls when something hits somebody who is falling already. It looks if their health is 0 and passes that on. THEORY: with health 0 they stay down. We give it 0 for that one call, and put the health back.

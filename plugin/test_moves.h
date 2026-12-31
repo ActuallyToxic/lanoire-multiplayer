@@ -21,6 +21,15 @@ void __cdecl GotSet(const float* p, DWORD who) {
     memcpy(at, p, 12);
     if (*(DWORD*)(who + 0x18C) == who + 0x1860) *(float*)(who + 0x1870) = 0;   // pulled at, he does not get up
 }
+static float m_mind[2];
+static DWORD m_who, m_faces;
+void __cdecl GotFace(const float* way, DWORD mover) {
+    m_faces++;
+    if ((DWORD)way & 15 || fabsf(way[0] * way[0] + way[2] * way[2] - 1) > 0.01f || way[1]) m_wrong++;
+    m_who = mover - 0xE40;
+    m_mind[0] = way[0]; m_mind[1] = way[2];
+}
+void MoveFace(); void MoveNudge();
 void __cdecl GotLimp(DWORD fall) {
     m_limps++;
     if (*(float*)(fall - 0x1860 + 0x9E0) > 0) m_wrong++;
@@ -52,6 +61,8 @@ void MoveSet(); void MoveFind(); void MoveClimb(); void MoveChange();
 }
 __asm__(".intel_syntax noprefix\n"
         ".globl _MoveSet\n_MoveSet:\n push dword ptr [esp+4]\n push eax\n call _GotSet\n add esp, 8\n ret 4\n"
+        ".globl _MoveNudge\n_MoveNudge:\n cmp dword ptr [esp+8], 1\n jne 1f\n cmp dword ptr [esp+12], 0\n jne 1f\n push dword ptr [esp+4]\n push eax\n call _GotSet\n add esp, 8\n 1: ret 12\n"
+        ".globl _MoveFace\n_MoveFace:\n push esi\n push dword ptr [esp+8]\n call _GotFace\n add esp, 8\n ret 4\n"
         ".globl _MoveFind\n_MoveFind:\n push dword ptr [esp+8]\n push dword ptr [esp+8]\n push ecx\n push eax\n call _GotFind\n add esp, 16\n ret\n"
         ".globl _MoveClimb\n_MoveClimb:\n push dword ptr [esp+20]\n push dword ptr [esp+20]\n push dword ptr [esp+20]\n push dword ptr [esp+20]\n push dword ptr [esp+20]\n"
         " push eax\n call _GotClimb\n add esp, 24\n ret 20\n"
@@ -88,9 +99,9 @@ static Moves FakeMoves() {
     m_sets = m_finds = m_jumps = m_climbs = m_changes = m_wrong = m_falls = m_limps = 0;
     m_no_jump = m_other_jump = m_refuse = m_no_ladder = m_no_getup = false;
     m_farthest = m_anchor = 0;
-    m_jumper = 0;
+    m_jumper = m_who = m_faces = 0;
     *(DWORD*)(m_ladder + 0x80) = (DWORD)m_ladder;
-    return {(DWORD)MoveSet, (DWORD)MoveFind, (DWORD)&MoveJump, (DWORD)&m_list, (DWORD)&MoveFindClimb, (DWORD)&MoveClean, (DWORD)MoveClimb, (DWORD)MoveChange, (DWORD)&MoveFall, (DWORD)MoveLimp};
+    return {(DWORD)MoveSet, (DWORD)MoveFind, (DWORD)&MoveJump, (DWORD)&m_list, (DWORD)&MoveFindClimb, (DWORD)&MoveClean, (DWORD)MoveClimb, (DWORD)MoveChange, (DWORD)&MoveFall, (DWORD)MoveLimp, (DWORD)MoveNudge, (DWORD)MoveFace};
 }
 // The made-up game's own part of a frame: a jump takes 1.2 s and goes 2 m up, a climb goes 1.2 m a second.
 static void MoveFrame(DWORD who, float dt, float height) {

@@ -88,7 +88,7 @@ void Together::Dress(const char* no, bool there, DWORD player, DWORD partner, DW
 // The host says what time of day it is, the guest's game follows. Each keeps its own date.
 void Together::Time(DWORD player, DWORD now) {
     DWORD st = player ? Read(player + 0x18C) : 0;
-    if (!player || (st != player + 0x1A60 && st != player + 0x1CC4)) awake = now;   // a load, a scene or a menu: leave the time alone
+    if (!player || (st != player + 0x1A60 && st != player + 0x1CC4 && st != player + 0x16D0 && st != player + 0x1860)) awake = now;   // a load, a scene or a menu: leave the time alone
     int mine = clock && now - awake >= 3000 ? DaySecond(*clock) : -1;
     if (mine < 0 || !hello.heard || !hello.open || hello.their_front == 2) return;
     if (role == HOST) {

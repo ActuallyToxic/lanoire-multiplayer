@@ -12,9 +12,13 @@ struct Moves {             // addresses of the game's functions. set 0: not foun
     DWORD clean, climb;    // get ready for it, get on it
     DWORD change;          // change what a person is doing
     DWORD fall, limp;      // let somebody fall; let somebody who fell stay down
+    DWORD nudge, face;
 };
 bool FindMoves(DWORD slide, Moves* m);                          // false: something is different, and then *m is empty
 void SetSpot(const Moves& m, DWORD who, const float* p);
+void Nudge(const Moves& m, DWORD who, const float* p);
+void FaceWay(const Moves& m, DWORD who, const float* face);
+float LooksOff(DWORD who, const float* face);
 bool InJump(DWORD who);                                         // on foot and in the air by the game's own jump
 const char* JumpNow(const Moves& m, DWORD who, const Trick& a);   // 0: he jumps. Else why not
 const char* ClimbOn(const Moves& m, DWORD who, const Trick& a, const Doing::Step& s);

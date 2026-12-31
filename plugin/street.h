@@ -60,7 +60,7 @@ private:
         bool Has(DWORD x) const;
     };
     struct Known { DWORD it, type; WORD id; float at[3], told[3], turn, v[3]; double seen, moved, named, spoke; bool went; };
-    struct Car { WORD id; bool used, named, rests, sat, lent; StreetCar is; StreetSpot s; float turn; double t, heard, tried, put, since; DWORD it; };
+    struct Car { WORD id; bool used, named, rests, sat, lent, loose; StreetCar is; StreetSpot s; float turn; double t, heard, tried, put, since; DWORD it; };
     struct Man { WORD id; bool used, named, walks, lies; StreetMan is; StreetSpot s; double t, heard, tried, told, put, fell, since; DWORD it; float to[3]; };
     struct Name { DWORD hash, it; };
     Known* Knows(Known* k, int most, DWORD it, DWORD type, const float* at, double now);
@@ -82,6 +82,9 @@ private:
     bool MakeCar(Car& c, double now);
     void Seat(Car& c, double now);
     void MoveCar(Car& c, DWORD player, double now, float dt);
+    bool Loosen(Car& c, DWORD player, bool goes, float away);
+    int loosened, got_in;
+    DWORD sits;
     void Unseat(DWORD car);
     void GiveCar(Car& c);
     bool MakeMan(Man& m, double now);

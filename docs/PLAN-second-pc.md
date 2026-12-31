@@ -311,7 +311,31 @@ Over 6 minutes connected, no crash, two deaths, filmed on both PCs. Seen in the 
 | Ladders | Up together, 0.08 m off. Down: the host saw him drop off and lie there for 4 s. FOR TOXIC |
 | Walking on the spot | The host saw it while the guest stood still, 20:01:28 to 20:01:47. Changed in bc454f7, if that was the cause is a THEORY |
 
-### Seventh run: what to try
+### Seventh run, 2026-12-30, 21:12 to 21:22, main 3a8e405 (b3b435d on the host's PC, the same code)
+No crash, filmed on both PCs, all four logs are there. The videos were looked at frame by frame where he jitters.
+
+| What | Result |
+|---|---|
+| Where the partner is | 0.02 m off standing, 0.23 walking, 0.41 running, on average |
+| Where he looks | Much better, said the user. 20 to 26 degrees off in the logs |
+| Name tags | Seen on both PCs |
+| Jitter while walking | He stands dead still for 8 to 13 frames, then shoots ahead. Changed, see docs/MAP.md "Walking" |
+| Twitching while standing | About once a second the game turns him one way and we turn him back. Not alt-tab itself. Changed, see docs/MAP.md "Turning" |
+| The guest and street cars | Never got into one with the normal key, only with F6. Changed, the cause is a THEORY |
+| Fences | No jump was copied, every message was refused. FOR TOXIC |
+| Ladders | At most 0.30 m off. When the host climbed longer than 5 s the guest's street was thrown away, 3 times. Changed: climbing and falling do not count as a load any more |
+
+### Eighth run: what to try
+Both connected from start to end, free roam, about 15 minutes, both with the new version. Film both screens if you can. Logs first after it.
+1. Walk next to each other, then run, with turns and stops. **Does he glide along with moving legs, or still stop and rush?**
+2. Stand still for half a minute, look another way than you came from, a few times. **Does he twitch?** Then the same with one of you out of the window.
+3. The guest walks to a **parked car** and gets in with the normal key, not F6. Then to a car with a driver at a red light. **Does it work?** Then drive off, the host looks.
+4. The host climbs a ladder and stays on it for 10 seconds. **Does the guest still see the same cars and people?**
+5. What is left of the seventh run: same colours, taking a car with people in it, the name tag in menus and scenes.
+
+In the log: "you are next to a car, so it can be driven", "you got into one of your friend's street cars", "you came next to a street car", "The game was asked to turn him", "the game wants him to look", "his own legs did", "Your own street is back".
+
+### Seventh run: what was to try
 Run 6 (2026-12-30) was filmed on both PCs and compared picture by picture. The street, the friend's car and riding along worked. These are new since then.
 Both connected from start to end, free roam, about 15 minutes. Both need the new version. Keep both logs from both PCs.
 1. Stand face to face on a busy street. **Same cars, same colours?** Name a few to each other.

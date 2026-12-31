@@ -34,7 +34,8 @@ struct Follow {
     double jump_off, climb_off;        // how far off he was during those, added up
     int falls, deaths, raised;         // times he fell with them, times they died, times he had to be put on his feet
     double turned; int turns;          // how far his face was turned away from theirs, added up
-    struct { double own, they; } steps[2];   // metres he went with his own legs and they went, while he was not moved by us and while he was
+    struct { double own, they; } steps;
+    int asked, by_hand;
     int acts;                          // small scenes that were stopped because they walked on
     int walked_on;
     int orders, begins, failed, far_;  // failed: orders the game found no way for. far_: too far off, so put there in one go
@@ -60,8 +61,13 @@ private:
     DWORD knock_at;
     bool with, limp, dead;             // dead: this fall of theirs is already counted as a death
     DWORD fall_step; int fall_lines;
-    bool pull, have_spot, same_fall;
+    bool have_spot, same_fall;
     float pace, spot[3];
+    float put[3], lag[3];
+    DWORD glide_at;
+    struct { float to[3], way[2], ratio; DWORD at; } sent;
+    float asked_face[2]; DWORD asked_at, off_since;
+    void Face(BYTE state, DWORD ms, DWORD now, bool often);
     void Legwork(DWORD ms);
     float face[2];
     bool Lying(const float* want, BYTE state, bool lost, DWORD player, DWORD ms, DWORD now);
