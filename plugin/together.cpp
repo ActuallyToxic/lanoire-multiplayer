@@ -9,7 +9,7 @@ bool Together::GotBody(void* me, const BYTE* data, int size, DWORD now) {
     Body b;
     if (!Unpack(data, size, &b)) {
         int time = UnpackClock(data, size);
-        if (time < 0) return t.ride && t.ride->game && t.ride->Take(data, size);
+        if (time < 0) return t.follow.TakeTrick(data, size) || (t.ride && t.ride->game && t.ride->Take(data, size));
         if (t.role == GUEST) t.their_time = time;
         return true;
     }
@@ -228,11 +228,17 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
         their_front = hello.their_front;
         Log(their_front == 2 ? "Your friend ended it" : their_front ? "Your friend is back in the game" : "Your friend left the game's window");
     }
+    bool move = me && telling.Look(player, now);       // every frame, so the start of a jump is not missed
     if (me && hello.open && hello.heard && now - sent >= 50) {
         sent = now;
-        BYTE b[kBodySize];
+        BYTE b[kBodySize], a[kTrickSize];
         Pack(BodyOf(player, ++count, now), b);
         Send(hello.link, b, kBodySize, false);
+        if (move) {
+            telling.act.count = count;
+            PackTrick(telling.act, a);
+            Send(hello.link, a, kTrickSize, false);
+        }
     }
 
     Time(me ? player : 0, now);

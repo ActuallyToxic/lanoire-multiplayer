@@ -9,6 +9,7 @@ struct Disguise {
     void Off(const Looks& g, const char* why, bool there, DWORD player, DWORD partner);
     void Watch(const Looks& g, bool there, DWORD player, DWORD partner, DWORD now);   // once a frame while on
 private:
-    DWORD said, wait;
+    DWORD said, wait, looked;
+    int wrong, right, again;   // seconds it was not right, and was; how often it was put on again. A minute right: counted from 0 again
     bool was;
 };

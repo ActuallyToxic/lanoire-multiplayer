@@ -110,6 +110,7 @@ void Start() {
     if (!slot || !SteamFound() || !FindGame(&g_game, &g_legs, &g_looks)) { Log("The game or its Steam file was not as expected. Doing nothing."); return; }
     g_can_stay = FindFocus((DWORD)GetModuleHandleW(0) - 0x400000, &g_focus);
     if (!g_can_stay) Log("The game stops when you leave its window, so stay in it");
+    if (!FindMoves((DWORD)GetModuleHandleW(0) - 0x400000, &g_legs.moves)) Log("The functions for an exact spot, jumps and ladders were not found, so the partner only walks");
     g_party.Begin(g_game, g_legs, g_looks);
     if (FindClock((DWORD)GetModuleHandleW(0) - 0x400000, &g_clock)) g_party.both.clock = &g_clock;
     else Log("The time of day was not found, so it is not shared");

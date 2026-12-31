@@ -1,12 +1,13 @@
 // Makes a person walk with the game's own movement functions, and records and replays a path.
 #pragma once
-#include <windows.h>
+#include "puppet.h"
 
 struct Legs {          // addresses of the game's functions
     DWORD go;          // go to a point
     DWORD speed;       // set walk, jog, run or sprint
     DWORD stop;        // stop walking
     DWORD end_idle;    // the idle behaviour's own "I am ending" step
+    Moves moves;       // the exact spot, jumps and ladders
 };
 enum { STAND = -2, WALK = 0, JOG = 1, RUN = 2, SPRINT = 3 };   // the game's own numbers
 

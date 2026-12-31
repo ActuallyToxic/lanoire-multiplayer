@@ -23,5 +23,6 @@ DWORD Linked(const Looks& g, DWORD slot);              // the object a 2-byte li
 const char* ReadLook(const Looks& g, DWORD person, Look* out);   // 0 when fine, else the reason
 const char* SwapLooks(const Looks& g, DWORD player, DWORD partner, Swap* s);
 bool UndoLooks(const Looks& g, Swap* s);               // false if a person was gone, the other one is still put right
+bool PutAgain(const Looks& g, Swap* s);                // a load gave the clothes back: put them on again. true when it took
 bool StillSwapped(const Looks& g, const Swap& s);
 void NameOf(DWORD object, char* out, int size);

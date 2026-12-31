@@ -19,6 +19,46 @@ int main() {
         Check("  walking under 1.5 m, running under 3 m", o[1].n > 500 && o[2].n > 50 && o[1].sum / o[1].n < 1.5 && o[2].sum / o[2].n < 3);
         Check("  each partner stands where the friend really is", Off(c) < 1.5f);
     }
+    // Jumps and ladders, both ways, with 3 of 100 messages lost: 10 each.
+    alignas(16) static BYTE system[0x180];
+    for (int c = 0; c < 2; c++) {
+        int before = t[!c].follow.jumps, put = places[!c], wrong = 0;
+        float worst = 0;
+        for (int i = 0; i < 10; i++) {
+            float dir = i & 1 ? -1 : 1;                         // there and back: over 50 m apart they let go, and that is right
+            Walk(c, 0, 2.8f * dir); Go(1.5f + i * 0.007f);
+            float* p = At(c, 0), y = p[1], z = p[2];
+            memset(system, 0, sizeof system);
+            for (int k = 0; k < 4; k++) { float* f = (float*)(system + 0x30 * k); f[0] = p[0]; f[1] = y; f[2] = z + k * dir; }
+            system[0x120] = 4; *(DWORD*)(system + 0x12C) = (DWORD)m_section;
+            Set(c, 0, 0x165C, (DWORD)system); body[c][0][0x1A7C] = 1; Walk(c, 0, 0);
+            for (int f = 1; f <= 72; f++) { float k = f / 72.0f; p[1] = y + 8 * k * (1 - k); p[2] = z + 3 * k * dir; Go(0.016f); }
+            body[c][0][0x1A7C] = 0; Walk(c, 0, 2.8f * dir); Go(1); Walk(c, 0, 0); Go(1.5f);
+            worst = fmaxf(worst, Off(!c)); wrong += fabsf(At(!c, 1)[1] - p[1]) > 0.1f;
+        }
+        printf("     PC %d jumped 10 fences: his partner on the other PC %d with him, at the end at most %.2f m off\n", c + 1, t[!c].follow.jumps - before, worst);
+        Check("  every jump is made on the other PC, nobody is put anywhere", t[!c].follow.jumps - before == 10 && places[!c] == put && !wrong && worst < 0.7f && !m_wrong);
+        before = t[!c].follow.climbs;
+        for (int i = 0; i < 10; i++) {
+            float *p = At(c, 0), *e = (float*)(m_ladder + 0x70), foot = p[1];
+            BYTE* l = body[c][0] + 0x16D0;
+            memcpy(e, p, 12);
+            Set(c, 0, 0x18C, (DWORD)l); *(DWORD*)(l + 0x28) = (DWORD)m_ladder; *(DWORD*)(l + 0x20) = 0x13; *(float*)(l + 0x34) = 0; Go(0.4f);
+            *(DWORD*)(l + 0x20) = UP;
+            for (float up = 0; up < 5; up += 0.02f) { *(float*)(l + 0x34) = up; p[1] = foot + up; Go(0.016f); }
+            *(DWORD*)(l + 0x20) = OFF_TOP; Go(0.4f); p[1] = foot + 5;
+            Set(c, 0, 0x18C, P(c, 0) + 0x1A60); Walk(c, i & 1 ? -1 : 1, 0); Go(1); Walk(c, 0, 0); Go(1.5f);
+            worst = fmaxf(worst, Off(!c)); wrong += fabsf(At(!c, 1)[1] - p[1]) > 0.1f;
+        }
+        printf("     and 10 ladders: %d with him, at the end at most %.2f m off\n", t[!c].follow.climbs - before, worst);
+        Check("  every ladder is climbed on the other PC, nobody is put anywhere", t[!c].follow.climbs - before == 10 && places[!c] == put && !wrong && worst < 0.7f && !m_wrong && !m_changes);
+    }
+    look_lost[1] = true; Go(2); int early = again[1]; Go(4);
+    Check("the guest's clothes are gone, as after a load: put on again after 3 seconds, one time", !early && again[1] == 1 && Says(1, "now it is put on again"));
+    look_lost[1] = look_stuck = true; Go(60);
+    Check("  it does not take: tried 10 times, then left alone", again[1] == 10);
+    look_lost[1] = look_stuck = false; Go(62); look_lost[1] = true; Go(5);
+    Check("  a minute right, then another load: put on again", again[1] == 11 && !look_lost[1]);
     One(0, KEY_END); Go(2);
     Check("host ends it: it lets go, closes, and says PASS", !t[0].role && !held[0] && Says(0, "RESULT: PASS"));
     Check("guest: told so, partner let go, own look back, still waiting", t[1].role && !held[1] && undressed[1] == 1 && Says(1, "Your friend ended it"));

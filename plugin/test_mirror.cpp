@@ -85,9 +85,6 @@ static bool Jumped(const float (*j)[4], int n, DWORD phase) {
         if (m.hop.on) ok &= fabsf(a.known[1] - 50) < 0.5f && fabsf(a.aim[1] - 50) < 0.5f && fabsf(a.want[1] - 50) < 0.5f;
     }
     float dx = a.known[0] - 100 - j[n - 1][1], dz = a.known[2] - 200 - j[n - 1][3];
-    // and the jump itself: from the ground on this side to the ground on the other
-    const Mirror::Jump& k = m.jumps[0];
-    ok &= m.waiting == 1 && k.up > 1.7f && k.up < 2.2f && fabsf(k.from[1] - 50) < 0.5f && fabsf(k.to[1] - 50) < 0.3f && Flat(k.from, k.to) > 1.9f && Flat(k.from, k.to) < 6.5f;
     return ok && m.hops == 1 && !m.hop.on && sqrtf(dx * dx + dz * dz) < 0.1f && isfinite(a.v[0]) && isfinite(a.v[1]);
 }
 struct Result { float avg[3], worst[3], start; int starts, failed; };
@@ -188,6 +185,37 @@ int main() {
         if (Unpack(b, kBodySize, &out)) for (float v : out.p) all &= fabsf(v) < 20000;
     }
     Check("a million random messages: nothing bad gets through", all);
+
+    BYTE c[kTrickSize];
+    Trick j = {JUMP, 200, 1, 9, 77, {1, 2, 3}, {1, 2, 6}, {0, 1}, 0, 0xABCD}, l = {CLIMB, 7, UP, 9, 77, {1, 2, 3}, {}, {}, 4.5f, 0}, g = {};
+    PackTrick(j, c); all = UnpackTrick(c, kTrickSize, &g) && !memcmp(&g, &j, sizeof g);
+    PackTrick(l, c); all &= UnpackTrick(c, kTrickSize, &g) && !memcmp(&g, &l, sizeof g);
+    Check("a jump and a climb come out as they went in", all);
+    all = true;
+    for (int i = 0; i < 6; i++) { BYTE x[kTrickSize]; memcpy(x, c, sizeof x); x[i] ^= 0x40; all &= !UnpackTrick(x, kTrickSize, &g); }
+    for (int i = 0; i < 100; i++) if (i != kTrickSize) { BYTE big[100] = {}; memcpy(big, c, kTrickSize); all &= !UnpackTrick(big, i, &g); }
+    Trick q = j; q.to[1] = NAN; PackTrick(q, c); all &= !UnpackTrick(c, kTrickSize, &g);
+    q = j; q.way[0] = 1; PackTrick(q, c); all &= !UnpackTrick(c, kTrickSize, &g);
+    q = j; q.to[0] = 60; PackTrick(q, c); all &= !UnpackTrick(c, kTrickSize, &g);
+    q = l; q.up = INFINITY; PackTrick(q, c); all &= !UnpackTrick(c, kTrickSize, &g);
+    q = l; q.kind = 3; PackTrick(q, c); all &= !UnpackTrick(c, kTrickSize, &g);
+    q = l; q.what = 60; PackTrick(q, c); all &= !UnpackTrick(c, kTrickSize, &g);
+    Check("wrong marks, sizes and numbers in it are refused", all);
+    for (int i = 0; i < 1000000; i++) {
+        PackTrick(i & 1 ? j : l, c);
+        for (int k = 6; k < kTrickSize; k++) if (k < 9 || k > 11) c[k] = (BYTE)rand();
+        if (UnpackTrick(c, kTrickSize, &g)) { for (float f : g.spot) all &= fabsf(f) < 20000; for (float f : g.to) all &= fabsf(f) < 20000; all &= g.up < 200 && g.what <= 0x14; }
+    }
+    Check("a million random ones: nothing bad gets through", all);
+    static Doing d;
+    Doing::Step st;
+    d.Clear();
+    for (DWORD i = 0; i < 100; i++) { l.clock = 5000 + i * 60; l.up = i * 0.07f; d.Take(l); }
+    Check("a climb is blended, and over a quarter second after the last word", d.Climbing(5000 + 90 * 60 + 30, &st) && fabsf(st.up - 6.335f) < 1e-3f && !d.Climbing(5000 + 99 * 60 + 251, &st) && !d.Climbing(100, &st));
+    d.Take(j); d.done = true; d.Take(j);
+    Check("the same jump told twice is one jump", d.done && d.any);
+    j.n++; j.clock += 900; d.Take(j);
+    Check("the next one is a new one", !d.done);
 
     static Mirror m;
     float p[3], v[2];

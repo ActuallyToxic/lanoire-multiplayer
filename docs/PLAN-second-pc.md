@@ -240,7 +240,7 @@ All four files are on the branch `logs`, folder `runs/run04_2026-12-30_1722_59fc
 | First death | The guest ran the host over. Both games took it as a death, 2.4 s apart, and both restarted |
 | Second death | Only on the guest's PC: the partner died there and the guest's game restarted. The host was not hurt |
 | Time of day | Right after a restart the host's game says 12:00 for a moment. The guest got that, then the right time |
-| Looks | After the first restart the clothes were changed back by the game, and it stayed wrong. Not fixed yet |
+| Looks | After the first restart the clothes were changed back by the game, and it stayed wrong. Built after it, NOT TESTED: three seconds wrong and the clothes are put on again |
 
 **Fixed after it, NOT TESTED in the game:** the partner can not die in your game any more, only your friend's own game decides that. A partner in a story car works, see
 [PLAN-cars-and-time.md](PLAN-cars-and-time.md). The time of day waits 3 seconds after the game stood still.

@@ -1,4 +1,5 @@
-// Makes the partner walk where the messages say the other player is. The F2 mirror and the two-PC plugin both use it.
+// Puts the partner where the messages say the other player is, every frame, and lets him make the same jumps and climbs.
+// The F2 mirror and the two-PC plugin both use it.
 #pragma once
 #include "mirror.h"
 #include "place.h"
@@ -8,7 +9,7 @@ bool Following(DWORD partner);                       // is the game's own "follo
 Body BodyOf(DWORD player, DWORD count, DWORD now);   // what to send about this player
 void PutOn(const Game& g, DWORD player, DWORD partner, const float* spot);   // a spot the other player walked over
 
-// Tries one cure after another when they should walk but do not move. Call Run 5 times a second.
+// For the F7 copy of a walk. Tries one cure after another when they should walk but do not move. Call Run 5 times a second.
 struct Cure {
     int stage, put;        // the last cure tried; how often they had to be put on the path
     float from[3];
@@ -23,48 +24,39 @@ struct Follow {
     DWORD say;             // milliseconds between lines in the log
     DWORD partner;         // who is being steered, 0: nobody
     Mirror mirror;         // give it every message, also while nobody is steered
+    Doing doing;           // their jumps and climbs
     struct { double sum; int n; float worst; } off[3];   // the other player standing, walking, running
-    int jumps, climbs;     // by the partner, after the other player
-    int crossed, helped, turned;   // fences the other player jumped: the partner got over alone, was put over, or they jumped back before he was
-    int orders, begins, failed, slow;   // failed, slow: orders the game found no way for, or was still working on at the next one
-    DWORD far_;
-    int sunk;              // how often the partner stayed up while the other player sank into the ground
-    float fastest;
-    bool distant;
-    float reach, gone_far;
-    int bare, moved;
-    void Vanished(DWORD now);
-    struct { int n, quick; double after, off; } starts;   // runs: how many, how many got up to speed within 3 s, after how long, worst distance
-    Cure cure;
-
+    int jumps, own, carried;           // jumps made with them, made without being told, and jumps over which he was only moved
+    int climbs, unclimbed;             // ladders climbed with them, and those he could not get on
+    int knocked;                       // times he was knocked down or fell while they stood
+    double jump_off, climb_off;        // how far off he was during those, added up
+    int orders, begins, failed, far_;  // failed: orders the game found no way for. far_: too far off, so put there in one go
+    bool distant;                      // they are so far away that he cannot walk there: he is moved along, once a second
+    float reach, gone_far;             // how far away he may be moved; the furthest he was
+    int bare, moved;                   // times there was no ground under him there; times he was moved along
+    void Vanished(DWORD now);          // call it when the game took him away
+    double pushed, went;               // metres he was moved by us, and metres they went
     void Clear(const Game& g, const Legs& l, const char* who, DWORD say);
     void Begin(DWORD partner, DWORD now);
+    bool TakeTrick(const BYTE* data, int size);        // false: not a message about a jump or a climb
     const char* Step(DWORD player, DWORD now);       // once a frame. 0: fine, else why it has to end. Then call End
     void End(bool touch);                            // touch false: the partner is gone, so only let go
     void Numbers();
 private:
-    DWORD t0, tick, said, spoke;
-    DWORD moved_at, lost_at;
+    DWORD t0, tick, frame, said, moved_at, lost_at;
     float moved_to[3];
     bool Far(DWORD player, const float* at, DWORD now);
     int was, off_foot;
-    Hop hop;
-    bool climbing;
-    bool crossing, again, roomy;       // on the way over a fence; asked a second time; just over one, so further behind than usual
-    DWORD cross_at, cross_ms, roomy_at, hops;
-    int cross_jumps;
-    bool Cross(DWORD player, const float* at, float d, float fast, DWORD now);   // true: busy with a fence, give no other orders
-    DWORD climb_at;
-    float climb_from;
-    int no_way;                        // orders in a row without a way, while the other player is lower
-    float low;                         // how low they were, and since when they are about there
-    DWORD low_at;
-    bool waiting;
-    float before[3], sent[3];
+    bool jumping, told, endless, quiet, on_ladder, tried;     // told: we started this jump. endless: it did not end in 4 seconds, so he is moved again. tried: this climb was tried and did not work
+    DWORD jump_at, climb_at, climb_seen, fell;       // fell: since when he is down, 0: he is not
+    BYTE climb_n;
+    Doing::Step step;      // the last thing they did on the ladder
+    float worst, climb_from, last[3];
+    bool have_last;
     Ahead look;
-    DWORD run_at, run_quick;
-    float run_off;
-    bool running, timing;              // timing: in the first 3 seconds of a run
-    bool have, quiet;
-    void RunStart(float fast, float going, float d, DWORD now);
+    bool Ladder(DWORD player, DWORD t, DWORD st, const float* want, bool lost, DWORD ms, DWORD now);   // true: busy with it, move him no other way
+    bool Jump(DWORD t, DWORD st, const float* want, DWORD now);
+    void Force(DWORD player, const float* want, BYTE state, DWORD ms);
+    void Walk(DWORD player, const float* want, BYTE state, bool lost, DWORD t, DWORD now);
+    void Stop();
 };

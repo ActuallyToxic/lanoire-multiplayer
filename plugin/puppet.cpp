@@ -1,0 +1,158 @@
+#include "puppet.h"
+#include "place.h"
+#include "support.h"
+#include "walk.h"
+#include <math.h>
+#include <string.h>
+
+// These take values in registers, so they need small stubs.
+//   set:       eax = 4 numbers on a 16-byte boundary, the person on the stack, the function removes it
+//   find_jump: eax = which kinds, ecx = direction, 2 values on the stack, the caller removes them
+//   climb:     eax = the end of the ladder, 5 values on the stack, the function removes them
+//   change:    esi = the person, 2 values on the stack, the function removes them
+extern "C" void __cdecl CallSet(DWORD fn, DWORD who, const float* spot);
+extern "C" DWORD __cdecl CallFindJump(DWORD fn, DWORD kinds, const float* way, const float* spot, DWORD filter);
+extern "C" void __cdecl CallClimb(DWORD fn, DWORD end, const DWORD* five);
+extern "C" void __cdecl CallChange(DWORD fn, DWORD who, DWORD state);
+__asm__(".intel_syntax noprefix\n"
+        ".globl _CallSet\n_CallSet:\n"
+        "push ebp\n mov ebp, esp\n push ebx\n push esi\n push edi\n"
+        "push dword ptr [ebp+12]\n mov eax, [ebp+16]\n mov ecx, [ebp+8]\n call ecx\n"
+        "lea esp, [ebp-12]\n pop edi\n pop esi\n pop ebx\n pop ebp\n ret\n"
+        ".globl _CallFindJump\n_CallFindJump:\n"
+        "push ebp\n mov ebp, esp\n push ebx\n push esi\n push edi\n"
+        "push dword ptr [ebp+24]\n push dword ptr [ebp+20]\n mov ecx, [ebp+16]\n mov eax, [ebp+12]\n mov edx, [ebp+8]\n call edx\n"
+        "lea esp, [ebp-12]\n pop edi\n pop esi\n pop ebx\n pop ebp\n ret\n"
+        ".globl _CallClimb\n_CallClimb:\n"
+        "push ebp\n mov ebp, esp\n push ebx\n push esi\n push edi\n"
+        "mov edx, [ebp+16]\n mov ecx, 5\n"
+        "2: push dword ptr [edx+ecx*4-4]\n dec ecx\n jnz 2b\n"
+        "mov eax, [ebp+12]\n mov ecx, [ebp+8]\n call ecx\n"
+        "lea esp, [ebp-12]\n pop edi\n pop esi\n pop ebx\n pop ebp\n ret\n"
+        ".globl _CallChange\n_CallChange:\n"
+        "push ebp\n mov ebp, esp\n push ebx\n push esi\n push edi\n"
+        "push 0\n push dword ptr [ebp+16]\n mov esi, [ebp+12]\n mov eax, [ebp+8]\n call eax\n"
+        "lea esp, [ebp-12]\n pop edi\n pop esi\n pop ebx\n pop ebp\n ret\n"
+        ".att_syntax prefix\n");
+
+static const DWORD kState = 0x18C, kSpot = 0x1D0, kWantJump = 0x6FC, kFilter = 0xC20, kPath = 0xFE0, kClimb = 0x16D0, kOnFoot = 0x1A60;
+
+bool FindMoves(DWORD slide, Moves* m) {
+    static const struct { DWORD at; BYTE b[12]; } k[7] = {
+        {0x542240, {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x83, 0xEC, 0x14, 0x53, 0x8B, 0x5D}},
+        {0xC32180, {0x51, 0xD9, 0x05, 0x38, 0xFF, 0x0D, 0x01, 0x0F, 0x57, 0xC0, 0x8B, 0x54}},
+        {0x5CC0A0, {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x6A, 0xFF, 0x68, 0xE1, 0xC6, 0x06}},
+        {0xA1A710, {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x81, 0xEC, 0x84, 0x00, 0x00, 0x00}},
+        {0x685830, {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC, 0x0C, 0x53, 0x8B, 0x5D}},
+        {0x5A7D40, {0x80, 0x7C, 0x24, 0x14, 0x00, 0x53, 0x8A, 0x5C, 0x24, 0x10, 0x55, 0x8B}},
+        {0x540960, {0x83, 0xEC, 0x08, 0x53, 0x8A, 0x9E, 0x70, 0x1D, 0x00, 0x00, 0x55, 0x57}}};
+    memset(m, 0, sizeof *m);
+    for (const auto& f : k) {
+        BYTE now[12], want[12];
+        SIZE_T n = 0;
+        memcpy(want, f.b, 12);
+        if (f.at == 0xC32180) { DWORD a; memcpy(&a, want + 3, 4); a += slide; memcpy(want + 3, &a, 4); }             // these hold an address the loader changed
+        if (f.at == 0x5CC0A0) { DWORD a = 0x106C6E1 + slide; memcpy(want + 9, &a, 3); }
+        if (!ReadProcessMemory(GetCurrentProcess(), (void*)(f.at + slide), now, 12, &n) || n != 12 || memcmp(now, want, 12)) return false;
+    }
+    // The game's own look at a path is scrambled in the file, so its code is written down here: it has to give the number at path + 0xEC.
+    BYTE c[24];
+    SIZE_T n = 0;
+    if (ReadProcessMemory(GetCurrentProcess(), (void*)(0x405D40 + slide), c, 24, &n) && n == 24) {
+        char hex[24 * 3 + 1];
+        for (int i = 0; i < 24; i++) wsprintfA(hex + 3 * i, "%02x ", c[i]);
+        Log("path check: %s", hex);
+    }
+    *m = {0x542240 + slide, 0xC32180 + slide, 0x5CC0A0 + slide, 0x15265D8 + slide, 0xA1A710 + slide, 0x685830 + slide, 0x5A7D40 + slide, 0x540960 + slide};
+    return true;
+}
+void SetSpot(const Moves& m, DWORD who, const float* p) {
+    alignas(16) float to[4] = {p[0], p[1], p[2], *(float*)(who + kSpot + 12)};
+    CallSet(m.set, who, to);
+}
+bool InJump(DWORD who) { return Read(who + kState) == who + kOnFoot && (BYTE)Read(who + kOnFoot + 0x1C) == 1; }
+
+// Is this the jump they made? It has to be usable, and end where theirs ended.
+static bool Same(DWORD c, const Trick& a) {
+    BYTE many = (BYTE)Read(c + 0x120);
+    if (!c || many < 1 || many > 6 || !*(BYTE*)(c + 0x121) || *(BYTE*)(c + 0x122) || !Read(c + 0x12C)) return false;
+    const float* e = (const float*)(c + 0x30 * (many - 1));
+    float x = e[0] - a.to[0], z = e[2] - a.to[2];
+    return x * x + z * z < 1.5f && fabsf(e[1] - a.to[1]) < 1;
+}
+const char* JumpNow(const Moves& m, DWORD who, const Trick& a) {
+    alignas(16) float way[4] = {a.way[0], 0, a.way[1], 0}, spot[4];
+    DWORD c = 0;
+    bool some = false;
+    for (int i = 0; i < 4 && !c; i++) {                // as they ran, then straight to where they landed. For both, their speed first and then the other
+        if (i == 2) {
+            float x = a.to[0] - a.spot[0], z = a.to[2] - a.spot[2], d = sqrtf(x * x + z * z);
+            if (d < 0.3f) break;
+            way[0] = x / d;
+            way[2] = z / d;
+        }
+        for (int k = 0; k < 3; k++) spot[k] = a.spot[k] + 0.01f * way[k];
+        spot[3] = *(float*)(who + kSpot + 12);
+        c = CallFindJump(m.find_jump, (a.what != 0) == !(i & 1) ? 0x3C : 0x28, way, spot, who + kFilter);
+        some |= c != 0;
+        if (!Same(c, a)) c = 0;
+    }
+    if (!c) return some ? "the game finds another jump there" : "the game finds no jump there";
+    // For people who are not you the game wants a jump that is waiting and a path that is ready. It gets both, only for this one call.
+    static BYTE path[0x200];
+    *(int*)(path + 0xEC) = 2;
+    DWORD *want = (DWORD*)(who + kWantJump), *way_to = (DWORD*)(who + kPath), foot = who + kOnFoot, old_want = *want, old_path = *way_to;
+    *want = c;
+    *way_to = (DWORD)path;
+    *(BYTE*)(foot + 0x1E) |= 0x10;
+    typedef BYTE(__attribute__((thiscall)) * Fn)(DWORD, int, int, int, int, int);
+    BYTE did = ((Fn)m.jump)(foot, 1, 1, 1, 0, 0);
+    *want = old_want;
+    *way_to = old_path;
+    if (did && InJump(who)) return 0;
+    Log("  refused: answer %d, foot %02x, speed %ld %ld, moving by %lx, landing %.2f m flat and %.2f m up from theirs", did, *(BYTE*)(foot + 0x1E), (long)Read(who + 0xB90), (long)Read(who + 0xB94),
+        Read(who + 0xB80) - who, Flat((float*)(c + 0x30 * (*(BYTE*)(c + 0x120) - 1)), a.to), ((float*)(c + 0x30 * (*(BYTE*)(c + 0x120) - 1)))[1] - a.to[1]);
+    return "the game did not start it";
+}
+
+const char* ClimbOn(const Moves& m, DWORD who, const Trick& a, const Doing::Step& s) {
+    alignas(16) float spot[4] = {a.spot[0], a.spot[1], a.spot[2], 1};
+    DWORD list = Read(m.climbables);
+    if (!list) return "there is no list of ladders";
+    typedef DWORD(__stdcall * Find)(DWORD, const float*, int, int);
+    DWORD end = ((Find)m.find_climb)(list, spot, 0, 0);
+    if (!end || !Read(end + 0x80)) return "there is no ladder";
+    const float* e = (const float*)(end + 0x70);
+    float x = e[0] - spot[0], y = e[1] - spot[1], z = e[2] - spot[2];
+    if (!(x * x + y * y + z * z < 1)) return "the nearest ladder is another one";
+    DWORD actor = Read(who + 0xC8);
+    if (!actor) return "he has no body";
+    typedef void(__stdcall * Clean)(DWORD, DWORD);
+    ((Clean)m.clean)(actor + 0x30, who);
+    DWORD five[5] = {who + kClimb, 0, s.what == UP || s.what == OFF_TOP || s.what == STILL, s.what == SLIDE, 0};
+    memcpy(&five[1], &s.up, 4);
+    CallClimb(m.climb, end, five);
+    if (Read(who + kState) != who + kClimb) return "the game did not put him on it";
+    ClimbGo(who, s, 0);
+    return 0;
+}
+static bool Moving(DWORD what) { return what >= STILL && what <= SLIDE; }
+void ClimbGo(DWORD who, const Doing::Step& s, DWORD ms) {
+    BYTE* c = (BYTE*)(who + kClimb);
+    c[0x8A] |= 4;                                      // the game leaves "what next" to us
+    DWORD does = *(DWORD*)(c + 0x20), *next = (DWORD*)(c + 0x24);
+    if (!Moving(does)) return;                         // getting off: that is the game's own animation
+    if (Moving(s.what)) *next = s.what;
+    else if (s.what == OFF_TOP) *next = UP;            // he goes on to the end and gets off there himself
+    else if (s.what == OFF_BOTTOM) *next = DOWN;
+    if (!Moving(s.what)) return;
+    float* up = (float*)(c + 0x34);
+    float d = s.up - *up;
+    *up += fabsf(d) > 1.5f ? d : d * (ms >= 150 ? 1 : ms / 150.0f);
+}
+void ClimbFree(DWORD who) { *(BYTE*)(who + kClimb + 0x8A) &= ~4; }
+void ClimbOff(const Moves& m, DWORD who) {
+    ClimbFree(who);
+    CallChange(m.change, who, Read(who + kOnFoot + 4));
+}
+

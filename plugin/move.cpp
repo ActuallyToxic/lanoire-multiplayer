@@ -176,11 +176,12 @@ static void Copy(bool key, const char* no, bool there, DWORD player, DWORD partn
 
 // ---- F2: live mirror. The partner does what you did 2 seconds ago ----
 // Your place goes through the same message, checks and steering a second PC would use. A pretend cable holds each
-// message for 1.8 seconds and drops one in 50, and the steering side plays them 0.2 seconds late.
-static const DWORD kCable = 1800;
+// message for 1.7 seconds and drops one in 50, and the steering side plays them 0.3 seconds late.
+static const DWORD kCable = 1700;
 static bool g_live;
 static Follow g_follow;
-static struct { DWORD at; BYTE b[kBodySize]; } g_cable[64];
+static struct { DWORD at; BYTE b[kBodySize], a[kTrickSize]; bool move; } g_cable[64];
+static Telling g_telling;
 static int g_in, g_out;
 static DWORD g_sent, g_count_out, g_live_t0;
 
@@ -212,11 +213,14 @@ static void Live(bool key, const char* no, bool there, DWORD player, DWORD partn
     if (key) { EndLive("by F2", true, now); return; }
 
     // The sending side.
+    bool move = g_telling.Look(player, now);
     if (now - g_sent >= 50) {
         g_sent = now;
         Body b = BodyOf(player, ++g_count_out, now);
         if (g_count_out % 50 && g_in - g_out < 64) {
             g_cable[g_in % 64].at = now;
+            g_cable[g_in % 64].move = move;
+            if (move) PackTrick(g_telling.act, g_cable[g_in % 64].a);
             Pack(b, g_cable[g_in++ % 64].b);
         }
     }
@@ -224,6 +228,7 @@ static void Live(bool key, const char* no, bool there, DWORD player, DWORD partn
     for (; g_out < g_in && now - g_cable[g_out % 64].at >= kCable; g_out++) {
         Body b;
         if (Unpack(g_cable[g_out % 64].b, kBodySize, &b)) g_follow.mirror.Take(b, now);
+        if (g_cable[g_out % 64].move) g_follow.TakeTrick(g_cable[g_out % 64].a, kTrickSize);
     }
     if (now - minute >= 60000) { minute = now; g_follow.Numbers(); }
     if (const char* why = g_follow.Step(player, now)) EndLive(why, Read(partner + 0x18C) == partner + 0x1A60, now);
@@ -354,6 +359,7 @@ void Start() {
         Log("The game's code was not as expected. Doing nothing.");
         return;
     }
+    if (!FindMoves((DWORD)GetModuleHandleW(0) - 0x400000, &g_legs.moves)) Log("The functions for an exact spot, jumps and ladders were not found, so the partner only walks");
     g_steam = (void(__cdecl*)()) * slot;
     if (!TakeHold() || !SwapOne(slot, (void*)SteamHook)) {
         Log("Could not swap the entry. Doing nothing.");

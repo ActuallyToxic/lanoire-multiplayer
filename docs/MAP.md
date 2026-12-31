@@ -314,6 +314,32 @@ Recorded in the running game with `tools/record_climb.py`, one person playing, t
   guest's PC 10 times for 16 (TESTED, both logs, same version). So he can do it with new spots too, and why he did so much less on one PC is not known. That new spots break the
   run-up is a THEORY, and those 10 jumps speak against it as the only cause.
 
+### Setting a spot, starting a jump, getting on a ladder (READ 2026-12-30, not seen in the game yet, used by `plugin/puppet.cpp`)
+Person means `ActorInstance`. OnFoot is `person +0x1A60`, Climbing is `person +0x16D0`. `person +0x18C` points to the one in use.
+
+| Function | What | How it is called |
+|---|---|---|
+| `0x542240` | put a person on a spot, the light way: bodies, grid and position | `eax` = 4 numbers on a 16 byte boundary, stack: person (ret 4). The game uses it for people who are not you |
+| `0x542080` | the same with a rotation | `ecx` = person, stack: matrix (ret 4) |
+| `0xC32180` | is there something to jump over from here | `eax` = kinds, `0x28` walking or `0x3C` faster, `ecx` = direction, stack: spot, `person +0xC20`. The caller cleans up. Gives a jump or 0 |
+| `0x5CC0A0` | try to jump | `ecx` = OnFoot, 5 yes or no values (ret 0x14), `al` = did it |
+| `0xA1A710` | nearest end of a ladder or pipe | stack: value at `0x15265D8`, spot, 0, 0 (ret 0x10) |
+| `0x685830` | get ready for it | stack: value at `person +0xC8` plus `0x30`, person (ret 8) |
+| `0x5A7D40` | get on it | `eax` = the end, stack: Climbing, metres up, going up, sliding, entering (ret 0x14). With entering 0 he is on it at once |
+| `0x540960` | change what a person does | `esi` = person, stack: type, 0 (ret 8). On foot is type 7 |
+
+- Someone who is not you jumps only with: OnFoot `+0x1E` bit `0x10`, a jump waiting at `person +0x6FC`, a path at `person +0xFE0` whose state is 2, and nobody on the landing spot.
+  The function that looks at the path state, `0x405D40`, is scrambled in the file. That it reads path `+0xEC` is a THEORY from the places that call it.
+- A jump: a point every `0x30` bytes from `+0`, how many at `+0x120`, usable at `+0x121`, sections at `+0x12C` and `+0x130`. The last point is where it lands. While it lasts, OnFoot `+0x1C` is 1.
+- Climbing: `+0x28` the end he got on, `+0x34` metres up, `+0x20` what he does, `+0x24` what he does next: 2 still, 3 up, 4 down, 5 slide, 6 getting off at the top, 7 at the bottom.
+  The bit with value 4 in `+0x8A` makes the game leave `+0x24` alone. An end has its spot at `+0x70` and its ladder at `+0x80`.
+
+### Someone who cannot be harmed (READ 2026-12-30, not seen in the game yet)
+- `Actor +0x1D9` is `GodMode`, the game's own text: "If true, this actor cannot be harmed." The Actor is the pointer at `ActorInstance +0xC8`. `0x52B860` and `0x52B8D0` look at it (`esi` = Actor),
+  and `0x569390`, which takes health away, does nothing when they say yes. `0x7A9CD0` sets it for the player. No save code that writes it was found.
+- When the partner dies the case fails and the game loads. On two PCs it can happen on one alone (TESTED, run 4, both logs).
+- After such a load the worn clothes are each one's own again, the link to the head stays as our swap left it (TESTED once, run 4, guest's log).
+
 ### Street events
 - A street event is an `UnassignedCase`. `+0x40` points to its name, `+0xC8` is its own number: "Boxing Clever" is 12, "Gangfight" 30, "Hotel Bandits" 52. TESTED, read live.
 - `CaseManager +0x5E` was the link to the event while it ran and `0xFFFF` after it. `+0x60` got that link at the end. `+0x5C` is the `AssignedCase`. TESTED once.

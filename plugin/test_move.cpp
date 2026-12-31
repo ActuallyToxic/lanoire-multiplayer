@@ -102,7 +102,7 @@ int main() {
 
     Fresh(); Set(1, 0xE40, P(1));
     Check("movement part is checked", LegsOk(b) && !LegsOk(a) && !LegsOk(0));
-    Legs legs = {(DWORD)&FakeGo, (DWORD)&FakeSpeed, (DWORD)&FakeStop, (DWORD)&FakeIdle};
+    Legs legs = {(DWORD)&FakeGo, (DWORD)&FakeSpeed, (DWORD)&FakeStop, (DWORD)&FakeIdle, {}};
     DWORD nine[9] = {11, 12, 13, 14, 15, 16, 17, 18, 19};
     CallGo(legs.go, 77, nine);
     Check("go-there gets its nine values in order", w_esi == 77 && !memcmp(w_args, nine, sizeof nine));

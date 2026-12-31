@@ -19,6 +19,7 @@ struct Together {
     Looks looks;
     Hello hello;
     Follow follow;
+    Telling telling;           // your own jumps and climbs
     Disguise disguise;
     DWORD sent, count, bodies;
     const Clock* clock;        // stays the same between two starts. 0: the time of day is not shared

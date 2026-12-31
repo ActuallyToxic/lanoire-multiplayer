@@ -4,10 +4,11 @@
 #include <math.h>
 #include <string.h>
 
-// Play the path this late. The partner needs about a second to get going, so they have to see a run coming. It also means they are sent
-// along ground the other player really walked on. With 200, before 2026-12-30, they were 5.7 m off on average after a run started.
-static const DWORD kBehind = 600;
-static const float kWalks = 300, kNoCar = 30;
+// Play what they did this late. Messages come about every 60 ms, not evenly, and now and then one is lost.
+static const DWORD kBehind = 300;
+static const float kWalks = 300, kNoCar = 30;          // further away he is moved along, and also when they drive a car you cannot see and are this far from him
+static const float kPush = 12;                         // metres a second, the most he is moved. A runner does 6
+static const float kSnap = 6, kRoom = 0.6f;   // further off than the first: put there in one go. Never closer to you than the second
 
 // Two bits the partner behaviour sets when it starts and clears when it ends.
 bool Following(DWORD partner) { return (Read(partner + 0x1004) >> 8 & 3) == 3; }
@@ -69,130 +70,50 @@ void Follow::Clear(const Game& g, const Legs& l, const char* w, DWORD s) {
 void Follow::Begin(DWORD p, DWORD now) {
     partner = p;
     begins++;
-    t0 = said = tick = spoke = now;
+    t0 = said = tick = frame = now;
     was = STAND;
     off_foot = 0;
-    have = quiet = running = timing = climbing = waiting = crossing = roomy = distant = false;
-    hops = mirror.hops;
-    mirror.waiting = 0;
-    no_way = 0;
-    hop.Reset();
-    memcpy(before, Pos(p), 12);
-    cure.stage = 0;
-    cure.stuck.Reset(Pos(p), now);
+    fell = 0;
+    distant = jumping = endless = quiet = on_ladder = tried = have_last = false;
+    doing.done = true;                                 // a jump from before is over
     if (!Held()) StopWalk(legs, p);
     Hold(p);
 }
 void Follow::End(bool touch) {
+    if (partner && on_ladder && LegsOk(partner) && Read(partner + 0x18C) == partner + 0x16D0) ClimbFree(partner);
     if (touch && partner && Held() == partner && LegsOk(partner)) StopWalk(legs, partner);
+    on_ladder = false;
     partner = 0;
     Hold(0);
+}
+bool Follow::TakeTrick(const BYTE* data, int size) {
+    Trick a;
+    if (!UnpackTrick(data, size, &a)) return false;
+    doing.Take(a);
+    return true;
 }
 void Follow::Numbers() {
     static const char* const kWhat[3] = {"standing", "walking", "running"};
     for (int i = 0; i < 3; i++)
         if (off[i].n) Log("  %s: average %.2f m off, worst %.2f m, for %.0f s", kWhat[i], off[i].sum / off[i].n, off[i].worst, off[i].n / 5.0);
-    Log("  %lu messages used, %lu lost, %lu late, %d orders, stuck and put back %d times, too far and put back %lu times, partner's top speed %.1f",
-        mirror.got, mirror.lost, mirror.late, orders, cure.put, far_, fastest);
-    if (starts.n) Log("  %d run starts: worst %.2f m off on average, %d up to speed within 3 s, after %.1f s on average", starts.n, starts.off / starts.n, starts.quick,
-                      starts.quick ? starts.after / starts.quick : 0);
-    if (mirror.hops || jumps || climbs) Log("  fences: the other player jumped %lu times, the partner %d times. The partner climbed %d times", mirror.hops, jumps, climbs);
-    if (crossed || helped || turned) Log("  after them: %d times over alone, %d times put over, %d times they came back first", crossed, helped, turned);
+    Log("  %lu messages used, %lu lost, %lu late, %d orders, no way for %d. He was moved %.0f m by us, they went %.0f m. Too far and put there %d times",
+        mirror.got, mirror.lost, mirror.late, orders, failed, pushed, went, far_);
+    if (mirror.hops || jumps || own || carried)
+        Log("  fences: they jumped %lu times. The partner jumped with them %d times, %.2f m off on average, by himself %d times, was only moved over %d times", mirror.hops, jumps,
+            jumps ? jump_off / jumps : 0, own, carried);
     if (moved) Log("  far away: the partner was moved along %d times, up to %.0f m from you, without ground under them %d times", moved, gone_far, bare);
-    if (sunk) Log("  the other player sank into the ground %d times, the partner stayed up", sunk);
-    Log("  orders the game found no way for: %d, still working on at the next order: %d", failed, slow);
+    if (knocked) Log("  he was knocked down or fell %d times", knocked);
+    if (climbs || unclimbed) Log("  ladders: climbed with them %d times, %.2f m off on average, could not get on %d times", climbs, climbs ? climb_off / climbs : 0, unclimbed);
 }
-// Measures the first 3 seconds of every run, counted from the first order that sees it coming.
-void Follow::RunStart(float fast, float going, float d, DWORD now) {
-    if (!running && fast >= 4) { running = timing = true; run_at = now; run_quick = 0; run_off = 0; }
-    if (running && fast < 2.5f) running = false;
-    if (!timing) return;
-    if (d > run_off) run_off = d;
-    if (!run_quick && going >= 4.5f) run_quick = now - run_at + 1;   // not 0
-    if (now - run_at < 3000) return;
-    starts.n++;
-    starts.off += run_off;
-    if (run_quick) { starts.quick++; starts.after += run_quick / 1000.0; Log("  run start: up to speed after %.1f s, worst %.2f m off", run_quick / 1000.0, run_off); }
-    else Log("  run start: not up to speed within 3 s, worst %.2f m off", run_off);
-    timing = false;
+void Follow::Stop() {
+    if (was != STAND) StopWalk(legs, partner);
+    was = STAND;
 }
-// Is this spot on the far side of a jump?
-static bool Over(const Mirror::Jump& j, const float* at) {
-    if (fabsf(at[1] - j.to[1]) > 0.8f) return false;
-    if (Flat(at, j.to) < 0.7f) return true;
-    float x = j.to[0] - j.from[0], z = j.to[2] - j.from[2], len = sqrtf(x * x + z * z), dx = at[0] - j.from[0], dz = at[2] - j.from[2];
-    return (dx * x + dz * z) / len > 0.75f * len && fabsf(dx * z - dz * x) / len < 3;
+static float Away(const float* a, const float* b) {
+    float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+    return sqrtf(x * x + y * y + z * z);
 }
-static bool CameBack(const Mirror::Jump& a, const Mirror::Jump& b) {
-    float ax = a.to[0] - a.from[0], az = a.to[2] - a.from[2], bx = b.to[0] - b.from[0], bz = b.to[2] - b.from[2];
-    return ax * bx + az * bz < -0.5f * sqrtf((ax * ax + az * az) * (bx * bx + bz * bz)) && Flat(a.to, b.from) < 8 && fabsf(a.from[1] - b.to[1]) < 1;
-}
-// The other player jumped a fence. In the third test the partner jumped only 3 of 29, with a new spot to go to 5 times a second: each new
-// spot makes the game plan the way again. So: one order to the spot where they landed, and then leave him alone until he is there.
-bool Follow::Cross(DWORD player, const float* at, float d, float fast, DWORD now) {
-    while (mirror.waiting) {
-        const Mirror::Jump& j = mirror.jumps[0];
-        if (Over(j, at)) {
-            crossed++;
-            if (crossing) Log("  over it alone after %.1f s, %s", (now - cross_at) / 1000.0, jumps != cross_jumps ? "with a jump" : "without a jump");
-            else Log("  the partner is on that side already");
-            roomy = true;
-            roomy_at = now;
-            mirror.Made(1);
-        } else if (mirror.waiting > 1 && CameBack(j, mirror.jumps[1])) {
-            turned++;
-            Log("  they jumped back, so the partner stays on this side");
-            mirror.Made(2);
-        } else if (d > 20) {
-            mirror.waiting = 0;                       // too far behind, that is for the rule below
-        } else break;
-        crossing = false;
-    }
-    if (!mirror.waiting) return false;
-    const float* to = mirror.jumps[0].to;
-    if (!crossing) {
-        float way = Flat(at, to);
-        crossing = true;
-        again = false;
-        cross_at = now;
-        cross_ms = 3000 + (DWORD)(way * 350);
-        cross_jumps = jumps;
-        was = way > 6 || fast > 3.3f ? RUN : JOG;
-        running = timing = false;
-        cure.stage = 0;
-        cure.stuck.Reset(at, now);
-        GoTo(legs, partner, to, was);
-        memcpy(sent, to, 12);
-        orders++;
-        return true;
-    }
-    int path = PathState(partner);
-    DWORD t = now - cross_at;
-    if ((path < 0 && t >= 600) || t > cross_ms) {
-        if (Flat(to, Pos(player)) < 0.8f && t < cross_ms + 2000) return true;   // you stand there, so give you a moment
-        helped++;
-        Log("  not over it after %.1f s (path %d, at %.2f %.2f %.2f), so putting them over", t / 1000.0, path, at[0], at[1], at[2]);
-        PutOn(game, player, partner, to);
-        StopWalk(legs, partner);
-        hop.Reset();
-        cure.stuck.Reset(to, now);
-        memcpy(before, to, 12);
-        was = STAND;
-        crossing = false;
-        roomy = true;
-        roomy_at = now;
-        mirror.Made(1);
-        return true;
-    }
-    if (!again && cure.stuck.For(at, now) >= 1200) {
-        again = true;
-        Log("  the partner stands in front of it (path %d), asking once more", path);
-        StopWalk(legs, partner);
-        GoTo(legs, partner, to, was);
-        orders++;
-    }
-    return true;
-}
+
 void Follow::Vanished(DWORD now) {
     if (!distant) return;
     Log("  the partner is gone from your game while your friend is far away");
@@ -207,174 +128,236 @@ bool Follow::Far(DWORD player, const float* at, DWORD now) {
     bool old = !mirror.any || mirror.Quiet(now) > 1000 || (!foot && !car);
     if (old && (!distant || !moved_at)) return distant;
     const float* spot = old ? moved_to : mirror.last;
-    float away = Flat(spot, Pos(player)), off = Flat(spot, at);
-    bool now_far = old || away > (distant ? kWalks - 30 : kWalks) || (car && (distant || off > kNoCar));
+    float away = Flat(spot, Pos(player)), off_ = Flat(spot, at);
+    bool now_far = old || away > (distant ? kWalks - 30 : kWalks) || (car && (distant || off_ > kNoCar));
     if (now_far != distant) {
         distant = now_far;
         Log(distant ? "  %s %.0f m away: the partner is moved along from here on" : "  %s %.0f m away: the partner walks again", who, away);
+        if (on_ladder && Read(partner + 0x18C) == partner + 0x16D0) ClimbOff(legs.moves, partner);
         if (distant && was != STAND) StopWalk(legs, partner);
         was = STAND;
-        climbing = running = timing = crossing = waiting = false;
-        no_way = off_foot = 0;
-        mirror.waiting = 0;
-        hop.Reset();
-        cure.stage = 0;
-        cure.stuck.Reset(at, now);
+        on_ladder = jumping = have_last = false;
+        off_foot = 0;
+        fell = 0;
+        doing.done = true;
         moved_at = 0;
         if (!distant) return false;
     }
     if (!distant) return false;
-    bool fell = moved_at && moved_to[1] - at[1] > 1.5f;
-    if (now - moved_at < 1000 || (off < 3 && !fell && fabsf(spot[1] - at[1]) < 2.5f)) return true;
-    if (fell && !bare++) Log("  there is no ground under the partner %.0f m from you, so they are put back up", away);
+    bool sank = moved_at && moved_to[1] - at[1] > 1.5f;
+    if (now - moved_at < 1000 || (off_ < 3 && !sank && fabsf(spot[1] - at[1]) < 2.5f)) return true;
+    if (sank && !bare++) Log("  there is no ground under the partner %.0f m from you, so they are put back up", away);
     if (away > gone_far) gone_far = away;
     moved++;
     moved_at = now | 1;
     memmove(moved_to, spot, 12);
     PutOn(game, player, partner, moved_to);
-    memcpy(before, moved_to, 12);
     return true;
 }
-const char* Follow::Step(DWORD player, DWORD now) {
-    if (Held() != partner) return "the partner was let go";
-    if (!LegsOk(partner)) return "the movement part does not look right";
-    if (now - tick < 200) return 0;
-    float dt = (now - tick) / 1000.0f;
-    tick = now;
+
+// The other player is on a ladder or pipe, or the partner still is.
+bool Follow::Ladder(DWORD player, DWORD t, DWORD st, const float* want, bool lost, DWORD ms, DWORD now) {
+    static const DWORD kClimb = 0x16D0, kOnFoot = 0x1A60;
+    Doing::Step s;
+    bool they = !lost && doing.Climbing(t, &s);
     const float* at = Pos(partner);
-    float going = Flat(at, before) / dt;
-    memcpy(before, at, 12);
-    if (going > fastest && going < 12) fastest = going;
-    if (Far(player, at, now)) return 0;
-    DWORD st = Read(partner + 0x18C) - partner;
-    if (st == 0x16D0 || st == 0x1950 || st == 0x1860) {   // climbing, on a ledge or falling: let the game finish it, an order would break it off
-        if (!climbing) { climbing = true; climb_at = now; climb_from = at[1]; }
-        cure.stuck.Reset(at, now);
-        hop.Reset();
-        running = timing = false;
-        return now - climb_at > 60000 ? "the partner is climbing for over a minute" : 0;
+    if (st == kClimb) {
+        if (!on_ladder) return true;                   // the game sent him up by itself: let it finish
+        if (they && s.n == climb_n) {
+            ClimbGo(partner, s, ms);
+            step = s;
+            climb_seen = now;
+            worst = fmaxf(worst, Away(at, want));
+            return true;
+        }
+        // They are off it. At an end he gets off by himself, that takes a moment. Half way up they let go, and so does he.
+        bool leaving = Read(partner + kClimb + 0x20) > SLIDE, end = step.what > SLIDE;
+        if (!leaving && !end) { step.what = STILL; ClimbGo(partner, step, ms); }
+        if (now - climb_seen > (leaving || end ? 2500u : 300u)) {
+            Log("  they are off the ladder and he is not, so he is put next to it");
+            ClimbOff(legs.moves, partner);
+            PutOn(game, player, partner, want);
+        }
+        return true;
     }
-    if (st != 0x1A60) return ++off_foot > 25 ? "the partner is not on foot" : 0;
-    off_foot = 0;
-    if (climbing) {
-        climbing = false;
+    if (on_ladder) {
+        on_ladder = false;
         climbs++;
-        Log("  the partner climbed %.1f m in %.1f s", at[1] - climb_from, (now - climb_at) / 1000.0);
+        climb_off += worst;
+        was = STAND;
+        Log("  the partner climbed %.1f m in %.1f s, at most %.2f m off", at[1] - climb_from, (now - climb_at) / 1000.0, worst);
     }
-    if (hop.Step(at, now) && hop.up && hop.top - hop.base > 0.7f) {
-        jumps++;
-        Log("  the partner jumped: %.1f m up, %.1f s, now at %.2f %.2f %.2f", hop.top - hop.base, (now - hop.since) / 1000.0, at[0], at[1], at[2]);
+    if (!they || s.what < STILL || s.what > SLIDE) return false;   // still getting on, or already getting off
+    if (s.n != climb_n) { climb_n = s.n; tried = false; }
+    if (tried || st != kOnFoot || jumping || !legs.moves.set) return false;
+    tried = true;
+    StopWalk(legs, partner);
+    was = STAND;
+    climb_from = at[1];
+    const char* no = doing.climb.n == s.n ? ClimbOn(legs.moves, partner, doing.climb, s) : "it is not known which ladder";
+    if (no) {
+        unclimbed++;
+        Log("  they climb %.2f m up at %.2f %.2f %.2f, he cannot: %s", s.up, doing.climb.spot[0], doing.climb.spot[1], doing.climb.spot[2], no);
+        return Read(partner + 0x18C) == partner + kClimb;
     }
-    if (hop.on) { cure.stuck.Reset(at, now); return 0; }   // on top of a fence they hardly move. That is not stuck, and stopping them there breaks the jump
-    if (Following(partner)) return 0;                 // give the game a moment to end its own behaviour
-    if (!mirror.any) return 0;
-    bool lost = mirror.Quiet(now) > 1000, away = mirror.state != ON_FOOT;
-    const float *v = look.v, *spot = look.want;
-    if (lost || away) look.v[0] = look.v[1] = 0;
-    else if (mirror.Look(mirror.Time(now, kBehind), &look)) have = true;
-    if ((lost || away) != quiet) {
-        quiet = lost || away;
-        if (!quiet) Log("  going on");
+    Log("  on the ladder with them, %.2f m up, doing %d", s.up, s.what);
+    on_ladder = true;
+    climb_at = climb_seen = now;
+    step = s;
+    worst = 0;
+    return true;
+}
+
+// They jumped. He makes the same jump at the same moment, from the same spot.
+bool Follow::Jump(DWORD t, DWORD st, const float* want, DWORD now) {
+    bool air = st == 0x1A60 && InJump(partner);
+    if (jumping) {
+        if (air && now - jump_at < 4000) { worst = fmaxf(worst, Away(Pos(partner), want)); return true; }
+        jumping = false;
+        was = STAND;
+        if (told) { jumps++; jump_off += worst; } else own++;
+        Log("  %s: %.1f s, at most %.2f m off", told ? "jumped with them" : "he jumped by himself", (now - jump_at) / 1000.0, worst);
+        endless = air;
+    }
+    if (!air) endless = false;
+    if (endless) return false;
+    if (doing.any && !doing.done && (int)(t - doing.jump.clock) >= 0) {
+        const Trick& a = doing.jump;
+        DWORD late = t - a.clock;
+        const char* no = 0;
+        doing.done = true;
+        if (air) no = "he is in the air already";
+        else if (!legs.moves.set) no = "the game's functions were not found";
+        else if (st != 0x1A60) no = "he is not on foot";
+        else if (late > 600) no = "it came too late";
+        else if (Away(Pos(partner), a.spot) > 2.5f) no = "he is not there";
+        else {
+            StopWalk(legs, partner);
+            was = STAND;
+            SetSpot(legs.moves, partner, a.spot);
+            no = JumpNow(legs.moves, partner, a);
+        }
+        if (no) carried++;
+        Log("  they jumped from %.2f %.2f %.2f to %.2f %.2f %.2f, animation %08lx. %s", a.spot[0], a.spot[1], a.spot[2], a.to[0], a.to[1], a.to[2], a.anim,
+            no ? no : "So does he");
+        if (!no) { jumping = told = true; jump_at = now; worst = 0; return true; }
+    }
+    if (air) { jumping = true; told = false; jump_at = now; worst = 0; }
+    return air;
+}
+
+// A part of the way to the right spot every frame: he is there within a quarter second, and nobody sees a step.
+void Follow::Force(DWORD player, const float* want, BYTE state, DWORD ms) {
+    const float *at = Pos(partner), *me = Pos(player);
+    float to[3] = {want[0], want[1], want[2]}, d = Flat(to, me);
+    if (d < kRoom && fabsf(to[1] - me[1]) < 1.5f) {    // they stand where you are: next to you is as close as he gets
+        const float* from = d > 0.05f ? to : at;
+        float x = from[0] - me[0], z = from[2] - me[2], n = sqrtf(x * x + z * z);
+        if (n < 0.01f) { x = n = 1; z = 0; }
+        to[0] = me[0] + x / n * kRoom;
+        to[2] = me[2] + z / n * kRoom;
+    }
+    float off_ = Away(at, to);
+    if (off_ > kSnap) {
+        if (state != ON_FOOT) return;                  // a scene, or a load: he waits
+        if (far_++ < 20) Log("  %.1f m off, so put there at once", off_);
+        PutOn(game, player, partner, to);
+        Stop();
+        return;
+    }
+    if (off_ < 0.01f || !legs.moves.set) return;
+    float k = 1 - expf(-(float)ms / 100), most = kPush * ms / 1000, go[3];
+    if (off_ * k > most) k = most / off_;
+    for (int i = 0; i < 3; i++) go[i] = at[i] + (to[i] - at[i]) * k;
+    pushed += off_ * k;
+    SetSpot(legs.moves, partner, go);
+}
+
+// The legs: 5 times a second an order to walk the way they go, at their speed. Where he is does not depend on it any more.
+void Follow::Walk(DWORD player, const float* want, BYTE state, bool lost, DWORD t, DWORD now) {
+    const float* at = Pos(partner);
+    bool stay = lost || state != ON_FOOT || !mirror.Look(t, &look);
+    if (stay != quiet) {
+        quiet = stay;
+        if (!stay) Log("  going on");
         else if (lost) Log("  no message for a second, the partner stands still");
         else Log("  %s not on foot, the partner stands still", who);
     }
-    if (quiet || !have) {
-        if (was != STAND) StopWalk(legs, partner);
-        was = STAND;
-        cure.stuck.Reset(at, now);
-        running = timing = crossing = false;
-        return 0;
-    }
-    float d = Flat(at, spot), fast = sqrtf(v[0] * v[0] + v[1] * v[1]);
-    if (hops != mirror.hops) {
-        hops = mirror.hops;
-        if (mirror.waiting) {
-            const Mirror::Jump& j = mirror.jumps[mirror.waiting - 1];
-            Log("  the other player jumped: %.1f m up, from %.2f %.2f %.2f to %.2f %.2f %.2f, partner at %.2f %.2f %.2f", j.up, j.from[0], j.from[1], j.from[2],
-                j.to[0], j.to[1], j.to[2], at[0], at[1], at[2]);
-        }
-    }
-    if (Cross(player, at, d, fast, now)) return 0;
-    if (now - roomy_at > 8000) roomy = false;
-    if (mirror.hop.on) {                               // they are in the air, so where they land is not known yet
-        cure.stuck.Reset(at, now);
-        running = timing = false;
-        if (was == STAND && Flat(at, look.known) > 1.5f) {
-            was = JOG;
-            GoTo(legs, partner, look.known, was);
-            memcpy(sent, look.known, 12);
-            orders++;
-        }
-        return 0;                                      // no stop and no new spot: he may be about to jump after them
-    }
-    // In the second test the other player sank through the ground, "on foot" all the time, and the partner was put down there after them.
-    // So: lower, no way there and still going down means wait up here. Three seconds at one height, and it is a real place.
-    bool lower = spot[1] < at[1] - 1.5f;
-    if (!lower) no_way = 0;
-    if (!lower || fabsf(spot[1] - low) > 0.3f) { low = spot[1]; low_at = now; }
-    bool wait = lower && no_way >= 2 && now - low_at < 3000;
-    if (wait != waiting) {
-        waiting = wait;
-        if (wait) sunk++;
-        if (sunk <= 20) Log(wait ? "  %s %.1f m lower, going down, and there is no way: the partner waits up here" : "  no longer waiting, %s %.1f m lower", who, at[1] - spot[1]);
-    }
-    if (wait) {
-        if (was != STAND) StopWalk(legs, partner);
-        was = STAND;
-        cure.stuck.Reset(at, now);
-        running = timing = false;
-        return 0;
-    }
-    if (d > (roomy ? 20 : 10)) {
-        Log("  %.1f m off, so putting them on the path", d);
-        PutOn(game, player, partner, spot);
-        StopWalk(legs, partner);
-        hop.Reset();
-        far_++;
-        was = STAND;
-        cure.stuck.Reset(spot, now);
-        memcpy(before, spot, 12);
-        timing = false;
-        return 0;
-    }
-    if (now - t0 > 5000) {                            // the first seconds are for getting there
+    if (stay) { Stop(); return; }
+    memcpy(look.want, want, 12);
+    float d = Away(at, want), fast = sqrtf(look.v[0] * look.v[0] + look.v[1] * look.v[1]);
+    if (now - t0 > 3000) {
         auto& o = off[fast < 0.4f ? 0 : fast < 3 ? 1 : 2];
         o.sum += d;
         o.n++;
         if (d > o.worst) o.worst = d;
     }
-    if (now - t0 > 5000) RunStart(fast, going, d, now);
     Order o = Steer(at, look, was);
-    bool level = fabsf(spot[1] - at[1]) < 1.5f;
-    if (!level && o.speed == STAND) {                  // right above or below them: there is still a way to go
-        o.speed = JOG;
-        memcpy(o.to, look.known, 12);
+    if (doing.any && !doing.done) {                    // a jump is coming: up to the fence and no further, or he would plan his own way over it
+        memcpy(o.to, doing.jump.spot, 12);
+        if (Flat(at, o.to) < 0.4f) o.speed = STAND;
     }
     int path = was == STAND ? NO_PATH : PathState(partner);
-    if (path == 0) slow++;
-    if (path < 0 && lower) no_way++;
-    else if (path > 0 && path != NO_PATH) no_way = 0;
-    if (path < 0) {                                    // the game's next step is to stop them, so send them to a spot that is surely fine
-        if (failed++ < 20) Log("  no way to %.2f %.2f %.2f (%d), partner at %.2f %.2f %.2f", sent[0], sent[1], sent[2], path, at[0], at[1], at[2]);
+    if (path < 0) {                                    // the game's next step is to stop him, so send him to a spot that is surely fine
+        failed++;
         if (o.speed != STAND) memcpy(o.to, look.known, 12);
     }
-    if (o.speed != STAND && level && fast < 0.4f && Flat(at, Pos(player)) < 1.2f && Flat(spot, Pos(player)) < 1.2f) o.speed = STAND;   // not into you
-    if (o.speed == STAND || (d < 1.2f && level && !cure.stage)) cure.stuck.Reset(at, now);
-    if (o.speed != STAND) {
-        int put = cure.put;
-        cure.Run(game, legs, player, partner, at, spot, now);
-        if (cure.put != put) hop.Reset();
+    if (o.speed != STAND && fast < 0.4f && Flat(want, Pos(player)) < 1.2f) o.speed = STAND;   // not into you
+    if (o.speed == STAND) Stop();
+    else {
         GoTo(legs, partner, o.to, o.speed, true, o.ratio);
-        memcpy(sent, o.to, 12);
         orders++;
-    } else if (was != STAND) {
-        StopWalk(legs, partner);
     }
     was = o.speed;
-    if (now - said >= say || (d > 3 && now - spoke >= 1000)) {
-        said = spoke = now;
-        Log("  %5.1f s: %.2f m off, their path's speed %.1f, partner's %.1f, order %d x %.2f, partner %.2f %.2f %.2f", (now - t0) / 1000.0, d, fast,
-            going, o.speed, o.ratio, at[0], at[1], at[2]);
+    if (now - said >= say) {
+        said = now;
+        Log("  %5.1f s: %.2f m off, their speed %.1f, order %d x %.2f, partner %.2f %.2f %.2f", (now - t0) / 1000.0, d, fast, o.speed, o.ratio, at[0], at[1], at[2]);
     }
+}
+const char* Follow::Step(DWORD player, DWORD now) {
+    if (Held() != partner) return "the partner was let go";
+    if (!LegsOk(partner)) return "the movement part does not look right";
+    DWORD ms = now - frame;
+    if (!ms) return 0;
+    frame = now;
+    if (ms > 100) ms = 100;
+    bool often = now - tick >= 200;
+    if (often) tick = now;
+    if (Following(partner)) return 0;                  // give the game a moment to end its own behaviour
+    if (Far(player, Pos(partner), now)) return 0;
+    float want[3];
+    BYTE state;
+    DWORD t = mirror.Time(now, kBehind), st = Read(partner + 0x18C) - partner;
+    bool lost = mirror.Quiet(now) > 1000;
+    if (!mirror.any || !mirror.Raw(t, want, &state)) {  // nothing yet, or they are in a car
+        if (st == 0x1A60 && !InJump(partner)) {
+            if (mirror.any && !quiet) { quiet = true; Log("  %s not on foot, the partner stands still", who); }
+            Stop();
+        }
+        have_last = false;
+        return 0;
+    }
+    if (have_last && Flat(last, want) < 2) went += Flat(last, want);
+    memcpy(last, want, 12);
+    have_last = true;
+    if (Ladder(player, t, st, want, lost, ms, now)) {
+        off_foot = 0;
+        return !on_ladder ? 0 : now - climb_at > 120000 ? "the partner is on a ladder for over two minutes" : 0;
+    }
+    if (Jump(t, st, want, now)) { off_foot = 0; return 0; }
+    st = Read(partner + 0x18C) - partner;
+    if (st != 0x1A60 && st != 0x1860) {                // not on foot and not falling: the game does something with him
+        if (often) off_foot++;
+        return off_foot > 25 ? "the partner is not on foot" : 0;
+    }
+    off_foot = 0;
+    // A car hit him, or he fell, and they are on their feet. The game lets him fall and get up, that takes 4 to 5 seconds. Pulling at him then would look wrong.
+    if (st != 0x1860) fell = 0;
+    else if (state == ON_FOOT) {
+        if (!fell) { fell = now ? now : 1; knocked++; }
+        if (now - fell < 6000) { was = STAND; return 0; }
+    }
+    if (!lost) Force(player, want, state, ms);
+    if (often && st == 0x1A60) Walk(player, want, state, lost, t, now);
     return 0;
 }

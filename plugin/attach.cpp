@@ -7,7 +7,7 @@ static DWORD Slide() { return (DWORD)GetModuleHandleW(0) - 0x400000; }
 bool FindGame(Game* g, Legs* l, Looks* k) {
     DWORD slide = Slide();
     *g = {0x1526508 + slide, 0x112682C + slide, 0x541340 + slide};
-    *l = {0x5FDC40 + slide, 0x5FC0C0 + slide, 0x5FB9E0 + slide, 0x6A8EC0 + slide};
+    *l = {0x5FDC40 + slide, 0x5FC0C0 + slide, 0x5FB9E0 + slide, 0x6A8EC0 + slide, {}};
     *k = {0x15264D4 + slide, 0x1126764 + slide, 0x112682C + slide, 0x1126BB4 + slide, 0x1126794 + slide, 0x11267A8 + slide,
           0x71B180 + slide, 0x544640 + slide};
     static const BYTE kLink[14] = {0x51, 0x0F, 0xB7, 0x07, 0x53, 0xB9, 0xFF, 0xFF, 0x00, 0x00, 0x56, 0x8B, 0x35, 0xD4};

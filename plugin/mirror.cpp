@@ -23,6 +23,14 @@ bool Mirror::Take(const Body& b, DWORD now) {
     state = b.state;
     memcpy(last, b.p, 12);
     got++;
+    if (state == IN_CAR) raws = 0;
+    else if (!raws || (int)(b.clock - raw[(raw_next + kMax - 1) % kMax].t) > 0) {
+        raw[raw_next].t = b.clock;
+        raw[raw_next].state = state;
+        memcpy(raw[raw_next].p, b.p, 12);
+        raw_next = (raw_next + 1) % kMax;
+        if (raws < kMax) raws++;
+    }
     if (state != ON_FOOT) { hop.Reset(); return true; }   // the last spot on foot is kept by whoever steers
     bool air = hop.on;
     bool over = hop.Step(b.p, b.clock);
@@ -35,14 +43,7 @@ bool Mirror::Take(const Body& b, DWORD now) {
     if (over && hop.landed && n) {
         const float* from = s[Back(0)].p;
         float way = Flat(from, b.p);
-        if ((hop.top - hop.base > 0.7f || fabsf(b.p[1] - hop.base) > 0.7f) && way > 0.8f && way < 12) {
-            if (waiting == 4) Made(1);
-            Jump& j = jumps[waiting++];
-            memcpy(j.from, from, 12);
-            memcpy(j.to, b.p, 12);
-            j.up = hop.top - hop.base;
-            hops++;
-        }
+        if ((hop.top - hop.base > 0.7f || fabsf(b.p[1] - hop.base) > 0.7f) && way > 0.8f && way < 12) hops++;
     }
     s[next].t = b.clock;
     memcpy(s[next].p, b.p, 12);
@@ -50,9 +51,19 @@ bool Mirror::Take(const Body& b, DWORD now) {
     if (n < kMax) n++;
     return true;
 }
-void Mirror::Made(int k) {
-    waiting -= k;
-    memmove(jumps, jumps + k, waiting * sizeof jumps[0]);
+bool Mirror::Raw(DWORD t, float* out, BYTE* st) const {
+    if (!raws) return false;
+    int i = 0;
+    while (i < raws - 1 && (int)(t - raw[(raw_next + kMax - 1 - i) % kMax].t) < 0) i++;
+    const auto& a = raw[(raw_next + kMax - 1 - i) % kMax];
+    memcpy(out, a.p, 12);
+    *st = a.state;
+    if (!i || (int)(t - a.t) <= 0) return true;
+    const auto& b = raw[(raw_next + kMax - i) % kMax];
+    if (Flat(a.p, b.p) > 5) return true;               // they were put somewhere else: no spots in between
+    float k = float(t - a.t) / float(b.t - a.t);
+    for (int c = 0; c < 3; c++) out[c] += k * (b.p[c] - a.p[c]);
+    return true;
 }
 bool Mirror::At(DWORD t, float* out) const {
     if (!n) return false;

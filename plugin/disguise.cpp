@@ -18,7 +18,8 @@ const char* Disguise::Put(const Looks& g, DWORD player, DWORD partner, DWORD now
     Log("Looks swapped");
     Say(g, "you", player);
     Say(g, "partner", partner);
-    said = now;
+    said = looked = now;
+    wrong = right = again = 0;
     wait = 1000;
     was = true;
     return 0;
@@ -33,6 +34,24 @@ void Disguise::Watch(const Looks& g, bool there, DWORD player, DWORD partner, DW
     if (Read(player + 0xC8) != swap.actor[0] || Read(partner + 0xC8) != swap.actor[1]) {
         Off(g, "you or the partner became someone else", there, player, partner);
         return;
+    }
+    // A load gives everyone their own clothes back, but not the head (seen in run 4). Three seconds wrong while you walk or drive: put them on again.
+    if (now - looked >= 1000) {
+        looked = now;
+        DWORD st = Read(player + 0x18C) - player;
+        bool fine = StillSwapped(g, swap);
+        right = fine ? right + 1 : 0;
+        if (right >= 60) again = 0;
+        if (fine || (st != 0x1A60 && st != 0x1CC4)) wrong = 0;
+        else if (++wrong >= 3 && again < 10) {
+            wrong = 0;
+            again++;
+            was = PutAgain(g, &swap);
+            Log(was ? "The look was changed by itself, now it is put on again" : "The look was changed by itself and cannot be put on again");
+            Say(g, "you", player);
+            Say(g, "partner", partner);
+            return;
+        }
     }
     if (now - said < wait) return;
     said = now;

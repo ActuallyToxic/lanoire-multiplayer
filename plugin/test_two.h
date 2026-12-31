@@ -5,6 +5,7 @@
 #include "together.cpp"
 #include "hold.h"
 #include "test_steam.h"
+#include "test_moves.h"
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -33,10 +34,14 @@ const char* SwapLooks(const Looks&, DWORD a, DWORD b, Swap* s) {
     s->actor[0] = Read(a + 0xC8); s->actor[1] = Read(b + 0xC8); dressed[who]++; return 0;
 }
 bool UndoLooks(const Looks&, Swap* s) { *s = {}; undressed[who]++; return true; }
-bool StillSwapped(const Looks&, const Swap&) { return true; }
+static bool look_lost[2], look_stuck;
+static int again[2];
+bool PutAgain(const Looks&, Swap*) { again[who]++; if (!look_stuck) look_lost[who] = false; return !look_lost[who]; }
+bool StillSwapped(const Looks&, const Swap&) { return !look_lost[who]; }
 void NameOf(DWORD, char* o, int) { lstrcpyA(o, "x"); }
 
 alignas(16) static BYTE body[2][3][0x2400];   // each PC: player, partner, and another partner
+alignas(16) static BYTE actors[2][3][0x200];   // what stays of a person through a load
 static DWORD vt[4], manager[2][8], global[2];
 static float to[2][3], ratio[2], sp[2];
 static int speed[2], places[2], stops[2];
@@ -67,16 +72,16 @@ static DWORD Ticks(int i) { return t_now + i * 77777; }
 
 static void World(float apart) {
     memset(body, 0, sizeof body);
-    legs = {(DWORD)TwoGo, (DWORD)TwoSpeed, (DWORD)TwoStop, (DWORD)&TwoIdle};
+    legs = {(DWORD)TwoGo, (DWORD)TwoSpeed, (DWORD)TwoStop, (DWORD)&TwoIdle, FakeMoves()};
     for (int c = 0; c < 2; c++) {
         for (int i = 0; i < 3; i++) {
-            Set(c, i, 0, (DWORD)vt); Set(c, i, 0xE40, P(c, i)); Set(c, i, 0x18C, P(c, i) + 0x1A60); Set(c, i, 0xC8, 0x1000 * (c + 1) + i);
+            Set(c, i, 0, (DWORD)vt); Set(c, i, 0xE40, P(c, i)); Set(c, i, 0x18C, P(c, i) + 0x1A60); Set(c, i, 0xC8, (DWORD)actors[c][i]); *(DWORD*)actors[c][i] = 0xAC; actors[c][i][0x1D9] = 0;
             float m[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, c * apart + i * 2.0f, 5, 0, 1};
             memcpy(body[c][i] + 0x1A0, m, 64);
         }
         global[c] = (DWORD)manager[c]; manager[c][4] = P(c, 0); manager[c][5] = P(c, 1);
         game[c] = {(DWORD)&global[c], (DWORD)vt, (DWORD)&TwoPlace};
-        held[c] = 0; places[c] = stops[c] = dressed[c] = undressed[c] = 0; walking[c] = false; sp[c] = 0; vel[c][0] = vel[c][1] = 0;
+        held[c] = 0; look_lost[c] = look_stuck = false; again[c] = 0; places[c] = stops[c] = dressed[c] = undressed[c] = 0; walking[c] = false; sp[c] = 0; vel[c][0] = vel[c][1] = 0;
         front[c] = true; frozen[c] = false; lines[c].clear(); box[c].clear(); net[c].me = c; t[c].role = NOBODY;
     }
     t_delay = 21; t_jitter = 15; t_loss = 3; t_error = 0; t_up = true; no_dress = 0;
@@ -97,6 +102,7 @@ static void Go(float seconds) {
             float d = Flat(At(c, 1), to[c]), g = walking[c] && d > 0.3f && speed[c] >= 0 ? pace[speed[c]] * ratio[c] : 0;
             sp[c] += (g - sp[c]) / 30;
             if (d > 0.05f) { At(c, 1)[0] += (to[c][0] - At(c, 1)[0]) / d * sp[c] / 60; At(c, 1)[2] += (to[c][2] - At(c, 1)[2]) / d * sp[c] / 60; }
+            MoveFrame(P(c, 1), 1 / 60.0f, 5);
             if (more) more(c, (f % 3 ? 17 : 16) / 1000.0f);
             One(c);
         }

@@ -91,6 +91,28 @@ bool UndoLooks(const Looks& g, Swap* s) {
         if (o.actor[i] && Read(o.actor[i]) == g.actor) Refresh(g, o.actor[i], o.was[i].hat_on);
     return all;
 }
+bool PutAgain(const Looks& g, Swap* s) {
+    bool own = true;                                   // both have their own heads back
+    for (int i = 0; i < 2; i++) {
+        const Look& to = s->was[1 - i];
+        DWORD a = s->actor[i], person = a && Read(a) == g.actor ? Read(a + kPerson) : 0;
+        if (!person || Read(person) != g.person || Read(person + kActor) != a) return false;
+        if (Read(to.head) != g.head || Read(to.outfit) != g.outfit || (to.hat && Read(to.hat) != g.hat)) return false;
+        own &= Linked(g, a + kHead) == s->was[i].head;
+    }
+    for (int i = 0; i < 2; i++) {
+        const Look& to = s->was[1 - i];
+        DWORD a = s->actor[i], outfit = Linked(g, a + kOutfitOver), hat = Linked(g, a + kHatOver);
+        if (outfit != to.outfit) s->outfit_slot[i] = outfit;       // what the load put there is what goes back at the end
+        if (hat != to.hat) s->hat_slot[i] = hat;
+        SetLink(g, a + kHead, to.head);
+        SetLink(g, a + kOutfitOver, to.outfit);
+        SetLink(g, a + kHatOver, to.hat);
+    }
+    if (own) MoveCount(s->was[1].head, s->was[0].head);
+    for (int i = 0; i < 2; i++) Refresh(g, s->actor[i], s->was[1 - i].hat_on);
+    return StillSwapped(g, *s);
+}
 bool StillSwapped(const Looks& g, const Swap& s) {
     for (int i = 0; i < 2; i++) {
         DWORD person = s.actor[i] && Read(s.actor[i]) == g.actor ? Read(s.actor[i] + kPerson) : 0;

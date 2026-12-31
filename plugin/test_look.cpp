@@ -95,6 +95,26 @@ int main() {
           l.head == D(head[0]) && l.outfit == D(outfit[0]));
     Fresh(); SwapLooks(g, a, b, &s); actor[1][0x1B4 / 4] = 0; l_refresh = 0;
     Check("partner not in the world: links go back, no refresh for them", UndoLooks(g, &s) && l_refresh == 1 && Slot(D(actor[1]) + 0x148) == 3);
+    // A load: the clothes are each one's own again, the heads stay swapped. Or everything is.
+    for (int all = 0; all < 2; all++) {
+        Fresh();
+        memcpy(before_a, actor, sizeof actor); memcpy(before_p, person, sizeof person); memcpy(before_t, table, sizeof table); memcpy(before_h, head, sizeof head);
+        SwapLooks(g, a, b, &s);
+        for (int i = 0; i < 2; i++) {
+            DoLink(&Slot(D(actor[i]) + 0x14E), 0); DoLink(&Slot(D(actor[i]) + 0x14C), 0);
+            if (all) DoLink(&Slot(D(actor[i]) + 0x148), D(head[i]));
+            FakeRefresh(D(person[i]), 1);
+        }
+        if (all) { ((BYTE*)head[0])[0xD7] = 0; ((BYTE*)head[1])[0xD7] = 1; }
+        bool lost = !StillSwapped(g, s), took = PutAgain(g, &s);
+        ReadLook(g, a, &l);
+        Check(all ? "after a load that puts everything back: swapped again" : "after a load that puts the clothes back: swapped again", lost && took && l.head == D(head[1]) && l.outfit == D(outfit[1]) && l.hat == D(hat[1]));
+        for (int i = 0; i < 1000; i++) PutAgain(g, &s);
+        UndoLooks(g, &s);
+        Check("  and undo still gives back everything, byte for byte", !memcmp(before_a, actor, sizeof actor) && !memcmp(before_p, person, sizeof person) && !memcmp(before_t, table, sizeof table) && !memcmp(before_h, head, sizeof head));
+    }
+    Fresh(); SwapLooks(g, a, b, &s); outfit[1][0] = 0; l_calls = 0;
+    Check("clothes that are gone are not put on", !PutAgain(g, &s) && !l_calls);
     const char* text = "patrolmandunn"; char name[30];
     head[0][3] = D((void*)text); NameOf(D(head[0]), name, sizeof name); Check("names are read", !strcmp(name, text));
     head[0][3] = 7; NameOf(D(head[0]), name, sizeof name); Check("a bad name is safe", !strcmp(name, "?"));
