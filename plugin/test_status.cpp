@@ -25,7 +25,7 @@ int main() {
     Check("in the pause menu it says so, and how many friends are there", Is(WAIT, L"", L"Not connected") && !wcscmp(l.more[0], L"1 friend in L.A. Noire, 0 open") && !l.more[1][0]);
     playing[1] = false; Go(6); See(0, true);
     Check("no friend in the game", !wcscmp(l.more[0], L"No friend in L.A. Noire"));
-    playing[1] = playing[2] = true; rich[1] = "+secondbadge 3"; Go(6); See(0, true);
+    playing[1] = playing[2] = true; rich[1] = kOurText; Go(6); See(0, true);
     Check("two friends, one is open", !wcscmp(l.more[0], L"2 friends in L.A. Noire, 1 open"));
 
     New(10); st[0] = st[1] = {}; One(0, KEY_OPEN); Go(1); See(0);
@@ -72,7 +72,7 @@ int main() {
     New(10); st[0] = st[1] = {}; Joins(1, A, "+secondbadge 1"); Go(1); See(1);
     Check("another version: said on the screen, not only in the log", Is(GONE, L"", L"Ann has another version"));
     Go(9); See(1); Check("and gone again", Is(DARK, L"", L""));
-    New(10); Joins(1, A, "+secondbadge 3"); Go(66); See(1);
+    New(10); Joins(1, A, kOurText); Go(66); See(1);
     Check("not let in after a minute: said", Is(GONE, L"", L"Ann did not let you in"));
     New(10); p[0].steam = 0; See(0, true);
     Check("no Steam yet: said in the pause menu only", !wcscmp(l.more[0], L"Steam is not ready"));

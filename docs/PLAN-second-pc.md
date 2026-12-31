@@ -337,6 +337,22 @@ Both connected from start to end, free roam, about 15 minutes, both with the new
 
 In the log: "you are next to a car, so it can be driven", "you got into one of your friend's street cars", "you came next to a street car", "The game was asked to turn him", "the game wants him to look", "his own legs did", "Your own street is back".
 
+### Eighth run, 2026-12-30, 22:04 to 22:16, main c9c187e
+| What | Result |
+|---|---|
+| Guest into a street car | Works, twice (both logs) |
+| Jitter, twitch | Gone in the spots looked at frame by frame in the host's video. No video of the guest |
+| Sliding | "lots of sliding still" (the host said). His own legs did 53% of the way on the host's PC, 44% on the guest's. At the start of a run he slides about a third of a second before the first step (SEEN) |
+| Looks where they look | 22 and 28 degrees off on average |
+| Ladders, fences | 0 of 4, 0 of 6 |
+
+### Ninth run: what to try
+Both need the new version (join version 4, the message is longer).
+1. **Sliding.** On foot, close to each other: walk, run, stop, turn, 2 minutes each way. He walks by your friend's own stick now, see "Walking by a stick" in [MAP.md](MAP.md).
+2. **Turning.** Stand and turn on the spot. He should turn with you.
+
+In the log: "his own legs did", and under it "setting off", "going on", "stopping". "he walks by their stick" or "by orders". "he looked ... degrees away".
+
 ### Seventh run: what was to try
 Run 6 (2026-12-30) was filmed on both PCs and compared picture by picture. The street, the friend's car and riding along worked. These are new since then.
 Both connected from start to end, free roam, about 15 minutes. Both need the new version. Keep both logs from both PCs.
@@ -371,7 +387,7 @@ The same line again within 5 seconds is counted, not repeated. Not in it: animat
 The list of actions comes from `tools/make_events.py`, which checks every one against the program.
 
 ## The message
-Sent 20 times a second. 36 bytes, so under 1 KB a second each way. BUILT: `plugin/message.cpp`.
+Sent 20 times a second, and at once when the pace changes. 44 bytes, so about 1 KB a second each way. BUILT: `plugin/message.cpp`.
 
 | Field | Why |
 |---|---|
@@ -382,6 +398,7 @@ Sent 20 times a second. 36 bytes, so under 1 KB a second each way. BUILT: `plugi
 | Position, 3 numbers | Where to walk |
 | Facing, 2 numbers | Which way they look |
 | State | On foot, in a car, something else, down, or dead |
+| Pace and direction | What they push for with the stick. The partner's legs walk by it |
 
 ## What the receiving PC does
 1. Keep the last 3 seconds of messages as a path, the same kind the F7 test records.

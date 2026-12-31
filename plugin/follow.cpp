@@ -8,6 +8,7 @@
 static const DWORD kBehind = 300;
 static const float kWalks = 300, kNoCar = 30, kPi = 3.14159265f;          // further away he is moved along, and also when they drive a car you cannot see and are this far from him
 static const float kPush = 11;                         // metres a second, the most he is moved. A runner does 6
+static const DWORD kAhead = 30;
 static const float kSnap = 6, kRoom = 0.6f;   // further off than the first: put there in one go. Never closer to you than the second
 
 // Two bits the partner behaviour sets when it starts and clears when it ends.
@@ -24,6 +25,14 @@ Body BodyOf(DWORD player, DWORD count, DWORD now) {
     b.state = st == player + 0x1A60 ? ON_FOOT : st == player + 0x1CC4 && !GettingOut(player) ? IN_CAR : ELSEWHERE;
     if (st == player + 0x1830 || (b.state != IN_CAR && *(float*)(player + 0x9DC) > 0 && *(float*)(player + 0x9E0) <= 0)) b.state = DEAD;
     else if (st == player + 0x1860) b.state = FALLEN;
+    int gait = (int)Read(player + 0xB90);
+    const float* way = (const float*)(player + 0xBB0);
+    f = sqrtf(way[0] * way[0] + way[2] * way[2]);
+    if (gait >= STAND && gait <= SPRINT && f > 0.5f && f < 2) {
+        b.gait = (BYTE)(gait + 3);
+        b.way[0] = way[0] / f;
+        b.way[1] = way[2] / f;
+    }
     return b;
 }
 void PutOn(const Game& g, DWORD player, DWORD partner, const float* spot) {
@@ -70,6 +79,7 @@ void Follow::Clear(const Game& g, const Legs& l, const char* w, DWORD s) {
     who = w;
     say = s;
     reach = 1e9f;
+    trim[0] = trim[1] = trim[2] = 1;
 }
 void Follow::Begin(DWORD p, DWORD now) {
     partner = p;
@@ -79,7 +89,12 @@ void Follow::Begin(DWORD p, DWORD now) {
     off_foot = 0;
     fell = 0;
     distant = jumping = endless = quiet = on_ladder = tried = have_last = with = limp = dead = have_spot = getting = hold = false;
-    pace = 0;
+    pace = going[0] = going[1] = 0;
+    gait = STAND;
+    gait_at = drift_at = aside_at = path_at = now;
+    drifts = strays = false;
+    lately = {};
+    by_stick = led = false;
     glide_at = sent.at = asked_at = off_since = now - 5000;
     knock_at = now - 5000;
     doing.done = true;                                 // a jump from before is over
@@ -90,7 +105,8 @@ void Follow::End(bool touch) {
     if (partner && on_ladder && LegsOk(partner) && Read(partner + 0x18C) == partner + 0x16D0) ClimbFree(partner);
     if (partner && limp && Held() == partner && LegsOk(partner)) GetUp(legs.moves, partner);
     limp = with = false;
-    if (touch && partner && Held() == partner && LegsOk(partner)) StopWalk(legs, partner);
+    if (touch && partner && Held() == partner && LegsOk(partner)) { Unhook(partner); StopWalk(legs, partner); }
+    Unlead(partner);
     on_ladder = false;
     partner = 0;
     Hold(0);
@@ -111,7 +127,12 @@ void Follow::Numbers() {
         Log("  fences: they jumped %lu times. The partner jumped with them %d times, %.2f m off on average, by himself %d times, was only moved over %d times", mirror.hops, jumps,
             jumps ? jump_off / jumps : 0, own, carried);
     if (moved) Log("  far away: the partner was moved along %d times, up to %.0f m from you, without ground under them %d times", moved, gone_far, bare);
-    if (steps.they > 5) Log("  his own legs did %.0f%% of the way, over %.0f m", 100 * steps.own / steps.they, steps.they);
+    if (Way() > 5) Log("  his own legs did %.0f%% of the way, over %.0f m", 100 * Own() / Way(), Way());
+    static const char* const kPart[4] = {"setting off", "going on", "stopping", "by an order to walk"};
+    for (int i = 0; i < 4; i++)
+        if (steps[i].they > 1) Log("    %s: %.0f%% of %.0f m", kPart[i], 100 * steps[i].own / steps[i].they, steps[i].they);
+    Log("  he walks %s. Faster by %.2f walking, %.2f jogging, %.2f running. They sprinted %d times, moved without pushing %d times, went another way than they pushed %d times, the pace was a guess in %d frames", no_stick ? "by orders" : "by their stick", trim[0], trim[1], trim[2],
+        sprints, odd, aside, guessed);
     char d[200] = "nobody";
     if (partner && Held() == partner && LegsOk(partner)) Describe(partner, d);
     Log("  he walked although he should stand, stopped again %d times. Now: %s", walked_on, d);
@@ -317,9 +338,9 @@ void Follow::Force(DWORD player, const float* want, BYTE state, DWORD ms, DWORD 
 void Follow::Face(BYTE state, DWORD ms, DWORD now, bool often) {
     float off_ = fabsf(LooksOff(partner, face));
     if (often) { turned += off_; turns++; }
-    bool walks = was != STAND && state == ON_FOOT, near_ = off_ < (walks ? 0.6f : 0.2f);
+    bool walks = (was != STAND || gait != STAND) && state == ON_FOOT, near_ = off_ < (walks ? 0.6f : 0.2f);
     bool other = face[0] * asked_face[0] + face[1] * asked_face[1] < 0.9995f;
-    if (!walks && legs.moves.face && now - asked_at > (other ? 200u : near_ ? 0xFFFFFFFFu : 2000u)) {
+    if (!walks && !by_stick && legs.moves.face && now - asked_at > (other ? 200u : near_ ? 0xFFFFFFFFu : 2000u)) {
         memcpy(asked_face, face, 8);
         asked_at = now;
         asked++;
@@ -333,13 +354,81 @@ void Follow::Face(BYTE state, DWORD ms, DWORD now, bool often) {
 
 // The legs: an order to walk the way they go, at their speed. Where he is does not depend on it any more.
 void Follow::Legwork(DWORD ms) {
-    const float *at = Pos(partner), *v = look.v;
-    float x = at[0] - spot[0], z = at[2] - spot[2];
-    if (have_spot && pace > 1 && x * x + z * z < 0.25f) {
-        steps.own += (x * v[0] + z * v[1]) / pace;
-        steps.they += pace * ms / 1000;
+    const float *at = Pos(partner), *v = going;
+    float x = at[0] - spot[0], z = at[2] - spot[2], fast = sqrtf(v[0] * v[0] + v[1] * v[1]);
+    if (have_spot && fast > 0.5f && x * x + z * z < 0.25f) {
+        float own_ = (x * v[0] + z * v[1]) / fast, they = fast * ms / 1000;
+        DWORD since = frame - gait_at;
+        int part = !led ? 3 : gait == STAND ? 2 : since < 700 ? 0 : 1;
+        steps[part].own += own_;
+        steps[part].they += they;
+        if (part == 1) { lately.own += own_; lately.they += they; }
     }
     have_spot = false;
+}
+
+bool Follow::ByStick(BYTE state, bool lost, DWORD t, DWORD now) {
+    static const float kPace[3] = {1.7f, 2.8f, 5.9f};
+    if (no_stick || !legs.moves.steps) return false;
+    int g = STAND;
+    float way[2] = {face[0], face[1]}, fast = sqrtf(going[0] * going[0] + going[1] * going[1]);
+    if (!lost && state == ON_FOOT && !hold) {
+        bool known = mirror.Stick(t + kAhead, &g, way) && odd < 3;
+        if (!known || g != STAND || fast < 1) drift_at = now;
+        bool drift = now - drift_at > 400;
+        if (drift && !drifts) odd++;
+        drifts = drift;
+        if (!known || drift) {
+            g = SpeedName(fast);
+            if (g != STAND) { way[0] = going[0] / fast; way[1] = going[1] / fast; guessed++; }
+        }
+        if (g == STAND || fast < 1 || way[0] * going[0] + way[1] * going[1] > 0.5f * fast) aside_at = now;
+        bool stray = now - aside_at > 400;
+        if (stray && !strays) aside++;
+        strays = stray;
+        if (stray) { way[0] = going[0] / fast; way[1] = going[1] / fast; }
+        if (g == SPRINT) { if (gait != RUN) sprints++; g = RUN; }
+        if (g == STAND) memcpy(way, face, 8);
+    }
+    if (g != gait) {
+        gait = g;
+        gait_at = now;
+        lately = {};
+    }
+    float ratio = 1;
+    if (g != STAND) {
+        if (lately.they > 4) {
+            if (lately.own < lately.they * 0.25f) {
+                if (++fails >= 2) {
+                    char d[200];
+                    Describe(partner, d);
+                    Log("  their stick does not move him: his legs did %.1f of %.1f m, pace %d, his %d. From here on he gets orders: %s", lately.own, lately.they, g, GaitNow(partner), d);
+                    no_stick = true;
+                    gait = STAND;
+                    Unhook(partner);
+                    return false;
+                }
+            } else {
+                fails = 0;
+                trim[g] = fminf(1.3f, fmaxf(0.75f, trim[g] * sqrtf(fminf(1.3f, fmaxf(0.75f, lately.they / lately.own)))));
+            }
+            lately = {};
+        }
+        ratio = trim[g];
+        if (now - gait_at > 700 && fast > 0.6f) ratio *= fminf(1.2f, fmaxf(0.7f, fast / kPace[g]));
+        ratio = fminf(1.35f, fmaxf(0.6f, ratio));
+    }
+    const char* no = Lead(legs.moves, partner, g, way, ratio);
+    if (!no) { path_at = now; return true; }
+    if (now - path_at > 3000) {
+        Log("  he does not walk by their stick: %s. So he gets orders", no);
+        no_stick = true;
+        gait = STAND;
+        return false;
+    }
+    if (was != STAND || Going(partner)) Stop(now);
+    else if (now - stopped >= 300) { StopWalk(legs, partner); stopped = now; }
+    return true;
 }
 void Follow::Walk(DWORD player, const float* want, BYTE state, bool lost, DWORD t, DWORD now) {
     const float* at = Pos(partner);
@@ -351,7 +440,8 @@ void Follow::Walk(DWORD player, const float* want, BYTE state, bool lost, DWORD 
         else Log("  %s not on foot, the partner stands still", who);
     }
     pace = 0;
-    if (stay) { Stop(now); return; }
+    if (stay || by_stick) Stop(now);
+    if (stay) return;
     memcpy(look.want, want, 12);
     float d = Away(at, want), fast = sqrtf(look.v[0] * look.v[0] + look.v[1] * look.v[1]);
     pace = fast;
@@ -360,6 +450,13 @@ void Follow::Walk(DWORD player, const float* want, BYTE state, bool lost, DWORD 
         o.sum += d;
         o.n++;
         if (d > o.worst) o.worst = d;
+    }
+    if (by_stick) {
+        if (now - said >= say) {
+            said = now;
+            Log("  %5.1f s: %.2f m off, their speed %.1f, their stick %d, his legs %d, partner %.2f %.2f %.2f", (now - t0) / 1000.0, d, fast, gait, GaitNow(partner), at[0], at[1], at[2]);
+        }
+        return;
     }
     Order o = Steer(at, look, was);
     if (doing.any && !doing.done) {                    // a jump is coming: up to the fence and no further, or he would plan his own way over it
@@ -456,7 +553,13 @@ const char* Follow::Step(DWORD player, DWORD now) {
     DWORD ms = now - frame;
     if (!ms) return 0;
     frame = now;
-    if (ms > 100) ms = 100;
+    by_stick = false;
+    const char* no = Frame(player, ms > 100 ? 100 : ms, now);
+    if (!by_stick) { Unlead(partner); gait = STAND; }
+    led = by_stick;
+    return no;
+}
+const char* Follow::Frame(DWORD player, DWORD ms, DWORD now) {
     bool often = now - tick >= 200;
     if (often) tick = now;
     if (Following(partner)) return 0;                  // give the game a moment to end its own behaviour
@@ -499,6 +602,8 @@ const char* Follow::Step(DWORD player, DWORD now) {
     off_foot = 0;
     // A car hit him, or he fell. The game lets him fall and get up, that takes 4 to 6 seconds. Pulling at him then keeps him down.
     if (Lying(want, state, lost, player, ms, now)) return 0;
+    if (!mirror.Pace(t, going) || lost) going[0] = going[1] = 0;
+    if (st == 0x1A60) by_stick = ByStick(state, lost, t, now);
     if (!lost) {
         Force(player, hold ? ledge : want, state, ms, now);
         Face(state, ms, now, often);

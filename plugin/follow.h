@@ -34,7 +34,12 @@ struct Follow {
     double jump_off, climb_off;        // how far off he was during those, added up
     int falls, deaths, raised;         // times he fell with them, times they died, times he had to be put on his feet
     double turned; int turns;          // how far his face was turned away from theirs, added up
-    struct { double own, they; } steps;
+    struct { double own, they; } steps[4];
+    double Own() const { return steps[0].own + steps[1].own + steps[2].own + steps[3].own; }
+    double Way() const { return steps[0].they + steps[1].they + steps[2].they + steps[3].they; }
+    bool no_stick;
+    float trim[3];
+    int sprints, guessed, odd, aside;
     int asked, by_hand;
     int acts;                          // small scenes that were stopped because they walked on
     int walked_on;
@@ -62,7 +67,14 @@ private:
     bool with, limp, dead;             // dead: this fall of theirs is already counted as a death
     DWORD fall_step; int fall_lines;
     bool have_spot, same_fall;
-    float pace, spot[3];
+    float pace, going[2], spot[3];
+    int gait;
+    bool by_stick, led;
+    DWORD gait_at, drift_at, aside_at, path_at, fails;
+    bool drifts, strays;
+    struct { float own, they; } lately;
+    bool ByStick(BYTE state, bool lost, DWORD t, DWORD now);
+    const char* Frame(DWORD player, DWORD ms, DWORD now);
     float put[3], lag[3];
     DWORD glide_at;
     struct { float to[3], way[2], ratio; DWORD at; } sent;

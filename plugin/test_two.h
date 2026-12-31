@@ -72,6 +72,34 @@ __asm__(".intel_syntax noprefix\n"
 static void __attribute__((thiscall)) TwoIdle(DWORD, DWORD, DWORD) {}
 static void __attribute__((thiscall)) TwoPlace(DWORD p, const float* m, int, int, int, int, int, int, int) { places[who]++; memcpy((void*)(p + 0x1A0), m, 64); }
 
+static bool stick_game, dead_stick;       // stick_game: the game's own steps are known, so he walks by a pace and a direction. dead_stick: they do nothing
+static DWORD free_table[18];
+static int pad[2];                        // the pace this player pushes for, PAD_OFF: he is moved by Walk
+static float pad_way[2], slow_legs;
+static const int PAD_OFF = 9;
+static float clip[2][3], body_speed[2][3];
+static void __attribute__((thiscall)) FreeSteps(DWORD self, DWORD p, const float*) {
+    int c = p >= (DWORD)body[1], i = (p - (DWORD)body[c]) / 0x2400;
+    int want = *(int*)(p + 0xB90), &now = *(int*)(p + 0xB94);
+    float *m = (float*)(p + 0x1A0), *w = (float*)(p + 0xBB0), r = *(float*)(actors[c][i] + 0xF4), dt = 1 / 60.0f;
+    static const float pace[4] = {1.7f, 2.8f, 5.9f, 6.2f};
+    if (self != p + 0xB78) bad++;
+    if (dead_stick && i) return;
+    if (want != now) { if (now == -2) clip[c][i] = 0.25f; now = want; }
+    clip[c][i] -= dt;
+    float go = now == -2 || clip[c][i] > 0 ? 0 : pace[now] * (r > 0 ? r : 1) * (i ? slow_legs : 1), &s = body_speed[c][i];
+    s += (go - s) * (now == -2 ? 0.14f : 0.1f);
+    if (w[0] * w[0] + w[2] * w[2] > 0.5f && (now != -2 || i)) {
+        float a = atan2f(m[8], m[10]), d = atan2f(w[0], w[2]) - a;
+        d = atan2f(sinf(d), cosf(d));
+        d = fmaxf(-6 * dt, fminf(6 * dt, d));
+        a += d;
+        float k = cosf(a), l = sinf(a), rows[12] = {k, 0, -l, 0, 0, 1, 0, 0, l, 0, k, 0};
+        memcpy(m, rows, 48);
+    }
+    m[12] += m[8] * s * dt;
+    m[14] += m[10] * s * dt;
+}
 static DWORD P(int pc, int i) { return (DWORD)body[pc][i]; }
 static float* At(int pc, int i) { return (float*)(body[pc][i] + 0x1D0); }
 static void Set(int pc, int i, DWORD off, DWORD v) { *(DWORD*)(body[pc][i] + off) = v; }
@@ -87,12 +115,19 @@ static DWORD Ticks(int i) { return t_now + i * 77777; }
 static void World(float apart) {
     memset(body, 0, sizeof body);
     legs = {(DWORD)TwoGo, (DWORD)TwoSpeed, (DWORD)TwoStop, (DWORD)&TwoIdle, FakeMoves()};
+    if (stick_game) legs.moves.steps = (DWORD)&FreeSteps;
+    dead_stick = false;
+    slow_legs = 1;
     for (int c = 0; c < 2; c++) {
         for (int i = 0; i < 3; i++) {
             Set(c, i, 0, (DWORD)vt); Set(c, i, 0xE40, P(c, i)); Set(c, i, 0x18C, P(c, i) + 0x1A60); Set(c, i, 0xC8, (DWORD)actors[c][i]); *(DWORD*)actors[c][i] = 0xAC; actors[c][i][0x1D9] = 0;
             float m[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, c * apart + i * 2.0f, 5, 0, 1};
             memcpy(body[c][i] + 0x1A0, m, 64);
+            free_table[3] = (DWORD)&FreeSteps;
+            Set(c, i, 0xB78, (DWORD)(free_table + 1)); Set(c, i, 0xB80, P(c, i) + 0xB78); Set(c, i, 0xB90, -2); Set(c, i, 0xB94, -2);
+            *(float*)(actors[c][i] + 0xF4) = 1; clip[c][i] = body_speed[c][i] = 0;
         }
+        pad[c] = PAD_OFF;
         global[c] = (DWORD)manager[c]; manager[c][4] = P(c, 0); manager[c][5] = P(c, 1);
         game[c] = {(DWORD)&global[c], (DWORD)vt, (DWORD)&TwoPlace};
         held[c] = 0; look_lost[c] = look_stuck = false; again[c] = 0; places[c] = stops[c] = dressed[c] = undressed[c] = 0; walking[c] = false; sp[c] = 0; vel[c][0] = vel[c][1] = 0;
@@ -137,11 +172,22 @@ static void Go(float seconds) {
             if (!front[c]) away[c] += f % 3 ? 17 : 16;
             if (frozen[c]) continue;
             At(c, 0)[0] += vel[c][0] / 60; At(c, 0)[2] += vel[c][1] / 60;
-            float d = Flat(At(c, 1), to[c]), g = walking[c] && d > 0.3f && speed[c] >= 0 ? pace[speed[c]] * ratio[c] : 0;
+            if (pad[c] != PAD_OFF) {
+                float* w = (float*)(body[c][0] + 0xBB0);
+                Set(c, 0, 0xB90, pad[c]); w[0] = sinf(pad_way[c]); w[2] = cosf(pad_way[c]);
+                FreeSteps(P(c, 0) + 0xB78, P(c, 0), 0);
+            }
+            float d = walking[c] || !stick_game ? Flat(At(c, 1), to[c]) : 0, g = walking[c] && d > 0.3f && speed[c] >= 0 ? pace[speed[c]] * ratio[c] : 0;
             if (own_mind) Mind(c, 1 / 60.0f, &g);
             sp[c] += (g - sp[c]) / 30;
             float was[3]; memcpy(was, At(c, 1), 12);
             if (d > 0.05f) { At(c, 1)[0] += (to[c][0] - At(c, 1)[0]) / d * sp[c] / 60; At(c, 1)[2] += (to[c][2] - At(c, 1)[2]) / d * sp[c] / 60; }
+            Set(c, 1, 0xB80, P(c, 1) + (walking[c] ? 0xAE0 : 0xB78));
+            if (stick_game && !walking[c] && *(DWORD*)(body[c][1] + 0x18C) == P(c, 1) + 0x1A60 && !body[c][1][0x1A7C]) {
+                Set(c, 1, 0xB90, -2);
+                DWORD free_ = P(c, 1) + 0xB78;
+                ((void(__attribute__((thiscall))*)(DWORD, DWORD, const float*))(*(DWORD**)free_)[2])(free_, P(c, 1), 0);
+            }
             MoveFrame(P(c, 1), 1 / 60.0f, 5);
             if (more) more(c, (f % 3 ? 17 : 16) / 1000.0f);
             float stepped[2] = {At(c, 1)[0] - was[0], At(c, 1)[2] - was[2]};
@@ -152,6 +198,7 @@ static void Go(float seconds) {
         }
     }
 }
+[[maybe_unused]] static void Push(int c, int pace, float way) { pad[c] = pace; pad_way[c] = way; }
 [[maybe_unused]] static void Walk(int c, float x, float z) { vel[c][0] = x; vel[c][1] = z; }
 [[maybe_unused]] static float Off(int pc) { return Flat(At(pc, 1), At(!pc, 0)); }   // the partner on this PC against the friend's real spot
 [[maybe_unused]] static void Both(float apart) { World(apart); Begin(0, HOST); Begin(1, GUEST); Go(6); }

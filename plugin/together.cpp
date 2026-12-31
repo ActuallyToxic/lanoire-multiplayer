@@ -248,8 +248,10 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
         Log(their_front == 2 ? "Your friend ended it" : their_front ? "Your friend is back in the game" : "Your friend left the game's window");
     }
     bool move = me && telling.Look(player, now);       // every frame, so the start of a jump is not missed
-    if (me && hello.open && hello.heard && now - sent >= 50) {
+    DWORD pushes = me ? Read(player + 0xB90) : 0;
+    if (me && hello.open && hello.heard && (now - sent >= 50 || (pushes != pushed && now - sent >= 10))) {
         sent = now;
+        pushed = pushes;
         BYTE b[kBodySize], a[kTrickSize];
         Pack(BodyOf(player, ++count, now), b);
         Send(hello.link, b, kBodySize, false);

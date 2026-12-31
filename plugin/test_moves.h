@@ -101,7 +101,7 @@ static Moves FakeMoves() {
     m_farthest = m_anchor = 0;
     m_jumper = m_who = m_faces = 0;
     *(DWORD*)(m_ladder + 0x80) = (DWORD)m_ladder;
-    return {(DWORD)MoveSet, (DWORD)MoveFind, (DWORD)&MoveJump, (DWORD)&m_list, (DWORD)&MoveFindClimb, (DWORD)&MoveClean, (DWORD)MoveClimb, (DWORD)MoveChange, (DWORD)&MoveFall, (DWORD)MoveLimp, (DWORD)MoveNudge, (DWORD)MoveFace};
+    return {(DWORD)MoveSet, (DWORD)MoveFind, (DWORD)&MoveJump, (DWORD)&m_list, (DWORD)&MoveFindClimb, (DWORD)&MoveClean, (DWORD)MoveClimb, (DWORD)MoveChange, (DWORD)&MoveFall, (DWORD)MoveLimp, (DWORD)MoveNudge, (DWORD)MoveFace, 0};
 }
 // The made-up game's own part of a frame: a jump takes 1.2 s and goes 2 m up, a climb goes 1.2 m a second.
 static void MoveFrame(DWORD who, float dt, float height) {

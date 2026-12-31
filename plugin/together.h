@@ -22,7 +22,7 @@ struct Together {
     Follow follow;
     Telling telling;           // your own jumps and climbs
     Disguise disguise;
-    DWORD sent, count, bodies;
+    DWORD sent, count, bodies, pushed;
     const Clock* clock;        // stays the same between two starts. 0: the time of day is not shared
     Ride* ride;                // the same. 0: cars are not shared
     Street* street;            // the same. 0: traffic and people are not shared

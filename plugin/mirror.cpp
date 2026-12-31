@@ -29,6 +29,8 @@ bool Mirror::Take(const Body& b, DWORD now) {
         raw[raw_next].state = state;
         memcpy(raw[raw_next].p, b.p, 12);
         memcpy(raw[raw_next].face, b.face, 8);
+        memcpy(raw[raw_next].way, b.way, 8);
+        raw[raw_next].gait = b.gait;
         raw_next = (raw_next + 1) % kMax;
         if (raws < kMax) raws++;
     }
@@ -69,6 +71,26 @@ bool Mirror::Raw(DWORD t, float* out, BYTE* st, float* face) const {
         float x = a.face[0] + k * (b.face[0] - a.face[0]), z = a.face[1] + k * (b.face[1] - a.face[1]), n = sqrtf(x * x + z * z);
         if (n > 0.1f) { face[0] = x / n; face[1] = z / n; }
     }
+    return true;
+}
+bool Mirror::Pace(DWORD t, float* v) const {
+    float a[3], b[3];
+    BYTE st;
+    v[0] = v[1] = 0;
+    if (!Raw(t - 100, a, &st) || !Raw(t + 100, b, &st)) return false;
+    float x = (b[0] - a[0]) * 5, z = (b[2] - a[2]) * 5;
+    if (x * x + z * z > 144) return false;
+    v[0] = x;
+    v[1] = z;
+    return true;
+}
+bool Mirror::Stick(DWORD t, int* gait, float* way) const {
+    int i = 0;
+    while (i < raws - 1 && (int)(t - raw[(raw_next + kMax - 1 - i) % kMax].t) < 0) i++;
+    const auto& a = raw[(raw_next + kMax - 1 - i) % kMax];
+    if (!raws || !a.gait) return false;
+    *gait = a.gait - 3;
+    memcpy(way, a.way, 8);
     return true;
 }
 bool Mirror::At(DWORD t, float* out) const {

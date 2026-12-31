@@ -410,7 +410,32 @@ Jitter and stiff legs (run 7, both videos looked at frame by frame, SEEN). Three
 - While he stood, the game turned him its own way about once a second and we turned him back within 0.2 s (SEEN). See "Turning" for where the game keeps that direction.
 
 `Follow::Force` puts him on the friend's path every frame now and never lets go. `Follow::Walk` gives one order with a point up to 8 m ahead, a new one only when the way changes or he is
-nearly there, and between them only the speed (`0x5FC0C0`). Outside the game: 36 of 5268 frames standing or rushing, before it 2006. NOT in the game yet.
+nearly there, and between them only the speed (`0x5FC0C0`). Outside the game: 36 of 5268 frames standing or rushing, before it 2006. In run 8 the freezing, the rushing and
+the twitch were gone in the spots looked at (SEEN, frame by frame), but he still slid: his own legs did 44 to 53% of the way (log), we pushed the rest.
+
+### Walking by a stick, without a planned path
+Why he slid (READ): on a planned path the game checks every frame if he is still on it (`0x60DB10`, through `0xC46510`). If not, it puts him back with `0x542190` on the last spot that was.
+We put him on the friend's spot every frame, so the two pull at him all the time. That this is the whole cause is a THEORY until run 9.
+
+The game has several ways of moving in one person, each an object inside the person. `+0xB80` points to the one in use:
+
+| At | Name (class name in the exe) | Method table | Used by |
+|---|---|---|---|
+| `+0xAE0` | PathMovementSystem | `0x110A164` | computer people on their way somewhere |
+| `+0xB78` | UnconstrainedMovementSystem | `0x110A190` | your own character, and computer people who stand |
+| `+0xB7C` | SplineMovementSystem | `0x110A1BC` | goes through the second one |
+
+The second one needs no path, only two values (READ in `0x4FBAE0`, `0x4FBE80`, `0x4FC1D0`):
+- `+0xB90` the pace that is wanted (-2 to 3, as below), `+0xB94` the pace he is at. When they differ the game picks the right start or stop animation itself, also by how far he has to turn.
+- `+0xBB0` the direction that is wanted, x, 0, z. He turns towards it at the game's own rate, and over 90 degrees with a turning step.
+- `+0xBC2`: bit 2 keeps the direction as it is, bit 8 is the "look there" of somebody who stands.
+- Actor (`+0xC8`) `+0xF4`: how much faster or slower his steps go.
+
+While a computer person stands, the Stand move (`0x618210`) writes -2 into `+0xB90` every frame, before the steps. `Lead` in puppet.cpp gives him our copy of the method table, where
+"one frame of steps" (third entry, `0x4FBAE0`) first writes the friend's pace and direction and then calls the game's own. `Unhook` gives the old table back. Nothing in the game's code is changed.
+Your own character uses the same function and the same fields (READ), so the friend's two values are simply read from their player and sent. NOT in the game yet.
+
+When it does not work the log says why, and he gets orders to walk as before: "their stick does not move him", "he does not walk by their stick".
 
 The 20 moves in the list at movement part `+0x78`, by class name (TESTED, read live 2026-12-30): 0 SitDown, 1 StandUp, 2 EnterCar, 3 ExitCar,
 4 EnterHiding, 5 ExitHiding, 6 ExitCover, 7 Walk, 8 Stand, 9 FleeFromCar, 10 Reposition, 11 Strafe, 12 GetUp, 13 PedestrianWander, 14 Climbable,

@@ -3,6 +3,8 @@
 #include "test_two.h"
 #include "party.cpp"
 #include "invite.cpp"
+static const std::string kOurs = "+secondbadge " + std::to_string(kJoinVersion);
+#define kOurText kOurs.c_str()
 
 static Party p[2];
 static Invites inv[2];
@@ -45,7 +47,7 @@ static const char* __attribute__((thiscall)) Theirs(void*, SteamId w, const char
     return s.c_str();
 }
 static bool __attribute__((thiscall)) Invited(void*, SteamId w, const char* text) {
-    if (no_invite || strcmp(text, "+secondbadge 3")) return false;
+    if (no_invite || strcmp(text, kOurText)) return false;
     invited[who] = w;
     return true;
 }

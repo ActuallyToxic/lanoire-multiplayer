@@ -50,7 +50,7 @@ __asm__(".intel_syntax noprefix\n"
         "lea esp, [ebp-12]\n pop edi\n pop esi\n pop ebx\n pop ebp\n ret\n"
         ".att_syntax prefix\n");
 
-static const DWORD kState = 0x18C, kSpot = 0x1D0, kWantJump = 0x6FC, kFilter = 0xC20, kPath = 0xFE0, kClimb = 0x16D0, kOnFoot = 0x1A60, kFall = 0x1860, kDead = 0x1830, kActing = 0x1B18, kRows = 0x1A0, kHealth = 0x9E0, kMover = 0xE40;
+static const DWORD kState = 0x18C, kSpot = 0x1D0, kWantJump = 0x6FC, kFilter = 0xC20, kPath = 0xFE0, kClimb = 0x16D0, kOnFoot = 0x1A60, kFall = 0x1860, kDead = 0x1830, kActing = 0x1B18, kRows = 0x1A0, kHealth = 0x9E0, kMover = 0xE40, kFree = 0xB78, kUses = 0xB80, kGait = 0xB90, kWay = 0xBB0, kActor = 0xC8;
 
 bool FindMoves(DWORD slide, Moves* m) {
     static const struct { DWORD at; BYTE b[12]; } k[11] = {
@@ -82,7 +82,12 @@ bool FindMoves(DWORD slide, Moves* m) {
         for (int i = 0; i < 24; i++) wsprintfA(hex + 3 * i, "%02x ", c[i]);
         Log("path check: %s", hex);
     }
-    *m = {0x542240 + slide, 0xC32180 + slide, 0x5CC0A0 + slide, 0x15265D8 + slide, 0xA1A710 + slide, 0x685830 + slide, 0x5A7D40 + slide, 0x540960 + slide, 0x540310 + slide, 0x5BCBC0 + slide, 0x542190 + slide, 0x6000F0 + slide};
+    *m = {0x542240 + slide, 0xC32180 + slide, 0x5CC0A0 + slide, 0x15265D8 + slide, 0xA1A710 + slide, 0x685830 + slide, 0x5A7D40 + slide, 0x540960 + slide, 0x540310 + slide, 0x5BCBC0 + slide, 0x542190 + slide, 0x6000F0 + slide, 0};
+    BYTE s[12] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x6A, 0xFF, 0x68}, is[12];
+    DWORD a = 0x106C718 + slide;
+    memcpy(s + 9, &a, 3);
+    if (ReadProcessMemory(GetCurrentProcess(), (void*)(0x4FBAE0 + slide), is, 12, &n) && n == 12 && !memcmp(is, s, 12)) m->steps = 0x4FBAE0 + slide;
+    else Log("The game's own steps look different, so the partner walks by orders");
     return true;
 }
 void SetSpot(const Moves& m, DWORD who, const float* p) {
@@ -120,6 +125,59 @@ void StopActing(const Moves& m, DWORD who) {
     CallChange(m.change, who, 0);
     CallChange(m.change, who, Read(who + kOnFoot + 4));
 }
+static const int kTable = 16, kLed = 40;
+static DWORD g_table[kTable + 1], g_steps, g_real;
+static struct Led { DWORD who; int gait, left; float way[2], ratio; } g_led[kLed];
+static Led* LedOf(DWORD who) {
+    for (Led& l : g_led) if (l.who == who) return &l;
+    return 0;
+}
+static void __attribute__((thiscall)) Steps(DWORD self, DWORD who, const float* dt) {
+    Led* l = who ? LedOf(who) : 0;
+    if (l && l->left > 0) {
+        l->left--;
+        *(int*)(who + kGait) = l->gait;
+        *(float*)(who + kGait + 8) = 0;
+        if (!(Read(who + kGait + 0x30) >> 16 & 2)) {
+            float* w = (float*)(who + kWay);
+            w[0] = l->way[0]; w[1] = 0; w[2] = l->way[1];
+        }
+        if (DWORD actor = Read(who + kActor)) *(float*)(actor + 0xF4) = l->ratio;
+    }
+    typedef void(__attribute__((thiscall)) * Fn)(DWORD, DWORD, const float*);
+    ((Fn)g_steps)(self, who, dt);
+}
+const char* Lead(const Moves& m, DWORD who, int gait, const float* way, float ratio) {
+    if (!m.steps) return "the game's own steps were not found";
+    if (Read(who + kUses) != who + kFree) return "he is on a planned path";
+    Led* l = LedOf(who);
+    if (!l && !(l = LedOf(0))) return "too many people are led already";
+    DWORD ours = (DWORD)(g_table + 1), t = Read(who + kFree);
+    if (t != ours) {
+        if (!t || Read(t + 8) != m.steps || (g_real && t != g_real)) return "his way of walking looks different";
+        if (!g_real) {
+            memcpy(g_table, (void*)(t - 4), sizeof g_table);
+            g_steps = m.steps;
+            g_real = t;
+            g_table[3] = (DWORD)&Steps;
+        }
+        *(DWORD*)(who + kFree) = ours;
+    }
+    *l = {who, gait, 60, {way[0], way[1]}, ratio};
+    return 0;
+}
+void Unlead(DWORD who) {
+    Led* l = who ? LedOf(who) : 0;
+    if (!l) return;
+    if (l->left > 0 && Read(who + kFree) == (DWORD)(g_table + 1))
+        if (DWORD actor = Read(who + kActor)) *(float*)(actor + 0xF4) = 1;
+    *l = {};
+}
+void Unhook(DWORD who) {
+    Unlead(who);
+    if (g_real && Read(who + kFree) == (DWORD)(g_table + 1)) *(DWORD*)(who + kFree) = g_real;
+}
+int GaitNow(DWORD who) { return (int)Read(who + kGait + 4); }
 float LooksOff(DWORD who, const float* face) {
     const float* m = (const float*)(who + kRows);
     float a = atan2f(face[0], face[1]) - atan2f(m[8], m[10]);

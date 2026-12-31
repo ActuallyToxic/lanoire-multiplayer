@@ -39,8 +39,9 @@ static void Watch(int c) {
     memcpy(w.me, a, 12); memcpy(w.they, b, 12); w.face = Facing(1, 1); w.any = true;
 }
 
-int main() {
+int main(int, char** a) {
     srand(5);
+    if (a[1]) stick_game = true;
     t_now = 0xFFFE0000;   // the clock wraps to 0 on the way
     Both(10);
     Check("both start walking together, and each holds its own partner", t[0].follow.partner == P(0, 1) && t[1].follow.partner == P(1, 1) && held[0] == P(0, 1) && held[1] == P(1, 1));
@@ -231,9 +232,55 @@ int main() {
 
     Both(10); Go(120); n = lines[0].size();
     printf("     the log grows by about %u KB in 10 minutes\n", (unsigned)(n * 5 / 1024));
-    for (int i = 0; i < 2000; i++) { std::string r(i % 2 ? 36 : rand() % 1200 + 1, 0); for (char& c : r) c = (char)rand(); if (i % 2) { BYTE b[36]; Body x = {1, 1, {0, 0, 0}, {0, 1}, 0}; Pack(x, b); memcpy(&r[0], b, 8); } box[0].push_back({t_now, B, r}); }
+    for (int i = 0; i < 2000; i++) { std::string r(i % 2 ? kBodySize : rand() % 1200 + 1, 0); for (char& c : r) c = (char)rand(); if (i % 2) { BYTE b[kBodySize]; Body x = {1, 1, {0, 0, 0}, {0, 1}, 0}; Pack(x, b); memcpy(&r[0], b, 8); } box[0].push_back({t_now, B, r}); }
     Go(3); printf("     right after the rubbish: held %d, not understood %lu, %.1f m from you\n", held[0] != 0, t[0].hello.bad, Flat(At(0, 1), At(0, 0))); Go(8);
     Check("2000 rubbish messages: thrown away, and it goes on", held[0] && t[0].hello.bad > 900 && Flat(At(0, 1), At(0, 0)) < 50);
+    // By their stick: the same start, turns and stop on both PCs, so nothing is left to push.
+    {
+        stick_game = true;
+        World(10); pad[0] = pad[1] = STAND; Begin(0, HOST); Begin(1, GUEST); Go(6);
+        static const struct { int pace; float way, time; } k[] = {{RUN, 0, 3}, {RUN, 1.57f, 3}, {STAND, 1.57f, 1.5f}, {WALK, 1.57f, 3}, {WALK, 3.1f, 3}, {STAND, 3.1f, 1}, {JOG, -1.57f, 3}, {RUN, -1.57f, 2},
+                                                                  {RUN, -2.6f, 1}, {RUN, 2.8f, 1}, {RUN, 1.9f, 2}, {STAND, 1.9f, 2}, {RUN, -1.2f, 0.4f}, {STAND, -1.2f, 1}, {SPRINT, -1.2f, 3}, {STAND, -1.2f, 2}};
+        auto& f = t[1].follow;
+        double slid = f.pushed, looked = f.turned, turns = f.turns;
+        for (int n = 0; n < 4; n++) for (auto& s : k) { Push(0, s.pace, s.way); Go(s.time); }
+        slid = f.pushed - slid; looked = (f.turned - looked) / (f.turns - turns) * 180 / kPi;
+        for (int i = 0; i < 4; i++) printf("     part %d: his own legs %.0f%% of %.0f m\n", i, f.steps[i].they ? 100 * f.steps[i].own / f.steps[i].they : 0, f.steps[i].they);
+        printf("     pushed %.1f of %.0f m, looks %.1f degrees off, trim %.2f %.2f %.2f, %.2f m off\n", slid, f.went, looked, f.trim[0], f.trim[1], f.trim[2], Off(1));
+        Check("by their stick his own legs do nearly all of the way", f.Way() > 200 && f.Own() > 0.92 * f.Way() && f.Own() < 1.08 * f.Way() && !f.steps[3].they);
+        Check("  also while he sets off", f.steps[0].own > 0.8 * f.steps[0].they && f.steps[0].own < 1.2 * f.steps[0].they);
+        Check("  he is hardly pushed, and looks where they look", slid < 0.12 * f.went && looked < 8);
+        Check("  and stands where they stand", Off(1) < 0.05f && !f.no_stick && !f.orders);
+        worst_turn = 0;
+        for (int i = 0; i < 8; i++) { FaceTo(0, 0, i * 0.8f); Go(1.5f); worst_turn = fmaxf(worst_turn, fabsf(Turn(Facing(1, 1), i * 0.8f))); }
+        Check("  they turn on the spot, eight times: so does he, within a second and a half", worst_turn < 0.1f && !m_faces);
+        Push(1, RUN, 1.57f); Go(3); Push(1, STAND, 0); Go(1);
+        Check("  on the other PC too", t[0].follow.Own() > 0.85 * t[0].follow.Way() && Off(0) < 0.05f);
+        Going_(P(1, 1) + 0xE40, true); walking[1] = true; memcpy(to[1], At(1, 0), 12); speed[1] = WALK; who = 1;
+        Push(0, WALK, 0); Go(4);
+        Check("  the game's own order to walk is stopped, and he goes on by the stick", !walking[1] && !f.no_stick && GaitNow(P(1, 1)) == WALK && Off(1) < 0.7f);
+        One(1, KEY_HANDS); Go(1);
+        Check("  let go: nothing of ours is left in him", *(DWORD*)(body[1][1] + 0xB78) == (DWORD)(free_table + 1));
+        One(1, KEY_HANDS); Go(6);
+        Check("  and taken again", *(DWORD*)(body[1][1] + 0xB78) != (DWORD)(free_table + 1) && f.partner == P(1, 1));
+        World(10); pad[0] = pad[1] = STAND; Begin(0, HOST); Begin(1, GUEST); Go(6);
+        slow_legs = 0.85f;
+        for (int n = 0; n < 2; n++) for (auto& s : k) { Push(0, s.pace, s.way); Go(s.time); }
+        printf("     slower legs: he does %.0f%%, trim %.2f %.2f %.2f\n", 100 * f.Own() / f.Way(), f.trim[0], f.trim[1], f.trim[2]);
+        Check("legs that are slower than theirs: they are made faster", f.Own() > 0.92 * f.Way() && f.trim[RUN] > 1.1f && !f.no_stick);
+        World(10); pad[0] = pad[1] = STAND; Begin(0, HOST); Begin(1, GUEST); Go(6);
+        dead_stick = true;
+        Push(0, RUN, 0); Go(9);
+        Check("a stick that does nothing: the log says so and he gets orders", Says(1, "their stick does not move him") && f.no_stick && f.orders && f.steps[3].they > 5);
+        World(10); Begin(0, HOST); Begin(1, GUEST); Go(6);
+        Walk(0, 0, 5.9f); Go(4); Walk(0, 0, 0); Go(2);
+        Check("without their stick the pace comes from their speed", f.guessed && !f.no_stick && f.Own() > 0.7 * f.Way() && Off(1) < 0.05f);
+        World(10); pad[0] = pad[1] = STAND; Begin(0, HOST); Begin(1, GUEST); Go(6);
+        Push(0, STAND, 0);
+        for (int i = 0; i < 5; i++) { Walk(0, 0, i % 2 ? -5.9f : 5.9f); Go(3); Walk(0, 0, 0); Go(2); }
+        Check("they move although their stick says no: after three times only their speed counts", f.odd == 3 && f.Own() > 0.6 * f.Way() && !f.no_stick);
+        stick_game = false;
+    }
     printf("%d failed\n", bad);
     return bad;
 }

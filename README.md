@@ -11,7 +11,7 @@ the story together yet. Expect bugs, and back up your saves first.
 | What | How it is known |
 |---|---|
 | Two games connect directly through Steam | Tested on two PCs. About 40 to 95 ms there and back. When both games kept running, under 1% of the messages were lost |
-| Each player's partner becomes the other player and stays where they are | Tested on two PCs. In the seventh test 0.02 metres off standing, 0.23 walking and 0.41 running, on average. He jitters while he walks and twitches while he stands. Both are changed since then, that is only tested outside the game |
+| Each player's partner becomes the other player and stays where they are | Tested on two PCs. In the seventh test 0.02 metres off standing, 0.23 walking and 0.41 running, on average. In the eighth test the jitter and the twitch were gone in the spots looked at, but his feet still slide. He walks by your friend's own stick since then, that is only tested outside the game |
 | The joining player looks like the partner on their own screen | Tested on two PCs, held for 49 seconds and went back at the end |
 | The game keeps running when you leave its window | Tested on two PCs. Both left the window several times while connected, and the game went on. New and only tested outside the game: the picture does not go black, the mouse is not trapped, and a Steam invite works while you are out of the window |
 | Inviting, joining and leaving through Multiplayer in the pause menu, with no Steam ID | Tested on two PCs, in three sessions |

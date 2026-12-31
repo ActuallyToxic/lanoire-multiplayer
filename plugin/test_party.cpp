@@ -21,7 +21,7 @@ int main() {
     New(10); Go(2);
     Check("nothing is shown or sent before F8", rich[0].empty() && !rich_calls[0] && !t_sends[0] && !Click(1));
     One(0, KEY_OPEN); Go(5);
-    Check("F8 shows Join Game, with the version", rich[0] == "+secondbadge 3" && rich_calls[0] == 1);
+    Check("F8 shows Join Game, with the version", rich[0] == kOurText && rich_calls[0] == 1);
     Check("and still sends nothing to anyone", !t_sends[0] && !t_sends[1] && !t_accepts);
     One(0, KEY_OPEN); Go(1);
     Check("F8 again takes it away", rich[0].empty() && rich_calls[0] == 2 && !p[0].Busy());
@@ -49,7 +49,7 @@ int main() {
 
     Meet(); One(0, KEY_END); Go(5);
     Check("the host's F3 ends it for both, and stays open", Apart() && p[0].open && !rich[0].empty());
-    Click(1); Go(8); One(1, KEY_END); Go(1); Joins(1, A, "+secondbadge 3"); Go(20);
+    Click(1); Go(8); One(1, KEY_END); Go(1); Joins(1, A, kOurText); Go(20);
     Check("leaving and joining again within a second works", Paired());
 
     New(10); stranger = true; One(0, KEY_OPEN); Go(1); extra[0] = C; Go(1); extra[0] = C; Go(5);
@@ -64,7 +64,7 @@ int main() {
     Joins(1, A, "+connect 1.2.3.4"); Go(1); Joins(1, A, ""); Go(1);
     Check("an invite that is not ours: told, nothing starts", !p[1].Busy() && !t_sends[1] && Count(1, "not from this plugin") == 2);
     std::string big(400, '9');
-    Joins(1, A, ("+secondbadge " + big).c_str()); Go(1); Joins(1, 5, "+secondbadge 3"); Go(1);
+    Joins(1, A, ("+secondbadge " + big).c_str()); Go(1); Joins(1, 5, kOurText); Go(1);
     Check("rubbish in an invite: nothing starts", !p[1].Busy() && !t_sends[1]);
 
     New(10); One(0, KEY_OPEN); Go(1); std::string old = rich[0]; One(0, KEY_OPEN); Go(1); Joins(1, A, old.c_str()); Go(50);
@@ -79,7 +79,7 @@ int main() {
     Fresh(1); frozen[1] = false; Click(1); Go(10);
     Check("the friend starts the game again and joins", Paired() && rich[0].empty());
 
-    Meet(); Joins(0, C, "+secondbadge 3"); Go(3);
+    Meet(); Joins(0, C, kOurText); Go(3);
     Check("joining another friend ends this one first", p[0].both.role == GUEST && p[0].both.hello.link.with == C && !p[0].open && rich[0].empty());
     New(10); One(1, KEY_OPEN); One(0, KEY_OPEN); Go(1); Click(1); Go(8);
     Check("both were open: the one who joins is the partner", Paired() && rich[1].empty() && !p[1].open);
