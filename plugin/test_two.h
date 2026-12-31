@@ -46,16 +46,27 @@ static DWORD vt[4], manager[2][8], global[2];
 static float to[2][3], ratio[2], sp[2];
 static int speed[2], places[2], stops[2];
 static bool walking[2];
+static BYTE way_there[2][0x200];
+static int stopped_wrong;
+static void Going_(DWORD mover, bool on) {
+    *(BYTE*)(mover + 0x10) = on;
+    *(int*)(way_there[who] + 0xEC) = 2;
+    *(DWORD*)(mover + 0x1A0) = on ? (DWORD)way_there[who] : 0;
+}
 extern "C" {
-void __cdecl GotGo(const float* t) { memcpy(to[who], t, 12); walking[who] = true; }
+void __cdecl GotGo(DWORD mover, const float* t) { memcpy(to[who], t, 12); walking[who] = true; Going_(mover, true); }
 void __cdecl GotSpeed(int s, float r) { speed[who] = s; ratio[who] = r; }
-void __cdecl GotStop() { walking[who] = false; stops[who]++; }
+void __cdecl GotStop(DWORD mover) {
+    DWORD p = mover - 0xE40;
+    if (*(DWORD*)(p + 0x18C) == p + 0x16D0 || *(DWORD*)(p + 0x18C) == p + 0x1860 || *(BYTE*)(p + 0x1A7C) == 1) stopped_wrong++;
+    walking[who] = false; stops[who]++; Going_(mover, false);
+}
 void TwoGo(); void TwoSpeed(); void TwoStop();
 }
 __asm__(".intel_syntax noprefix\n"
-        ".globl _TwoGo\n_TwoGo:\n push dword ptr [esp+4]\n call _GotGo\n add esp, 4\n ret 36\n"
+        ".globl _TwoGo\n_TwoGo:\n push dword ptr [esp+4]\n push esi\n call _GotGo\n add esp, 8\n ret 36\n"
         ".globl _TwoSpeed\n_TwoSpeed:\n push dword ptr [esp+8]\n push ecx\n call _GotSpeed\n add esp, 8\n ret 8\n"
-        ".globl _TwoStop\n_TwoStop:\n call _GotStop\n ret\n.att_syntax prefix\n");
+        ".globl _TwoStop\n_TwoStop:\n push ecx\n call _GotStop\n add esp, 4\n ret\n.att_syntax prefix\n");
 static void __attribute__((thiscall)) TwoIdle(DWORD, DWORD, DWORD) {}
 static void __attribute__((thiscall)) TwoPlace(DWORD p, const float* m, int, int, int, int, int, int, int) { places[who]++; memcpy((void*)(p + 0x1A0), m, 64); }
 

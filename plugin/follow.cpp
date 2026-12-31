@@ -112,15 +112,28 @@ void Follow::Numbers() {
     if (moved) Log("  far away: the partner was moved along %d times, up to %.0f m from you, without ground under them %d times", moved, gone_far, bare);
     for (int i = 0; i < 2; i++)
         if (steps[i].they > 5) Log("  %s his own legs did %.0f%% of the way, over %.0f m", i ? "while we moved him" : "left alone", 100 * steps[i].own / steps[i].they, steps[i].they);
+    char d[200] = "nobody";
+    if (partner && Held() == partner && LegsOk(partner)) Describe(partner, d);
+    Log("  he walked although he should stand, stopped again %d times. Now: %s", walked_on, d);
     if (acts) Log("  small scenes of his that were stopped because they walked on: %d", acts);
     if (turns) Log("  he looked %.0f degrees away from where they look, on average", turned / turns * 180 / kPi);
     if (knocked) Log("  he was knocked down or fell %d times", knocked);
     if (falls || deaths || raised) Log("  they fell %d times and died %d times. He had to be put on his feet %d times", falls, deaths, raised);
     if (climbs || unclimbed) Log("  ladders: climbed with them %d times, %.2f m off on average, could not get on %d times", climbs, climbs ? climb_off / climbs : 0, unclimbed);
 }
-void Follow::Stop() {
-    if (was != STAND) StopWalk(legs, partner);
+void Follow::Stop(DWORD now) {
+    bool ours = was != STAND;
     was = STAND;
+    if (!ours) {
+        if (now - stopped < 300 || Read(partner + 0x18C) != partner + 0x1A60 || InJump(partner) || !Going(partner)) return;
+        if (walked_on++ < 20) {
+            char d[200];
+            Describe(partner, d);
+            Log("  he walks although he should stand, so he is stopped again: %s", d);
+        }
+    }
+    StopWalk(legs, partner);
+    stopped = now;
 }
 static float Away(const float* a, const float* b) {
     float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
@@ -147,7 +160,7 @@ bool Follow::Far(DWORD player, const float* at, DWORD now) {
         distant = now_far;
         Log(distant ? "  %s %.0f m away: the partner is moved along from here on" : "  %s %.0f m away: the partner walks again", who, away);
         if (on_ladder && Read(partner + 0x18C) == partner + 0x16D0) ClimbOff(legs.moves, partner);
-        if (distant && was != STAND) StopWalk(legs, partner);
+        if (distant) Stop(now);
         was = STAND;
         on_ladder = jumping = have_last = false;
         off_foot = 0;
@@ -261,7 +274,7 @@ bool Follow::Jump(DWORD t, DWORD st, const float* want, DWORD now) {
 
 // A part of the way to the right spot every frame: he is there within a quarter second, and nobody sees a step.
 // Moving him stops his own legs (theory), so while he is near enough they walk alone.
-void Follow::Force(DWORD player, const float* want, BYTE state, DWORD ms) {
+void Follow::Force(DWORD player, const float* want, BYTE state, DWORD ms, DWORD now) {
     const float *at = Pos(partner), *me = Pos(player);
     float to[3] = {want[0], want[1], want[2]}, d = Flat(to, me);
     if (d < kRoom && fabsf(to[1] - me[1]) < 1.5f) {    // they stand where you are: next to you is as close as he gets
@@ -276,7 +289,7 @@ void Follow::Force(DWORD player, const float* want, BYTE state, DWORD ms) {
         if (state == ELSEWHERE) return;                // a scene, or a load: he waits
         if (far_++ < 20) Log("  %.1f m off, so put there at once", off_);
         PutOn(game, player, partner, to);
-        Stop();
+        Stop(now);
         return;
     }
     if (off_ < 0.01f || !legs.moves.set) return;
@@ -316,7 +329,7 @@ void Follow::Walk(DWORD player, const float* want, BYTE state, bool lost, DWORD 
         else Log("  %s not on foot, the partner stands still", who);
     }
     pace = 0;
-    if (stay) { Stop(); return; }
+    if (stay) { Stop(now); return; }
     memcpy(look.want, want, 12);
     float d = Away(at, want), fast = sqrtf(look.v[0] * look.v[0] + look.v[1] * look.v[1]);
     pace = fast;
@@ -337,7 +350,7 @@ void Follow::Walk(DWORD player, const float* want, BYTE state, bool lost, DWORD 
         if (o.speed != STAND) memcpy(o.to, look.known, 12);
     }
     if (o.speed != STAND && fast < 0.4f && Flat(want, Pos(player)) < 1.2f) o.speed = STAND;   // not into you
-    if (o.speed == STAND) Stop();
+    if (o.speed == STAND) Stop(now);
     else {
         GoTo(legs, partner, o.to, o.speed, true, o.ratio);
         orders++;
@@ -357,7 +370,7 @@ bool Follow::Lying(const float* want, BYTE state, bool lost, DWORD player, DWORD
         (state == DEAD ? deaths : falls)++;
         Log(state == DEAD ? "  %s dead, so the partner goes down" : "  %s down, so is the partner", who);
         if (!down && d <= kSnap) { KnockDown(m, partner); knock_at = now; }
-        if (was != STAND) Stop();
+        if (was != STAND) Stop(now);
     }
     if (!lie) with = false;
     if (!down) {
@@ -382,7 +395,7 @@ bool Follow::Lying(const float* want, BYTE state, bool lost, DWORD player, DWORD
         if (d > kSnap && !lost) { limp = false; raised++; GetUp(m, partner); return true; }
     }
     if (lie) {
-        if (d > 0.3f && d <= kSnap && !lost) Force(player, want, state, ms);
+        if (d > 0.3f && d <= kSnap && !lost) Force(player, want, state, ms, now);
         fell = now ? now : 1;
         same_fall = true;
         return true;
@@ -412,7 +425,7 @@ const char* Follow::Step(DWORD player, DWORD now) {
     if (!mirror.any || !mirror.Raw(t, want, &state, face)) {  // nothing yet, or they are in a car
         if (st == 0x1A60 && !InJump(partner)) {
             if (mirror.any && !quiet) { quiet = true; Log("  %s not on foot, the partner stands still", who); }
-            Stop();
+            Stop(now);
         }
         have_last = false;
         return 0;
@@ -444,7 +457,7 @@ const char* Follow::Step(DWORD player, DWORD now) {
     // A car hit him, or he fell. The game lets him fall and get up, that takes 4 to 6 seconds. Pulling at him then keeps him down.
     if (Lying(want, state, lost, player, ms, now)) return 0;
     if (!lost) {
-        Force(player, want, state, ms);
+        Force(player, want, state, ms, now);
         float a = TurnTo(partner, face, ms);
         if (often) { turned += a; turns++; }
     }

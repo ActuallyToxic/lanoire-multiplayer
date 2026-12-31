@@ -43,6 +43,7 @@ void GoTo(const Legs& f, DWORD person, const float* spot, int speed, bool map, f
     CallSpeed(f.speed, person + kMover, speed, ratio);
 }
 void StopWalk(const Legs& f, DWORD person) { CallStop(f.stop, person + kMover); }
+bool Going(DWORD person) { return (Read(person + kMover + 0x10) & 0xFF) || Read(person + kMover + 0x1A0); }
 int PathState(DWORD person) {
     DWORD path = Read(person + kMover + 0x1A0);
     return path ? (int)Read(path + 0xEC) : NO_PATH;

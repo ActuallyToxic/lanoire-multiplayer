@@ -36,6 +36,7 @@ struct Follow {
     double turned; int turns;          // how far his face was turned away from theirs, added up
     struct { double own, they; } steps[2];   // metres he went with his own legs and they went, while he was not moved by us and while he was
     int acts;                          // small scenes that were stopped because they walked on
+    int walked_on;
     int orders, begins, failed, far_;  // failed: orders the game found no way for. far_: too far off, so put there in one go
     bool distant;                      // they are so far away that he cannot walk there: he is moved along, once a second
     float reach, gone_far;             // how far away he may be moved; the furthest he was
@@ -70,7 +71,8 @@ private:
     Ahead look;
     bool Ladder(DWORD player, DWORD t, DWORD st, const float* want, bool lost, DWORD ms, DWORD now);   // true: busy with it, move him no other way
     bool Jump(DWORD t, DWORD st, const float* want, DWORD now);
-    void Force(DWORD player, const float* want, BYTE state, DWORD ms);
+    void Force(DWORD player, const float* want, BYTE state, DWORD ms, DWORD now);
     void Walk(DWORD player, const float* want, BYTE state, bool lost, DWORD t, DWORD now);
-    void Stop();
+    void Stop(DWORD now);
+    DWORD stopped;
 };

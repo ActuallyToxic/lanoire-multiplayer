@@ -384,6 +384,13 @@ partner). It keeps walking on its own after the behaviour that started it has en
 | `0x5FC0C0` | set the speed | `ecx` = speed, `al` = 0, stack: movement part, ratio. Cleans up (ret 8). The speed is multiplied by the ratio (READ). Of 132 calls in the game 108 pass 1.0, others 0.5 to 1.2 |
 | `0x5FB9E0` | stop walking | `ecx` = movement part, `al` = 1 |
 
+Is he on his way? Movement part `+0x10` is 1 from "go to a point" on, and "stop walking" sets it to 0. The path at `+0x1A0` is dropped by the stop too (READ).
+The list of moves does not tell: 7 (Walk) and 8 (Stand) are both on while somebody walks (TESTED, in all the older logs that show it).
+
+Walking on the spot (2026-12-30): when `PartnerBehavior` ends (`0x6B5C00`) it does not call the stop (READ), so his last walk goes on. We hold him first, the game ends its
+behaviour a moment later, and our only stop came before that (READ). From then on he was set back on the friend's spot every frame and never got where he was sent.
+That this is what was seen in run 6 is a THEORY, the host's log is missing. `Follow::Stop` looks at the two values above now and stops him again, about 3 times a second at the most.
+
 Calling these from the plugin makes the partner walk with normal leg movement (TESTED, seen by the user 2026-12-29).
 
 The 20 moves in the list at movement part `+0x78`, by class name (TESTED, read live 2026-12-30): 0 SitDown, 1 StandUp, 2 EnterCar, 3 ExitCar,

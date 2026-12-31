@@ -1,6 +1,23 @@
 // Runs the real two-PC code on two made-up PCs.
 #include "test_two.h"
 
+static int game_wants;      // 1: the game's own following is on until 0.3 s after he is held, and sends him after you. 2: something sends him off once. 3: every frame
+static DWORD held_since[2];
+static void GameWalks(int c, float) {
+    if (c) return;
+    if (!held[c]) held_since[c] = t_now;
+    bool follows = game_wants == 1 && t_now - held_since[c] < 300;
+    if (game_wants == 1) *(BYTE*)(body[c][1] + 0x1005) = follows ? 3 : 0;
+    if (!follows && game_wants < 2) return;
+    if (game_wants == 2) game_wants = 0;
+    who = c;
+    memcpy(to[c], At(c, 0), 12);
+    walking[c] = true;
+    speed[c] = WALK;
+    ratio[c] = 1;
+    Going_(P(c, 1) + 0xE40, true);
+}
+
 int main() {
     srand(5);
     t_now = 0xFFFE0000;   // the clock wraps to 0 on the way
@@ -140,6 +157,28 @@ int main() {
     Set(0, 0, 0x9E0, 0); Go(3); bool lies = Down(P(1, 1)) && !Down(P(0, 1)); Go(6); lies &= Down(P(1, 1)); frozen[0] = true; Go(8); lies &= Down(P(1, 1)); frozen[0] = false;
     Set(0, 0, 0x9E0, 0x42C80000); At(0, 0)[0] += 40; Go(6);
     Check("the host dies: the guest sees him lie there until he lives again, somewhere else", lies && !Down(P(1, 1)) && Off(1) < 1 && t[1].follow.deaths == 1 && held[1] == P(1, 1) && !m_wrong);
+
+    more = GameWalks; game_wants = 1; Both(10); Go(2);
+    Check("the game sent him after you before it let go of him, your friend stands still: he does not walk on the spot", held[0] == P(0, 1) && !walking[0] && Off(0) < 0.5f && Says(0, "stopped again"));
+    game_wants = 0; int st = stops[0]; Go(20);
+    Check("he stands and nothing sends him anywhere: he is left alone", stops[0] == st && !walking[0]);
+    game_wants = 2; Go(0.7f);
+    Check("something else sends him off while your friend stands: stopped within the second, once", !walking[0] && stops[0] == st + 1);
+    Set(1, 0, 0x18C, P(1, 0) + 0x19B0); Go(1); st = stops[0]; game_wants = 2; Go(0.7f);
+    Check("the same while your friend reads the notebook", !walking[0] && stops[0] == st + 1);
+    st = stops[0]; game_wants = 3; Go(10);
+    Check("sent off every frame: stopped again, but not more than 4 times a second", stops[0] - st > 15 && stops[0] - st <= 40);
+    Set(1, 0, 0x18C, P(1, 0) + 0x1A60); game_wants = 0; Go(2); Walk(1, 0, 1.7f); Go(5);
+    Check("your friend walks on: so does he", walking[0] && Off(0) < 1);
+    Walk(1, 0, 0); Go(2); st = t[0].follow.walked_on; who = 0; t[0].follow.Numbers();
+    Check("he stands again, and the log says how often it was needed", !walking[0] && st > 15 && Says(0, "he walked although he should stand"));
+    game_wants = 0; Both(10); Set(1, 0, 0x18C, P(1, 0) + 0x1CC4); Go(3); st = stops[0]; game_wants = 2; Go(0.7f);
+    Check("the same while your friend sits in a car", !walking[0] && stops[0] == st + 1);
+    game_wants = 0; Both(10); Go(2); Set(0, 1, 0x18C, P(0, 1) + 0x1860); Set(0, 1, 0x1870, 0); game_wants = 2; stopped_wrong = 0; Go(3);
+    Check("he fell and still has a way to go: not touched while he lies there", !stopped_wrong && Down(P(0, 1)));
+    Go(5);
+    Check("  back on his feet: stopped", !Down(P(0, 1)) && !walking[0] && !stopped_wrong);
+    more = 0;
 
     Both(10); One(0, KEY_HANDS); Go(3);
     Check("F9 lets go and stays off", !held[0] && held[1]);

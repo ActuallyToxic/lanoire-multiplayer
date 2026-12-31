@@ -15,6 +15,7 @@ enum { STAND = -2, WALK = 0, JOG = 1, RUN = 2, SPRINT = 3 };   // the game's own
 bool LegsOk(DWORD person);
 void GoTo(const Legs& f, DWORD person, const float* spot, int speed, bool map = true, float ratio = 1);   // map: only use spots on the walking map. ratio: faster or slower, the game uses 0.5 to 1.2
 void StopWalk(const Legs& f, DWORD person);
+bool Going(DWORD person);
 enum { NO_PATH = 9 };
 int PathState(DWORD person);   // below 0: the game found no way there, 0: still working on it, above: fine, NO_PATH: there is none
 void EndIdle(const Legs& f, DWORD person);

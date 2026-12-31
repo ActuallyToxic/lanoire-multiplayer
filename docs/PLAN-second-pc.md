@@ -305,12 +305,13 @@ Both connected from start to end, free roam, about 15 minutes. Both need the new
 3. The same the other way round: the guest takes a car, the host looks.
 4. Is the friend's **Steam name** above their head, on both PCs? On foot, in a car, far away, behind a wall? Is it gone in the pause menu and in a cutscene?
 5. The guest stands still for half a minute, then opens the notebook. **The host looks:** does he stand, or walk on the spot?
+   The same right after the host gets out of a car, and right after a load. The log says how often he had to be stopped.
 6. The guest climbs down a ladder. **The host looks:** does he climb, or fall and lie there?
 
 If the name makes trouble, an empty file `secondbadge-no-names.txt` in the `plugins` folder turns it off on that PC.
 If the guest's game crashes: note the time, start again, and put an empty file `secondbadge-no-street.txt` in the guest's `plugins` folder for the rest of the session.
 
-In the log: "gets the paint of theirs", "the very same one", "painted", "You see your friend's street now", "Street: the first car stands", "Street: the first person stands", "your friend's street:", "off on average", "wait for their kind", "took a car off your street", "his own legs did", "too high", "is down, so is the partner", "Name tag: it is on the screen", "the name tag was on the screen for".
+In the log: "gets the paint of theirs", "the very same one", "painted", "You see your friend's street now", "Street: the first car stands", "Street: the first person stands", "your friend's street:", "off on average", "wait for their kind", "took a car off your street", "his own legs did", "too high", "is down, so is the partner", "he walks although he should stand", "stopped again", "Name tag: it is on the screen", "the name tag was on the screen for".
 
 ### The event log (built 2026-12-30, works in the game)
 `secondbadge-events.log`, next to the plugin. The last five games are kept, 32 MB each at most. It only listens. To send one over: it holds no Steam IDs.
