@@ -121,7 +121,7 @@ The host's street is the real one. The guest sees a copy of it.
 
 In the test: cars 0.15 m off on average, people 0.32 m, nothing twice, nothing left over after two and a half minutes of coming and going with every tenth message lost.
 
-**Switch it off:** put an empty file named `secondbadge-no-street.txt` in the `plugins` folder. For finding out if a crash comes from this part.
+**Switch it off:** put an empty file named `twoladders-no-street.txt` in the `plugins` folder. For finding out if a crash comes from this part.
 
 **Not shared yet:** trolleys, small events on the street, street cases, damage, lights and sirens. Somebody the guest runs over is only down on the guest's PC. People who sit on a bench on the host's PC stand on the guest's.
 
@@ -149,7 +149,7 @@ If something looks wrong, **F9** lets the partner go, and F9 again goes on, with
 1. In free roam, get in a car and stand still. Press **F6**.
 2. Drive a loop around the block, 20 to 30 seconds, and stop near where you began. A minute is the most.
 3. Get out and step onto the sidewalk. Press **F6**. The car goes back to the start of the road and drives it again by itself.
-4. F6 stops it, and F6 again starts over. The result is in `secondbadge.log`.
+4. F6 stops it, and F6 again starts over. The result is in `twoladders.log`.
 
 First the plugin compares the numbers in the car's body with the real movement. If they do not fit, it moves nothing.
 

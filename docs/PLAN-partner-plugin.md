@@ -74,7 +74,7 @@ Loads, checks the build, finds a spot that runs once per frame, and logs. It doe
 and the other 13 sent them to where they already stood, because the player never moved. So longer moves, walking
 afterwards, and whether the game pulls them back when the player walks away are all still open.
 
-Built as `build/move/secondbadge.asi`. It refuses, and logs why, unless both people exist, both are on foot and they are
+Built as `build/move/twoladders.asi`. It refuses, and logs why, unless both people exist, both are on foot and they are
 within 50 metres. It logs where the partner is 0.1, 1, 3 and 10 seconds later.
 
 On foot, in the open, standing still. Press F8: place the partner 2 metres to the player's side, using the game's function.
@@ -98,7 +98,7 @@ answers yes, so it looks like the fallback (THEORY).
 What we do: swap that one table entry. While a person is held, our function answers no for them, and passes every
 other question on. No game code is edited, and letting go puts the game's own answer back.
 
-Built as `build/move/secondbadge.asi`. F8 sends the partner 10 metres ahead. F9 holds the partner, F9 again lets go.
+Built as `build/move/twoladders.asi`. F8 sends the partner 10 metres ahead. F9 holds the partner, F9 again lets go.
 The log says every 2 seconds where they are, how far from the spot, and if the partner behaviour is still running.
 
 Test, on foot in a wide, flat, open place:
@@ -156,7 +156,7 @@ they went back to following. The user says he walked normally, with no sliding (
 
 Version 2 ignores F7 and F8 during a copy (F9 stops it), and F8 only uses spots the player has walked over.
 
-Version 2 is built as `build/move/secondbadge.asi` and tested outside the game only. F7 records the player 10 times a second, for up to
+Version 2 is built as `build/move/twoladders.asi` and tested outside the game only. F7 records the player 10 times a second, for up to
 20 seconds. F7 again ends it. The partner is then held, walks to the start of the path, and follows it with the same timing.
 They walk with the game's own go-to-a-point function, 5 orders a second at most, so their legs move (the user saw normal walking in run 2).
 If they fall more than 1.5 metres behind they go one speed up. The log gives the distance from the right spot each second,

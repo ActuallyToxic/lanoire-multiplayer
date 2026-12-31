@@ -5,7 +5,7 @@
 // F5 swaps how you and the partner look, F5 again swaps back.
 // While they copy you F7 and F8 do nothing. F9 stops the copy and lets go.
 // It runs from the game's own once-per-frame Steam call, on the game's main thread.
-// Writes secondbadge.log next to itself: where the partner is after each press, and every 2 seconds while held.
+// Writes twoladders.log next to itself: where the partner is after each press, and every 2 seconds while held.
 #include "attach.h"
 #include "disguise.h"
 #include "follow.h"

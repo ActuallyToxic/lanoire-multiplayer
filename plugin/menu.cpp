@@ -54,7 +54,7 @@ int MenuPages(const Party& p, Page* out) {
             if (!!a.version != !!open) continue;
             if (!a.version) SAYS(Add(out, &n, L"Invite", ACT_INVITE, a.who), L"%ls is in L.A. Noire. Invite them?", a.name);
             else if (a.version == kJoinVersion) SAYS(Add(out, &n, L"Join", ACT_JOIN, a.who), L"%ls has an open game. Join them?", a.name);
-            else SAYS(Add(out, &n, 0, ACT_NONE, 0), L"%ls has another version of Second Badge. You both need the same one.", a.name);
+            else SAYS(Add(out, &n, 0, ACT_NONE, 0), L"%ls has another version of The Two Ladders. You both need the same one.", a.name);
         }
     if (!n) SAYS(Add(out, &n, L"Open", ACT_OPEN, 0), L"No Steam friend is in L.A. Noire right now. Open your game, so one can join later?");
     wchar_t news[64], all[160];
