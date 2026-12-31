@@ -1,6 +1,8 @@
-# Test logs of Second Badge
+# Test logs of The Two Ladders
 
-This branch only holds logs. The code is on `main`. Never merge this branch into `main`.
+This branch only holds logs. The code is on `the-two-ladders`. Never merge this branch into it.
+
+Until 2026-12-30 the mod was called Second Badge. Logs from before that keep their old names, `secondbadge`.
 
 ## How things are named
 
@@ -15,7 +17,7 @@ This branch only holds logs. The code is on `main`. Never merge this branch into
 
 - One folder for each test. Both players put their files in the same folder.
 - `host_` is the one who opened the game, `guest_` the one who joined, `alone_` a test on one PC.
-- Two files each: `secondbadge.log` (short) and `secondbadge-events.log` (everything that happened).
+- Two files each: `twoladders.log` (short) and `twoladders-events.log` (everything that happened).
 - `NOTE.md` in a test's folder: what was found out from the logs, videos and code. Test 7 has one.
 - Upload the files as they are. Do not change or replace a log that is already here.
 - New test: take the next number and add a line to the list below.
@@ -23,12 +25,12 @@ This branch only holds logs. The code is on `main`. Never merge this branch into
 ## Before you upload
 
 This repository is public, so everybody can read these files.
-- Never upload `secondbadge-friend.txt` or `secondbadge-my-id.txt`. They hold Steam IDs.
+- Never upload `twoladders-friend.txt` or `twoladders-my-id.txt`, or the same two under the old name `secondbadge`. They hold Steam IDs.
 - Search the logs for `7656119` (that is how a Steam ID starts), your name and `Users\`. There should be nothing.
 
 ## How to add your files
 
-On GitHub: pick the branch `logs`, open the folder of the test, then **Add file > Upload files**. Rename them on your PC first.
+On GitHub: pick the branch `the-two-ladders-logs`, open the folder of the test, then **Add file > Upload files**. Rename them on your PC first.
 
 ## The tests
 
