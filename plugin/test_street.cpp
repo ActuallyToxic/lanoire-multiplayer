@@ -569,6 +569,49 @@ int main() {
     printf("     moves again: rails %d, %.2f m apart, from the guest %.1f\n", rails_, Flat(Spot_(twin), Spot_(parked)), Flat(Spot_(twin), At(1, 0)));
     Check("and when it moves again on the host's street, it moves on the guest's", rails_ && Flat(Spot_(twin), Spot_(parked)) < 1);
 
+    { float guest_[3], host_[3]; memcpy(guest_, At(1, 0), 12); memcpy(host_, At(0, 0), 12); lively = false; Go(3);
+    auto Near = [&](DWORD v, float d) { memcpy(At(1, 0), Spot_(v), 12); At(1, 0)[2] += d; };
+    auto Loose = [&](float from) { int n = 0; for (int i = 0; i < Size(city[1].vm + 0x20C); i++) { DWORD o = D(D(city[1].vm + 0x20C) + 4 * i); n += street[1].NumberOf(o) && D(D(o + 0x115C) + 8) && !OnRails(o) && Flat(Spot_(o), At(1, 0)) >= from; } return n; };
+    auto CopyOf = [&](DWORD v) { for (int k = 0; k < Size(city[0].vm + 0x20C); k++) if (D(D(city[0].vm + 0x20C) + 4 * k) == v) return Copy(k); return (DWORD)0; };
+    DWORD slot_ = New(0x20), cell_ = New(4); D(cell_) = slot_; sg[1].near_ptr = cell_;
+    Near(twin, 12); Go(2); lines[1].clear();
+    Check("a parked street car far from the guest is held", OnRails(twin) && !Loose(9));
+    D(slot_ + 0x10) = twin; Go(0.5f);
+    Check("the log says which car the game picks, and that it is held", Says(1, "as the one near you, Immobile on"));
+    Near(twin, 2); Go(1);
+    Check("the guest stands next to it: free, with normal physics, none far away is", !OnRails(twin) && D(D(twin + 0x115C) + 0xD8) == 4 && !Loose(9) && Says(1, "you are next to a car") && Says(1, "Immobile off") && Says(1, "as the one near you, Immobile off"));
+    flip_of = twin; flips = 0; Go(8);
+    Show_(1, "still outside");
+    Check("it is not switched back and forth, stays where it is, and the log says they are still outside", !flips && Flat(Spot_(twin), Spot_(parked)) < 0.3f && Says(1, "still outside, and the game picks it"));
+    D(slot_ + 0x10) = 0; Near(twin, 12); Go(1); Near(twin, 2); Go(8);
+    Check("and if the game does not pick it, the log says that", Says(1, "still outside, and the game does not pick it"));
+    Near(twin, 8); Go(1); same = !OnRails(twin); Near(twin, 10); Go(1);
+    Check("they walk away: it is held again", same && OnRails(twin) && !Loose(9));
+    Near(twin, 2); Go(1); same = !OnRails(twin); Spot_(twin)[0] += 1.6f; Go(0.2f); same &= OnRails(twin) != 0; Go(1.5f);
+    Check("it is pushed away: it is held again and goes back to its spot", same && Flat(Spot_(twin), Spot_(parked)) < 0.3f && Says(1, "was pushed away"));
+    Go(2);
+    Check("  and is free again after that", !OnRails(twin));
+    drives = parked; F(parked + 0x19D0)[0] = 5; F(parked + 0x19D0)[1] = 0; Go(2); same = OnRails(twin) && Flat(Spot_(twin), Spot_(parked)) < 1.5f; drives = 0; Go(3);
+    Check("the host's car drives off while the guest stands there: the copy drives too", same);
+    Near(twin, 2); Go(1); lines[1].clear(); who = 1; DoSeat(P(1, 0), twin, 0); Go(4);
+    Show_(1, "you got into one");
+    Check("they get in: it is theirs, with normal physics, and the partner sits in the host's very own car", CarOf(P(1, 0)) == twin && !OnRails(twin) && CarOf(P(0, 1)) == parked && Says(1, "street cars, and it was free"));
+    who = 1; OutOfSeat(P(1, 0)); At(1, 0)[2] += 2; Go(8);
+    Check("they get out next to it: they can get in again", !OnRails(twin));
+    Near(twin, 30); Go(6);
+    DWORD full_ = 0, real_ = 0; for (int k = 0; k < Size(city[0].vm + 0x20C) && !full_; k++) { DWORD v = D(D(city[0].vm + 0x20C) + 4 * k), o = Copy(k); if (o && v != parked && D(v + 0x1340) && W(v + 0x11D0) != 0xFFFF) { full_ = o; real_ = v; } }
+    if (full_) { Near(full_, 2); Go(4); }
+    Check("a car with a driver that stands is free too, the driver stays in", full_ && Sitter(full_, 0) && !OnRails(full_) && Flat(Spot_(full_), Spot_(real_)) < 0.3f);
+    Near(twin, 30); Go(2);
+    DWORD one_ = Traffic(0, 0, At(0, 0)[0] + 15, At(0, 0)[2] - 15, 0, true), two_ = Traffic(0, 0, At(0, 0)[0] + 18, At(0, 0)[2] - 15, 0, true); Go(6);
+    DWORD its_ = CopyOf(one_), other_ = CopyOf(two_);
+    if (its_) { Near(its_, 2); Go(1); }
+    Check("two parked cars next to them: both are free", its_ && other_ && its_ != other_ && !OnRails(its_) && !OnRails(other_));
+    who = 0; FreeCar(city[0], one_); FreeCar(city[0], two_); Go(8);
+    same = its_ && In(city[1].vm + 0x1FC, its_) && !In(city[1].vm + 0x1FC, other_); Near(its_, 12); Go(1);
+    Check("the host's cars are gone while they stand at a door: that one goes when they have walked away", same && !In(city[1].vm + 0x1FC, its_) && Whole(1));
+    sg[1].near_ptr = 0; memcpy(At(1, 0), guest_, 12); memcpy(At(0, 0), host_, 12); lively = true; Go(5); }
+
     { DWORD full_ = 0, copy_ = 0; lively = false; Go(3);
     float stood_[3], host_[3]; memcpy(stood_, At(1, 0), 12); memcpy(host_, At(0, 0), 12);
     for (int k = 0; k < Size(city[0].vm + 0x20C) && !copy_; k++) {
@@ -673,6 +716,13 @@ int main() {
     Check("F9 gives the guest their own street", Loud_(1) && !Copies(1) && Whole(1));
     One(1, KEY_HANDS); Go(12);
     Check("F9 again: the host's", Good(Compare(), 1));
+    { DWORD o = 0; float stood_[3]; memcpy(stood_, At(1, 0), 12); lively = false; Go(3);
+    for (int k = 0; k < Size(city[0].vm + 0x20C) && !o; k++) { DWORD v = D(D(city[0].vm + 0x20C) + 4 * k), c = Copy(k); if (c && D(v + 0x1348) && D(D(c + 0x115C) + 8) && OnRails(c)) o = c; }
+    memcpy(At(1, 0), Spot_(o), 12); At(1, 0)[2] += 2; Go(1); same = o && !OnRails(o) && !Sitter(o, 0);
+    One(1, KEY_HANDS); Go(1);
+    Check("F9 while they stand at the door of a street car: that one stays, as a car of their own", same && In(city[1].vm + 0x1FC, o) && *(BYTE*)(o + 0x10DC) == 2 && !Copies(1) && Whole(1));
+    memcpy(At(1, 0), stood_, 12); One(1, KEY_HANDS); Go(12); lively = true; Go(1);
+    Check("  and F9 again: the host's street, no car twice", Good(Compare(), 1)); }
 
     Town_();
     for (int k = 0; k < 61; k++) Traffic(0, rand() % kTypes, Rand(-150, 150), Rand(-150, 150), Rand(-14, 14), k % 2, 1 + rand() % 2);

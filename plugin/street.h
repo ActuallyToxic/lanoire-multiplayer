@@ -30,6 +30,7 @@ struct StreetGame {
     Legs legs;
     DWORD traffic_ptr, people_ptr, buses_ptr, queue_ptr, heads_ptr, links_ptr, actor, generic;
     DWORD cars_off, parked_off, buses_off, room, make, busy, paint, place, wake, doors, fresh, load, seats, person, remove, look, look_off, empty, keep, leave;
+    DWORD near_ptr = 0;                                    // the car the game itself picks, only read for the log
 };
 bool FindStreet(DWORD slide, const RideGame* ride, const Legs& legs, StreetGame* g);
 bool TakeCalm(DWORD slide);
@@ -60,7 +61,7 @@ private:
         bool Has(DWORD x) const;
     };
     struct Known { DWORD it, type; WORD id; float at[3], told[3], turn, v[3]; double seen, moved, named, spoke; bool went; };
-    struct Car { WORD id; bool used, named, rests, sat, lent, loose; StreetCar is; StreetSpot s; float turn; double t, heard, tried, put, since; DWORD it; };
+    struct Car { WORD id; bool used, named, rests, sat, lent, loose; StreetCar is; StreetSpot s; float turn; double t, heard, tried, put, since, wait; DWORD it; };
     struct Man { WORD id; bool used, named, walks, lies; StreetMan is; StreetSpot s; double t, heard, tried, told, put, fell, since; DWORD it; float to[3]; };
     struct Name { DWORD hash, it; };
     Known* Knows(Known* k, int most, DWORD it, DWORD type, const float* at, double now);
@@ -82,9 +83,14 @@ private:
     bool MakeCar(Car& c, double now);
     void Seat(Car& c, double now);
     void MoveCar(Car& c, DWORD player, double now, float dt);
-    bool Loosen(Car& c, DWORD player, bool goes, float away);
-    int loosened, got_in;
-    DWORD sits;
+    bool Loosen(Car& c, DWORD player, bool goes, float away, double now);
+    void Tell(const Car& c, const char* what);
+    DWORD Picks() const;
+    void AtDoor(DWORD player, double now);
+    int loosened, got_in, pushed, still, picks;
+    DWORD sits, door, picked;
+    double door_at;
+    bool door_told, door_in, picked_loose;
     void Unseat(DWORD car);
     void GiveCar(Car& c);
     bool MakeMan(Man& m, double now);

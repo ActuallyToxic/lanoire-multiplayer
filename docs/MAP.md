@@ -114,9 +114,13 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 
 - `0xB46560` changes it: `eax` = pointer to the number, `esi` = car. `0xB4AE40` does that by itself every frame: full when the street is loaded there (`+0x1158` bit 2), simple when it is not.
 - `0xB470F0` keeps a car simple: `eax` = car, `cl` = 1. The mark is `+0x135B` bit 1. `cl` = 0 lets it go again. The game does this itself for scenes.
-- The game's own text calls that mark "Immobile": the car "cannot be moved by impact and cannot be driven by the player" (READ at `0x1211520`, and `0xAF10E0` never gives such a car full physics).
+- The game's own text calls that mark "Immobile": the car "cannot be moved by impact and cannot be driven by the player, but can take damage and can be driven by NPCs" (READ at `0x1211520`, and `0xAF10E0` never gives such a car full physics).
   Every street car we made for the guest had it, all the time. In runs 6 and 7 the guest got into none of them with the normal key (SEEN), in run 5, before the shared street, into several. THEORY: this is the cause.
-  The function that offers a car to the player, `0x42D220`, is scrambled in the file. `Street::Loosen` takes the mark off a standing car within 6 m of the guest and puts it back at 9 m. NOT in the game yet.
+  The function that offers a car to the player, `0x42D220`, is scrambled in the file. `Street::Loosen` takes the mark off a standing car within 6 m of the guest and puts it back at 9 m, or for 2 s when the car is pushed over 1 m away. NOT in the game yet.
+- `+0x135B` bit value 2 means **driveable** (READ). `0xB40BE0` fills it from the kind of car. The game's text for the opposite (`0x1211478`): "An undriveable vehicle cannot be entered".
+- `+0x1358` counts "unbreakable", `+0x1359` counts "constrain damage". The vehicle controller `0xB326D0` sets all of these (READ).
+- `[0x1526918]+0x10` is the car the game's own hints pick as the one near the player, filled by `0x91FE10` about 4 times a second (READ). The mod only reads it, for the log.
+- `0x601350` is the check of the move "get in a car": speed, seat, who has the door, distance (READ). The file is scrambled from `0x401000` to `0x4FAFFF`, so `0x42D220` was not read.
 - A simple car needs its height and slope given too, and a speed of 0 when it should stand.
 - **We had these two the wrong way round until 2026-12-30:** the notes said 4 is the one without gravity. So the height was given to the car with weight and not to the one without.
 
@@ -453,8 +457,9 @@ Person means `ActorInstance`. OnFoot is `person +0x1A60`, Climbing is `person +0
 | `0x540960` | change what a person does | `esi` = person, stack: type, 0 (ret 8). On foot is type 7 |
 
 - Someone who is not you jumps only with: OnFoot `+0x1E` bit `0x10`, a jump waiting at `person +0x6FC`, a path at `person +0xFE0` whose state is 2, and nobody on the landing spot.
-  The function that looks at the path state, `0x405D40`, is scrambled in the file. That it reads path `+0xEC` is a THEORY from the places that call it.
-- A jump: a point every `0x30` bytes from `+0`, how many at `+0x120`, usable at `+0x121`, sections at `+0x12C` and `+0x130`. The last point is where it lands. The points are measured from an origin at `+0x140` (READ), so
+  The function that looks at the path state, `0x405D40`, is scrambled in the file. Our plugin logged its first 24 bytes in the running game (TESTED 2026-12-30), and `0x5FDC60` has the same check
+  readable: path `+0x13C` with the bit of value 1 is no way (-1), with the bit of value 2 it is not a failure, and without both the answer is the number at `+0xEC` (READ).
+- A jump: a point every `0x30` bytes from `+0`, how many at `+0x120`, usable at `+0x121`, sections at `+0x12C` and `+0x130`. The last point is where it lands, as an offset, not a place in the world (READ at `0x5CC80B`). The points are measured from an origin at `+0x140` (READ), so
   a landing spot taken from them is an offset and no place in the world. That is why every jump message of run 7 was refused (SEEN, 20 to 27 per jump). FOR TOXIC, found by both sides. While it lasts, OnFoot `+0x1C` is 1.
 - Climbing: `+0x28` the end he got on, `+0x34` metres up, `+0x20` what he does, `+0x24` what he does next: 2 still, 3 up, 4 down, 5 slide, 6 getting off at the top, 7 at the bottom.
   The bit with value 4 in `+0x8A` makes the game leave `+0x24` alone. An end has its spot at `+0x70` and its ladder at `+0x80`.

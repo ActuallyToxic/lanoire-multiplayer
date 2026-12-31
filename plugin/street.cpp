@@ -9,6 +9,7 @@ static const DWORD kSeats = 0x11D0, kEachSeat = 0x24, kSitter = 0xE, kKind = 0x1
 static const DWORD kActor = 0xC8, kGeneric = 0x1BC, kKept = 0x1C4, kState = 0x18C, kOnFoot = 0x1A60, kSeated = 0x1B60, kFall = 0x1860, kDead = 0x1830, kInCar = 0x1CC4;
 static const float kSend = 250, kShow = 250, kStreetPeople = 130, kEnter = 120, kLeave = 170, kRiders = 70;
 static const double kForget = 6;
+static const float kDoor = 5;
 
 static float Away(const float* a, const float* b) { return sqrtf((a[0] - b[0]) * (a[0] - b[0]) + (a[2] - b[2]) * (a[2] - b[2])); }
 static float Clamp(float x, float low, float high) { return x < low ? low : x > high ? high : x; }
@@ -69,6 +70,7 @@ bool FindStreet(DWORD slide, const RideGame* ride, const Legs& legs, StreetGame*
     g->links_ptr = 0x15264D4 + slide;
     g->actor = 0x112682C + slide;
     g->generic = 0x1126B0C + slide;
+    g->near_ptr = 0x1526918 + slide;
     return legs.moves.set != 0;
 }
 bool TakeCalm(DWORD slide) {
@@ -582,17 +584,62 @@ void Street::GiveCar(Car& c) {
     Do(game->ride->remove, {v, 0, 0, 0, 0});
     given_cars++;
 }
-bool Street::Loosen(Car& c, DWORD player, bool goes, float away) {
+static bool Empty(DWORD v, const StreetCar& is) {
+    for (int i = 0; i < 4; i++) if (is.seat[i].type || EventLinked(*(WORD*)(v + kSeats + kEachSeat * i + kSitter))) return false;
+    return true;
+}
+void Street::Tell(const Car& c, const char* what) {
+    DWORD v = c.it, body = BodyOfCar(v);
+    Log("Street: %s. Car %d, Immobile %s, driveable %s, marks %02lx %02lx %02lx %02lx %02lx, motion %d, kind %d, users %d, of a story %d, %s at the wheel, %.1f m from you, %.2f m off", what, c.id, OnRails(v) ? "on" : "off",
+        B(v + 0x135B) & 2 ? "yes" : "no", Read(v + 0x135B) & 0xFF, Read(v + 0x135E) & 0xFF, Read(v + 0x1158) & 0xFF, Read(v + 0x1126) & 0xFF, Read(v + 0x19C6) & 0xFF, body ? (int)(Read(body + 0xD8) & 0xFF) : -1,
+        B(v + kKind), B(v + kUsers), Read(v + 0x1344) || Read(v + 0x1348), EventLinked(*(WORD*)(v + kSeats + kSitter)) ? "somebody" : "nobody", player_ ? Away(CarMatrix(v) + 12, Pos(player_)) : -1.0f, Away(CarMatrix(v) + 12, c.s.at));
+}
+bool Street::Loosen(Car& c, DWORD player, bool goes, float away, double now) {
     DWORD v = c.it, st = Read(player + 0x18C);
+    const float* m = CarMatrix(v);
     bool foot = st == player + 0x1A60, gets_in = c.loose && st == player + 0x1CC4 && !CarOf(player), was_ = c.loose;
-    c.loose = gets_in ? away < 10 : !goes && (c.loose ? away < 9 : foot && away < 6);
+    bool astray = !goes && !gets_in && (Away(m + 12, c.s.at) > 1 || fabsf(Turned(c.s.heading - Heading(m))) > 0.4f);
+    c.loose = gets_in ? away < 10 : !goes && !astray && now >= c.wait && (c.loose ? away < 9 : foot && away < 6);
+    if (was_ && astray) {
+        c.wait = now + 2;
+        if (++pushed <= 12) Tell(c, "a car next to you was pushed away, so it goes back to its spot");
+    }
     Rails(game->ride->cars, v, !c.loose);
     if (c.loose == was_) return gets_in && c.loose;
     c.rests = false;
-    if (c.loose && ++loosened <= 12)
-        Log("Street: you are next to a car, so it can be driven. Marks %02lx %02lx %02lx %02lx %02lx, kind %d, users %d, of a story %d, %s at the wheel, %.1f m", Read(v + 0x135B) & 0xFF, Read(v + 0x135E) & 0xFF,
-            Read(v + 0x1158) & 0xFF, Read(v + 0x1126) & 0xFF, Read(v + 0x19C6) & 0xFF, B(v + kKind), B(v + kUsers), Read(v + 0x1344) || Read(v + 0x1348), EventLinked(*(WORD*)(v + kSeats + kSitter)) ? "somebody" : "nobody", away);
+    if (c.loose && ++loosened <= 40) Tell(c, "you are next to a car, so it can be driven");
     return gets_in && c.loose;
+}
+DWORD Street::Picks() const {
+    DWORD slot = game->near_ptr ? Read(game->near_ptr) : 0;
+    return slot ? Read(slot + 0x10) : 0;
+}
+// The loose car whose door the player stands at. It is only watched here, Loosen decides what is loose.
+void Street::AtDoor(DWORD player, double now) {
+    DWORD in = CarOf(player), st = Read(player + kState), pick = Picks();
+    const Car *best = 0, *is = 0;
+    float least = kDoor;
+    for (const Car& c : car) {
+        if (!c.used || !c.it || !Ours(c)) continue;
+        if (c.it == pick) is = &c;
+        float d = Away(CarMatrix(c.it) + 12, Pos(player));
+        if (in || !c.loose || d >= least) continue;
+        least = d;
+        best = &c;
+    }
+    DWORD was_ = door;
+    door = best ? best->it : 0;
+    door_in = door && st == player + kInCar;
+    if (door != was_ || st != player + kOnFoot) { door_at = now; door_told = false; }
+    if (door && !door_told && now - door_at > 6) {
+        door_told = true;
+        if (++still <= 20) Tell(*best, pick == door ? "still outside, and the game picks it" : "still outside, and the game does not pick it");
+    }
+    if (!is || in) { picked = 0; return; }
+    if (pick == picked && is->loose == picked_loose) return;
+    picked = pick;
+    picked_loose = is->loose;
+    if (++picks <= 60) Log("Street: the game itself picks car %d as the one near you, Immobile %s", is->id, OnRails(pick) ? "on" : "off");
 }
 void Street::MoveCar(Car& c, DWORD player, double now, float dt) {
     DWORD v = c.it, body = BodyOfCar(v);
@@ -606,7 +653,7 @@ void Street::MoveCar(Car& c, DWORD player, double now, float dt) {
         s.at[2] += z * age;
         s.heading = Turned(s.heading + turn);
     }
-    if (Loosen(c, player, goes, away)) return;
+    if (Loosen(c, player, goes, away, now)) return;
     const float* m = CarMatrix(v);
     float off = Away(m + 12, s.at), wrong = fabsf(Turned(s.heading - Heading(m)));
     if (goes) {
@@ -752,11 +799,13 @@ void Street::Drop(const char* why) {
     for (Man& m : man) if (m.used && Ours(m)) GiveMan(m);
     for (Car& c : car) {
         if (!c.used || !Ours(c)) continue;
-        if (Busy(c.it, player_, ride_)) { if (!c.lent) B(c.it + kKind) = 2; Do(game->busy, {c.it, 0, 0, 0, 0}, 0); }
+        bool stays = c.it == door && (door_in || Empty(c.it, c.is));
+        if (stays || Busy(c.it, player_, ride_)) { if (!c.lent) B(c.it + kKind) = 2; Do(game->busy, {c.it, 0, 0, 0, 0}, 0); }
         else GiveCar(c);
     }
     memset(car, 0, sizeof car);
     memset(man, 0, sizeof man);
+    door = picked = 0;
     CalmNobody();
     Loud();
     Log("Your own street is back: %s", why);
@@ -783,11 +832,12 @@ void Street::Show(DWORD player, const float* them, const Ride* ride, bool can) {
     for (DWORD v : keep) if (v && InWorld(game->ride->cars, v)) Do(game->busy, {v, 0, 0, 0, 0}, 1);
     Quiet();
     for (DWORD v : keep) if (v && InWorld(game->ride->cars, v)) Do(game->busy, {v, 0, 0, 0, 0}, 0);
-    if (!player) return;
+    if (!player) { door = 0; return; }
     all.Read(Read(vm + 0x1FC), Read(vm + 0x200));
     folk.Read(Read(pm + 0x14), Read(pm + 0x18));
     const float* me = Pos(player);
     if (sits && CarOf(player) != sits) sits = 0;
+    AtDoor(player, now);
     Car* new_car = 0;
     Man* new_man = 0;
     float car_at = kShow, man_at = kStreetPeople;
@@ -797,14 +847,15 @@ void Street::Show(DWORD player, const float* them, const Ride* ride, bool can) {
         if (c.it && !Ours(c)) c.it = 0;
         bool gone = now - c.heard > kForget;
         if (c.it && Busy(c.it, player, ride)) {
+            if (CarOf(player) == c.it && sits != c.it && !(ride && ride->Moves(c.it))) { sits = c.it; if (++got_in <= 20) Tell(c, OnRails(c.it) ? "you got into one of your friend's street cars, and it was not free" : "you got into one of your friend's street cars, and it was free"); }
             c.rests = c.loose = false;
-            if (CarOf(player) == c.it && sits != c.it && !(ride && ride->Moves(c.it))) { sits = c.it; if (++got_in <= 12) Log("Street: you got into one of your friend's street cars"); }
             if (CarOf(player) == c.it && !(ride && ride->Moves(c.it))) Rails(game->ride->cars, c.it, false);
             if (!gone) continue;
             if (!c.lent) B(c.it + kKind) = 2;
             Do(game->busy, {c.it, 0, 0, 0, 0}, 0);
             c.it = 0;
         }
+        if (gone && c.it && c.it == door && now - c.heard < kForget + 6) continue;
         if (gone) {
             if (c.it) GiveCar(c);
             c.used = false;
