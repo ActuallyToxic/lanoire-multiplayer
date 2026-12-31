@@ -40,10 +40,13 @@ static void __attribute__((thiscall)) LivePlace(DWORD who, const float* m, int, 
     memcpy((void*)(who + 0x1A0), m, 64);
 }
 static void Set(int i, DWORD off, DWORD v) { *(DWORD*)(body[i] + off) = v; }
+static float t_top;                            // like t_worst, but only while you were on the ladder or above it
 static float t_worst, t_high, t_height;        // since the last Watch: the partner's worst distance from where you were 2 s ago, his highest point. The ladder's height
+static bool t_hole;                            // there is a hole at the top of the ladder: who is over it on foot falls
+static int t_fell;
 static float t_past[600][3];                   // where you were, frame by frame
 static int t_frame;
-static void Watch() { t_worst = t_high = 0; m_farthest = 0; }
+static void Watch() { t_worst = t_high = t_top = 0; m_farthest = 0; }
 static void Fresh() {
     memset(body, 0, sizeof body);
     for (int i = 0; i < 2; i++) {
@@ -55,8 +58,9 @@ static void Fresh() {
     g_game = {(DWORD)&global, (DWORD)vt, (DWORD)&LivePlace};
     g_legs = {(DWORD)LiveGo, (DWORD)LiveSpeed, (DWORD)LiveStop, (DWORD)&LiveIdle, FakeMoves()};
     Set(0, 0x1A64, 7); Set(1, 0x1A64, 7); Set(1, 0xC8, 0x5000); t_worst = t_high = 0; t_height = 0;
-    l_stops = l_places = 0; l_walk = l_frozen = false; sp = 0;
+    l_stops = l_places = 0; l_walk = l_frozen = t_hole = false; sp = 0; t_fell = 0;
 }
+static float Away3(const float* a, const float* b) { float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return sqrtf(x * x + y * y + z * z); }
 // Seconds of play at 60 frames a second, the player going at vx, vz.
 static void Go(float seconds, float vx, float vz, float vy = 0) {
     for (int f = 0; f < seconds * 60; f++) {
@@ -70,10 +74,13 @@ static void Go(float seconds, float vx, float vz, float vy = 0) {
         if (d > 0.05f && !l_frozen && foot) { P(1)[0] += (l_to[0] - P(1)[0]) / d * sp / 60; P(1)[2] += (l_to[2] - P(1)[2]) / d * sp / 60; }
         MoveFrame((DWORD)body[1], 1 / 60.0f, t_height);
         Frame();
+        const float* e = (const float*)(m_ladder + 0x70);
+        if (t_hole && Read((DWORD)body[1] + 0x18C) == (DWORD)body[1] + 0x1A60 && Flat(P(1), e) < 0.35f && P(1)[1] > e[1] + t_height - 0.5f) { t_fell++; Set(1, 0x18C, (DWORD)body[1] + 0x1860); Set(1, 0x1870, 0); }
         if (t_frame >= 121) {
             const float *w = t_past[(t_frame - 120) % 600], *p = P(1);
             t_worst = fmaxf(t_worst, sqrtf((p[0] - w[0]) * (p[0] - w[0]) + (p[1] - w[1]) * (p[1] - w[1]) + (p[2] - w[2]) * (p[2] - w[2])));
         }
+        if (t_frame >= 121 && t_past[(t_frame - 120) % 600][1] > e[1] + 0.3f) t_top = fmaxf(t_top, Away3(P(1), t_past[(t_frame - 120) % 600]));
         t_high = fmaxf(t_high, P(1)[1]);
         t_frame++;
     }
@@ -101,19 +108,21 @@ static void Jump(float dir = 1, float before = 1.7f) {
 // You get on a ladder, climb to one height after another, and get off at the end: at the top, at the bottom, or let go in between.
 static void Climb(float height, float from, const float* stops, int n) {
     BYTE* c = body[0] + 0x16D0;
-    float up = from, foot = P(0)[1] - (from > 0 ? height : 0);
+    m_anchor = 2.2f;
+    float up = from, y0 = P(0)[1], foot = y0 + (from > 0 ? -height : m_anchor), z0 = P(0)[2];   // foot: the ladder's spot
     t_height = height;
+    t_hole = from > 0;
     float* e = (float*)(m_ladder + 0x70);
-    e[0] = P(0)[0]; e[1] = foot; e[2] = P(0)[2];
+    e[0] = P(0)[0]; e[1] = foot; e[2] = z0 + 0.6f;
     Set(0, 0x18C, (DWORD)c); *(DWORD*)(c + 0x28) = (DWORD)m_ladder; *(DWORD*)(c + 0x20) = 0x13; *(float*)(c + 0x34) = up;
-    Go(0.5f, 0, 0);                                         // getting on
+    for (int i = 1; i <= 60; i++) { float k = i / 60.0f; P(0)[1] = y0 + (foot + from - y0) * k; P(0)[2] = z0 + 0.6f * k; Go(0.016f, 0, 0); }   // getting on: from below up to its spot, from the top out over the hole
     for (int i = 0; i < n; i++) {
         *(DWORD*)(c + 0x20) = stops[i] > up ? UP : DOWN;
         while (fabsf(stops[i] - up) > 0.011f) { up += (stops[i] > up ? 1.2f : -1.2f) / 60; *(float*)(c + 0x34) = up; P(0)[1] = foot + up; Go(0.016f, 0, 0); }
         *(DWORD*)(c + 0x20) = STILL;
         if (i < n - 1) Go(2, 0, 0);
     }
-    if (up > height - 0.1f || up < 0.1f) { *(DWORD*)(c + 0x20) = up < 0.1f ? OFF_BOTTOM : OFF_TOP; Go(0.4f, 0, 0); P(0)[1] = foot + (up < 0.1f ? 0 : height); }
+    if (up > height - 0.1f || up < 0.1f) { *(DWORD*)(c + 0x20) = up < 0.1f ? OFF_BOTTOM : OFF_TOP; Go(0.4f, 0, 0); P(0)[1] = foot + (up < 0.1f ? -m_anchor : height); }
     Set(0, 0x18C, (DWORD)body[0] + 0x1A60);
 }
 static void Press(int k) { t_key[k] = true; Go(0.05f, 0, 0); t_key[k] = false; Go(0.05f, 0, 0); }
@@ -225,8 +234,8 @@ int main() {
     for (auto& k : kClimbs) {
         Fresh(); P(0)[1] = P(1)[1] = k.from ? 10 : 5; Press(VK_F2); Go(4, 0, 1.7f); Go(3, 0, 0); Watch();
         Climb(5, k.from, k.stops, k.n); Go(1, 0, 1); Go(4, 0, 0);
-        printf("     ladder %s: got on %d times, worst %.2f m off\n", k.name, m_climbs, t_worst);
-        Check("  he is on it with you, does the same, and ends next to you", m_climbs == 1 && g_follow.climbs == 1 && !m_changes && !m_wrong && !l_places && t_worst < 1.1f && Next());
+        printf("     ladder %s: got on %d times, fell %d times, worst %.2f m off, %.2f with the step off at the bottom, which is one jump of 2.2 m here\n", k.name, m_climbs, t_fell, t_top, t_worst);
+        Check("  he is on it with you, does the same, and ends next to you", m_climbs == 1 && g_follow.climbs == 1 && !t_fell && !m_changes && !m_wrong && !l_places && t_top < 1.1f && t_worst < 2.4f && Next());
         Press(VK_F2);
     }
     Fresh(); Press(VK_F2); Go(4, 0, 0); Watch(); Climb(5, 0, half, 1); P(0)[1] = 5; Go(1, 0, 1); Go(6, 0, 0);
@@ -279,6 +288,10 @@ int main() {
     Set(1, 0x18C, b + 0x1A60); Watch(); Go(1, 0, 0);
     printf("     back to you after it in under a second, longest step %.2f m\n", m_farthest);
     Check("  he is up: he comes back quickly, but not in one step", m_farthest < 0.25f && Next() && !l_places);
+    Press(VK_F2);
+    Fresh(); Set(0, 0x9DC, 0x42C80000); Set(0, 0x9E0, 0x42C80000); Set(1, 0x9E0, 0x42C80000); Press(VK_F2); Go(4, 0, 1.7f);
+    Set(0, 0x18C, (DWORD)body[0] + 0x1860); Go(3, 0, 0); Set(0, 0x9E0, 0); Go(5, 0, 0);
+    Check("you fall and then die: one death, no fall", g_follow.deaths == 1 && !g_follow.falls && !m_wrong);
     Press(VK_F2);
     Fresh(); Set(0, 0x18C, 0); Press(VK_F2);
     Check("does not start when you are not on foot", !g_live && !Held());

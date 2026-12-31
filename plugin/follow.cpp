@@ -78,7 +78,7 @@ void Follow::Begin(DWORD p, DWORD now) {
     was = STAND;
     off_foot = 0;
     fell = 0;
-    distant = jumping = endless = quiet = on_ladder = tried = have_last = with = limp = pull = have_spot = false;
+    distant = jumping = endless = quiet = on_ladder = tried = have_last = with = limp = dead = pull = have_spot = getting = hold = false;
     pace = 0;
     knock_at = now - 5000;
     doing.done = true;                                 // a jump from before is over
@@ -187,6 +187,12 @@ bool Follow::Ladder(DWORD player, DWORD t, DWORD st, const float* want, bool los
     Doing::Step s;
     bool they = !lost && doing.Climbing(t, &s);
     const float* at = Pos(partner);
+    // Getting on takes them a second. From the top that swings them out over the hole, and he has nothing to hold on to yet: he would fall.
+    // So he waits where they stood. From below they go up over 2 m meanwhile (the ladder's spot is that high), and there he goes along.
+    bool on = they && (s.what < STILL || s.what > OFF_BOTTOM);
+    if (on && (!getting || ledge_n != s.n)) { ledge_n = s.n; memcpy(ledge, want, 12); }
+    getting = on;
+    hold = on && !(doing.climb.n == s.n && ledge[1] < doing.climb.spot[1] - 1.5f && want[1] > ledge[1] + 0.3f);
     if (st == kClimb) {
         if (!on_ladder) return true;                   // the game sent him up by itself: let it finish
         if (they && s.n == climb_n) {
@@ -365,14 +371,19 @@ bool Follow::Lying(const float* want, BYTE state, bool lost, DWORD player, DWORD
     const Moves& m = legs.moves;
     bool down = Down(partner), lie = Lies(state);
     float d = Away(Pos(partner), want);
-    if (lie && !with) {
+    bool fresh = lie && !with;
+    if (fresh) {
         with = true;
         (state == DEAD ? deaths : falls)++;
         Log(state == DEAD ? "  %s dead, so the partner goes down" : "  %s down, so is the partner", who);
         if (!down && d <= kSnap) { KnockDown(m, partner); knock_at = now; }
         if (was != STAND) Stop(now);
     }
-    if (!lie) with = false;
+    if (state == DEAD && !dead) {
+        dead = true;
+        if (with && !fresh) { falls--; deaths++; Log("  %s dead now", who); }   // it began as a fall
+    }
+    if (!lie) with = dead = false;
     if (!down) {
         if (fell && !lie) { Log("  he is on his feet again after %.1f s", (now - fell) / 1000.0); fell = 0; }
         if (state == DEAD && d <= kSnap && now - knock_at > 1500) { KnockDown(m, partner); knock_at = now; }
@@ -457,7 +468,7 @@ const char* Follow::Step(DWORD player, DWORD now) {
     // A car hit him, or he fell. The game lets him fall and get up, that takes 4 to 6 seconds. Pulling at him then keeps him down.
     if (Lying(want, state, lost, player, ms, now)) return 0;
     if (!lost) {
-        Force(player, want, state, ms, now);
+        Force(player, hold ? ledge : want, state, ms, now);
         float a = TurnTo(partner, face, ms);
         if (often) { turned += a; turns++; }
     }

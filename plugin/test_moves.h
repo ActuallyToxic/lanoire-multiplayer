@@ -9,6 +9,7 @@ static bool m_no_jump, m_other_jump, m_refuse, m_no_ladder, m_no_getup;
 static float m_farthest;                                             // the longest single step by SetSpot
 alignas(16) static BYTE m_found[0x180], m_ladder[0x200], m_section[0x100];
 static DWORD m_list = 0x1234, m_jumper;
+static float m_anchor;                                               // the ladder's spot is this far above the ground, 2.2 m in the game
 static float m_from[3], m_to[3], m_part;                             // the jump that is going on
 extern "C" {
 void __cdecl GotSet(const float* p, DWORD who) {
@@ -86,7 +87,7 @@ static BYTE __cdecl MoveFall(DWORD who, DWORD other) {
 static Moves FakeMoves() {
     m_sets = m_finds = m_jumps = m_climbs = m_changes = m_wrong = m_falls = m_limps = 0;
     m_no_jump = m_other_jump = m_refuse = m_no_ladder = m_no_getup = false;
-    m_farthest = 0;
+    m_farthest = m_anchor = 0;
     m_jumper = 0;
     *(DWORD*)(m_ladder + 0x80) = (DWORD)m_ladder;
     return {(DWORD)MoveSet, (DWORD)MoveFind, (DWORD)&MoveJump, (DWORD)&m_list, (DWORD)&MoveFindClimb, (DWORD)&MoveClean, (DWORD)MoveClimb, (DWORD)MoveChange, (DWORD)&MoveFall, (DWORD)MoveLimp};
@@ -109,7 +110,7 @@ static void MoveFrame(DWORD who, float dt, float height) {
         if (!(c[0x8A] & 4) && *does <= 5) *next = 3;                  // left alone, the game sends them up
         if (*does <= 5) *does = *next;
         if (*does == 3) *up += 1.2f * dt; else if (*does == 4) *up -= 1.2f * dt;
-        if (*up >= height || *up <= 0) { *up = 0; *(DWORD*)(who + 0x18C) = who + 0x1A60; p[1] = *(float*)(m_ladder + 0x74) + (*does == 3 ? height : 0); *does = 0; return; }
+        if (*up >= height || *up <= 0) { *up = 0; *(DWORD*)(who + 0x18C) = who + 0x1A60; p[1] = *(float*)(m_ladder + 0x74) + (*does == 3 ? height : -m_anchor); *does = 0; return; }
         memcpy(p, m_ladder + 0x70, 12);
         p[1] += *up;
     }

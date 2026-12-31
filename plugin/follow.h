@@ -58,7 +58,7 @@ private:
     DWORD jump_at, climb_at, climb_seen, fell;       // fell: since when he is down, 0: he is not
     BYTE climb_n;
     DWORD knock_at;
-    bool with, limp;
+    bool with, limp, dead;             // dead: this fall of theirs is already counted as a death
     DWORD fall_step; int fall_lines;
     bool pull, have_spot, same_fall;
     float pace, spot[3];
@@ -68,6 +68,9 @@ private:
     Doing::Step step;      // the last thing they did on the ladder
     float worst, climb_from, last[3];
     bool have_last;
+    bool getting, hold;    // getting: they are getting on a ladder. hold: he waits meanwhile where they stood
+    BYTE ledge_n;
+    float ledge[3];        // where they stood when they began to get on: there is ground there
     Ahead look;
     bool Ladder(DWORD player, DWORD t, DWORD st, const float* want, bool lost, DWORD ms, DWORD now);   // true: busy with it, move him no other way
     bool Jump(DWORD t, DWORD st, const float* want, DWORD now);
