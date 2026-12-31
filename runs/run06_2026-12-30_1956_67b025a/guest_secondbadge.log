@@ -1,0 +1,280 @@
+19:56:50 ---- two PC test loaded, process 14408
+19:56:50 path check: 8b 80 a0 01 00 00 8a 88 3c 01 00 00 f6 c1 01 74 04 83 c8 ff c3 f6 c1 02 
+19:56:50 Everything that happens goes into secondbadge-events.log, 386 of 386 listeners are in place
+19:56:50 Ready. Multiplayer is in the pause menu, where Social Club was. F8: let a Steam friend join, F8 again ends it. F5 looks, F9 lets the partner go. F6: get in your friend's car or out of it. Alone: rehearsal, F6 in a car writes down your drive, F6 on foot plays it. The old way: F3 host, F4 guest, with the text file.
+19:57:11 Alt-tab is safe: no black picture, no trapped mouse, Steam is always answered
+19:57:11 The game waits while you are out of its window. Steam invites still work
+19:57:23 The game waits while you are out of its window. Steam invites still work
+19:57:39 The game goes on
+19:58:41 Pause menu: the Social Club tab says Multiplayer
+19:58:45 Menu: join a friend
+19:58:45 Joining your friend through Steam
+19:58:45 You are the guest, the partner. You will look like the partner once your friend is there
+19:58:45 Saying hello. Waiting for your friend
+19:58:45 The game keeps running when you leave its window
+19:58:45 Not walking together: waiting for your friend
+19:58:50 Your friend is there
+19:58:50 The partner cannot die in your game now. Only your friend's own game decides that
+19:58:50 Not walking together: your friend is not in the city yet
+19:58:50 Not walking together: the partner is not on foot
+19:58:51 Steam says: connected, directly
+19:58:51 Your friend's time of day: 08:56, yours was 08:10
+19:58:51 You see your friend's street now: their traffic and people, not your own. Before: 56 cars in use, 97 people
+19:58:51 Street: 120 kinds of car, 251 kinds of people and 170 heads by name
+19:58:51 Street: making the first car
+19:58:51 Street: the first car stands
+19:58:51 Street: making the first person
+19:58:51 Street: the first person stands
+19:58:51 Street: putting the first people in a car
+19:58:51 Street: the first driver sits
+19:58:54 The partner is your friend now, 5 m from you
+19:58:54 Looks swapped
+19:58:54   you: head bekowsky, clothes stefan_bekowsky, hat stefan_bekowsky_hat on
+19:58:54   partner: head phelps, clothes cole_phelps_3_peice_suit, hat cole_phelps_hat on
+19:58:55 Looks: still swapped
+19:58:59 Looks: still swapped
+19:58:59     5.1 s: 0.01 m off, their speed 0.0, order -2 x 1.00, partner -982.59 100.10 3509.86
+19:59:04    10.2 s: 0.01 m off, their speed 0.0, order -2 x 1.00, partner -982.59 100.10 3509.86
+19:59:09    15.2 s: 0.01 m off, their speed 0.1, order -2 x 1.00, partner -982.59 100.10 3509.86
+19:59:12 Street: no room for more cars
+19:59:14    20.3 s: 0.01 m off, their speed 0.0, order -2 x 1.00, partner -983.99 100.03 3512.10
+19:59:15 Looks: still swapped
+19:59:19    25.4 s: 0.09 m off, their speed 0.1, order -2 x 1.00, partner -986.92 99.87 3516.90
+19:59:24    30.5 s: 0.19 m off, their speed 1.8, order 0 x 1.13, partner -989.37 99.77 3519.84
+19:59:29    35.5 s: 0.10 m off, their speed 1.8, order 0 x 1.05, partner -989.36 99.77 3518.82
+19:59:34    40.6 s: 0.26 m off, their speed 0.1, order -2 x 1.00, partner -985.13 100.00 3512.45
+19:59:39    45.7 s: 0.01 m off, their speed 0.0, order -2 x 1.00, partner -984.89 100.01 3512.29
+19:59:44    50.8 s: 0.01 m off, their speed 0.0, order -2 x 1.00, partner -984.89 100.01 3512.29
+19:59:45   60 s: friend silent for 0.0 s in all, this game stood still 0 times, 0.0 s in all, 0.0 s of that out of its window
+19:59:45   there and back: average 92 ms, best 63
+19:59:45   standing: average 0.02 m off, worst 0.39 m, for 29 s
+19:59:45   walking: average 0.21 m off, worst 0.49 m, for 19 s
+19:59:45   837 messages used, 4 lost, 0 late, 92 orders, no way for 0. He was moved 20 m by us, they went 30 m. Too far and put there 0 times
+19:59:45   left alone his own legs did 59% of the way, over 20 m
+19:59:45   while we moved him his own legs did 3% of the way, over 7 m
+19:59:45   he looked 24 degrees away from where they look, on average
+19:59:45   your friend's street: 74 cars and 71 people now, made 166 and 183, given back 92 and 70, cars of your own used 0
+19:59:45   cars 1.10 m off on average, worst 7.6, put back 0 times. People 0.19 m, worst 7.0, put back 4 times, falls 0
+19:59:45   7 cars wait for their kind. Kinds asked for 5 times. Not known here: cars 0, looks 0. No room 214 times
+19:59:49    55.9 s: 0.49 m off, their speed 1.7, order 0 x 1.20, partner -983.82 99.82 3514.87
+19:59:54 Your friend drives a buick_1947_detective_vehicle. Here it is the buick_1947_detective_vehicle, 0.0 m from there
+19:59:59   their car: 0.00 m off, 0.00 m too high, 0 km/h, really 0, 5 m from you, kind of motion 6
+20:00:04   their car: 0.00 m off, 0.00 m too high, 0 km/h, really 0, 5 m from you, kind of motion 6
+20:00:09   their car: 0.01 m off, 0.00 m too high, 3 km/h, really 3, 14 m from you, kind of motion 6
+20:00:14   their car: 0.03 m off, 0.00 m too high, 7 km/h, really 7, 6 m from you, kind of motion 6
+20:00:19   their car: 0.03 m off, -0.00 m too high, 4 km/h, really 5, 28 m from you, kind of motion 6
+20:00:19 Looks: still swapped
+20:00:24   their car: 0.06 m off, 0.00 m too high, 23 km/h, really 23, 14 m from you, kind of motion 6
+20:00:29   their car: 0.07 m off, 0.00 m too high, 40 km/h, really 41, 8 m from you, kind of motion 6
+20:00:34   their car: 0.01 m off, -0.00 m too high, 16 km/h, really 16, 2 m from you, kind of motion 6
+20:00:39   their car: 0.16 m off, 0.01 m too high, 4 km/h, really 6, 1 m from you, kind of motion 6
+20:00:39 The partner is not in the car any more: they changed or are gone
+20:00:39 The partner cannot die in your game now. Only your friend's own game decides that
+20:00:39 The partner is your friend now, 12 m from you
+20:00:43 This game stood still for 3.9 s. 0.0 s of that you were out of its window
+20:00:43   your friend is 35 m away: the partner is moved along from here on
+20:00:45 The look was changed by itself, now it is put on again
+20:00:45   you: head bekowsky, clothes stefan_bekowsky, hat stefan_bekowsky_hat on
+20:00:45   partner: head phelps, clothes cole_phelps_3_peice_suit, hat cole_phelps_hat on
+20:00:45   120 s: friend silent for 0.0 s in all, this game stood still 1 times, 3.9 s in all, 0.0 s of that out of its window
+20:00:45   there and back: average 97 ms, best 63
+20:00:45   standing: average 0.03 m off, worst 0.49 m, for 30 s
+20:00:45   walking: average 0.22 m off, worst 0.49 m, for 26 s
+20:00:45   1764 messages used, 7 lost, 0 late, 128 orders, no way for 0. He was moved 23 m by us, they went 40 m. Too far and put there 0 times
+20:00:45   far away: the partner was moved along 1 times, up to 35 m from you, without ground under them 0 times
+20:00:45   left alone his own legs did 62% of the way, over 30 m
+20:00:45   while we moved him his own legs did 12% of the way, over 8 m
+20:00:45   he looked 27 degrees away from where they look, on average
+20:00:45   cars: friend drove 45 s, you rode along 0 s of it, friend rode with you 0 s. Messages 850, lost 3, late 0
+20:00:45   their car: average 0.03 m off, worst 0.69, over 2 m in 0.0% of the frames, put back 0 times, no body in 0 frames
+20:00:45   while your friend's car stood still, ours slid 0.60 m and moved 0.25 m up and down in 17 s
+20:00:45   at most 0.10 m too high or too low, without gravity in 107% of the frames
+20:00:45   the bodies' speed against the real one: yours 0.000, theirs 0.000. Turns: 0.000 and 0.000
+20:00:45   your friend's street: 0 cars and 0 people now, made 353 and 372, given back 312 and 256, cars of your own used 0
+20:00:45   cars 1.35 m off on average, worst 74.4, put back 829 times. People 0.24 m, worst 7.5, put back 9 times, falls 1
+20:00:45   101 cars wait for their kind. Kinds asked for 6 times. Not known here: cars 0, looks 0. No room 751 times
+20:00:46 Your friend's time of day: 10:33, yours was 08:03
+20:00:46 Your friend drives a buick_1947_detective_vehicle. Here it is the buick_1947_detective_vehicle, 38.0 m from there
+20:00:46   the game put its own driver in their car, so that one is taken out again
+20:00:51   their car: 0.04 m off, -0.00 m too high, 69 km/h, really 69, 23 m from you, kind of motion 6
+20:00:56   their car: 0.02 m off, -0.00 m too high, 2 km/h, really 1, 30 m from you, kind of motion 6
+20:01:01   their car: 0.01 m off, -0.00 m too high, 5 km/h, really 5, 30 m from you, kind of motion 6
+20:01:06   their car: 0.01 m off, -0.00 m too high, 6 km/h, really 6, 3 m from you, kind of motion 6
+20:01:08   something holds your friend's car up, 3.8 m behind, so it is put past it
+20:01:11 The partner is not in the car any more: they changed or are gone
+20:01:11 The partner cannot die in your game now. Only your friend's own game decides that
+20:01:11 The partner is your friend now, 7 m from you
+20:01:15 This game stood still for 3.7 s. 0.0 s of that you were out of its window
+20:01:15   your friend is not on foot, the partner stands still
+20:01:17 The look was changed by itself, now it is put on again
+20:01:17   you: head bekowsky, clothes stefan_bekowsky, hat stefan_bekowsky_hat on
+20:01:17   partner: head phelps, clothes cole_phelps_3_peice_suit, hat cole_phelps_hat on
+20:01:18 Your friend's time of day: 11:05, yours was 08:03
+20:01:18 Your friend drives a buick_1947_detective_vehicle. Here it is the buick_1947_detective_vehicle, 5.9 m from there
+20:01:19 Looks: still swapped
+20:01:23   their car: 0.01 m off, -0.00 m too high, 0 km/h, really 0, 4 m from you, kind of motion 6
+20:01:27 You left the game's window
+20:01:28 The partner gets out of the car by himself
+20:01:30   he is out after 2.5 s
+20:01:30 Your friend left the game's window
+20:01:31 Not walking together: you are not on foot
+20:01:31 You are back in the game
+20:01:34 You left the game's window
+20:01:38 The partner is your friend now, 2 m from you
+20:01:39 Your friend is back in the game
+20:01:43     5.1 s: 0.27 m off, their speed 1.5, order 0 x 1.01, partner -985.70 99.84 3515.53
+20:01:45   180 s: friend silent for 0.0 s in all, this game stood still 2 times, 7.6 s in all, 0.0 s of that out of its window
+20:01:45   there and back: average 95 ms, best 62
+20:01:45   standing: average 0.02 m off, worst 0.49 m, for 31 s
+20:01:45   walking: average 0.22 m off, worst 0.62 m, for 30 s
+20:01:45   2702 messages used, 11 lost, 0 late, 147 orders, no way for 0. He was moved 25 m by us, they went 46 m. Too far and put there 0 times
+20:01:45   far away: the partner was moved along 1 times, up to 35 m from you, without ground under them 0 times
+20:01:45   left alone his own legs did 61% of the way, over 33 m
+20:01:45   while we moved him his own legs did 26% of the way, over 11 m
+20:01:45   he looked 27 degrees away from where they look, on average
+20:01:45   the partner got out of a car by himself 1 times
+20:01:45   street cars taken out of the way of your friend's car: 0. Put past something: 1 times
+20:01:45   cars: friend drove 80 s, you rode along 0 s of it, friend rode with you 0 s. Messages 1581, lost 3, late 0
+20:01:45   their car: average 0.07 m off, worst 3.87, over 2 m in 1.1% of the frames, put back 0 times, no body in 0 frames
+20:01:45   while your friend's car stood still, ours slid 0.90 m and moved 0.28 m up and down in 32 s
+20:01:45   at most 0.11 m too high or too low, without gravity in 112% of the frames
+20:01:45   the bodies' speed against the real one: yours 0.000, theirs 1.008. Turns: 0.000 and 1.000
+20:01:45   your friend's street: 74 cars and 78 people now, made 659 and 761, given back 505 and 449, cars of your own used 0
+20:01:45   cars 1.35 m off on average, worst 74.4, put back 870 times. People 0.23 m, worst 7.5, put back 12 times, falls 4
+20:01:45   37 cars wait for their kind. Kinds asked for 14 times. Not known here: cars 0, looks 0. No room 929 times
+20:01:47 You are back in the game
+20:01:48    10.2 s: 0.42 m off, their speed 1.7, order 0 x 1.20, partner -986.73 99.60 3522.14
+20:01:53    15.2 s: 0.20 m off, their speed 1.6, order 0 x 1.04, partner -984.00 99.82 3515.09
+20:01:58    20.3 s: 0.12 m off, their speed 0.1, order -2 x 1.00, partner -977.97 99.67 3525.80
+20:02:03    25.4 s: 0.01 m off, their speed 0.0, order -2 x 1.00, partner -978.05 99.67 3525.68
+20:02:08    30.5 s: 0.10 m off, their speed 1.6, order 0 x 0.98, partner -977.41 99.67 3526.51
+20:02:13    35.5 s: 0.11 m off, their speed 1.4, order 0 x 0.80, partner -978.68 99.70 3524.06
+20:02:18    40.6 s: 0.10 m off, their speed 0.0, order -2 x 1.00, partner -976.95 99.79 3522.68
+20:02:19 Looks: still swapped
+20:02:20 No empty car near your friend. Within 200 m: 70 cars, 16 with people in them, 53 driven by the game, 0 without a body, 0 lying on their side, 1 yours or next to you
+20:02:20   so the game is asked for one: Kelsos_Chevrolet as a nash_super_600_1948
+20:02:20 Your friend is in a car, but a car like theirs is not there yet
+20:02:20   your friend is not on foot, the partner stands still
+20:02:20 Your friend drives a nash_super_600_1948. Here it is the nash_super_600_1948, 0.0 m from there
+20:02:25   their car: 0.00 m off, -0.00 m too high, 0 km/h, really 0, 3 m from you, kind of motion 6
+20:02:28 F6: you ride along with your friend, seat 1. F6 again gets you out
+20:02:30   their car: 0.00 m off, -0.00 m too high, 0 km/h, really 0, 0 m from you, kind of motion 6, you ride along
+20:02:35   their car: 0.05 m off, 0.00 m too high, 44 km/h, really 45, 0 m from you, kind of motion 6, you ride along
+20:02:40   their car: 0.11 m off, -0.00 m too high, 76 km/h, really 77, 0 m from you, kind of motion 6, you ride along
+20:02:45   240 s: friend silent for 0.0 s in all, this game stood still 2 times, 7.6 s in all, 0.0 s of that out of its window
+20:02:45   there and back: average 94 ms, best 62
+20:02:45   standing: average 0.03 m off, worst 0.49 m, for 44 s
+20:02:45   walking: average 0.21 m off, worst 0.62 m, for 49 s
+20:02:45   running: average 0.32 m off, worst 0.64 m, for 2 s
+20:02:45   3631 messages used, 14 lost, 0 late, 249 orders, no way for 0. He was moved 51 m by us, they went 86 m. Too far and put there 0 times
+20:02:45   far away: the partner was moved along 1 times, up to 35 m from you, without ground under them 0 times
+20:02:45   left alone his own legs did 57% of the way, over 52 m
+20:02:45   while we moved him his own legs did 31% of the way, over 26 m
+20:02:45   he looked 36 degrees away from where they look, on average
+20:02:45   the partner got out of a car by himself 1 times
+20:02:45   street cars taken out of the way of your friend's car: 0. Put past something: 1 times
+20:02:45   cars: friend drove 105 s, you rode along 17 s of it, friend rode with you 0 s. Messages 2005, lost 3, late 0
+20:02:45   their car: average 0.06 m off, worst 3.87, over 2 m in 0.9% of the frames, put back 0 times, no body in 0 frames
+20:02:45   while your friend's car stood still, ours slid 1.04 m and moved 0.33 m up and down in 40 s
+20:02:45   at most 0.11 m too high or too low, without gravity in 113% of the frames
+20:02:45   the bodies' speed against the real one: yours 0.000, theirs 0.999. Turns: 0.000 and 0.995
+20:02:45   your friend's street: 73 cars and 73 people now, made 929 and 1052, given back 776 and 655, cars of your own used 0
+20:02:45   cars 1.69 m off on average, worst 121.9, put back 4271 times. People 0.23 m, worst 32.8, put back 20 times, falls 4
+20:02:45   29 cars wait for their kind. Kinds asked for 19 times. Not known here: cars 0, looks 0. No room 1137 times
+20:02:45   their car: 0.20 m off, 0.01 m too high, 85 km/h, really 88, 0 m from you, kind of motion 6, you ride along
+20:02:49 The partner gets out of the car by himself
+20:02:52   he is out after 2.5 s
+20:02:52 The partner is your friend now, 2 m from you
+20:02:56   your friend is not on foot, the partner stands still
+20:02:59   on the ladder with them, 0.18 m up, doing 3
+20:03:01 Your own street is back: nothing comes about theirs
+20:03:02   the partner climbed 2.4 m in 3.2 s, at most 0.08 m off
+20:03:02   going on
+20:03:02    10.0 s: 0.00 m off, their speed 0.9, order 0 x 0.80, partner -1189.32 102.13 3527.77
+20:03:02 You see your friend's street now: their traffic and people, not your own. Before: 64 cars in use, 26 people
+20:03:07    15.0 s: 0.01 m off, their speed 0.0, order -2 x 1.00, partner -1191.77 102.16 3528.50
+20:03:10   your friend is not on foot, the partner stands still
+20:03:15 Your own street is back: nothing comes about theirs
+20:03:16   going on
+20:03:16    23.8 s: 0.01 m off, their speed 0.0, order -2 x 1.00, partner -1191.39 102.17 3528.54
+20:03:16 You see your friend's street now: their traffic and people, not your own. Before: 61 cars in use, 47 people
+20:03:19 Looks: still swapped
+20:03:20   your friend is not on foot, the partner stands still
+20:03:21   going on
+20:03:21    29.2 s: 0.33 m off, their speed 0.2, order -2 x 1.00, partner -1190.67 102.14 3527.90
+20:03:22   your friend is not on foot, the partner stands still
+20:03:23   his fall: step 4
+20:03:27 Your own street is back: nothing comes about theirs
+20:03:28   he is on his feet again after 5.4 s
+20:03:28   going on
+20:03:28    36.6 s: 1.37 m off, their speed 1.8, order 1 x 1.07, partner -1190.56 97.31 3528.84
+20:03:33 You see your friend's street now: their traffic and people, not your own. Before: 57 cars in use, 51 people
+20:03:34    41.6 s: 0.01 m off, their speed 0.0, order -2 x 1.00, partner -1191.24 97.33 3527.57
+20:03:39    46.7 s: 0.10 m off, their speed 1.7, order 0 x 1.02, partner -1194.40 97.10 3530.53
+20:03:44    51.8 s: 0.16 m off, their speed 1.7, order 0 x 1.04, partner -1191.38 97.45 3523.43
+20:03:45   300 s: friend silent for 0.0 s in all, this game stood still 2 times, 7.6 s in all, 0.0 s of that out of its window
+20:03:45   there and back: average 94 ms, best 62
+20:03:45   standing: average 0.10 m off, worst 3.10 m, for 56 s
+20:03:45   walking: average 0.21 m off, worst 1.37 m, for 67 s
+20:03:45   running: average 0.36 m off, worst 0.64 m, for 3 s
+20:03:45   4554 messages used, 21 lost, 0 late, 357 orders, no way for 0. He was moved 100 m by us, they went 133 m. Too far and put there 0 times
+20:03:45   far away: the partner was moved along 1 times, up to 35 m from you, without ground under them 0 times
+20:03:45   left alone his own legs did 58% of the way, over 80 m
+20:03:45   while we moved him his own legs did 30% of the way, over 36 m
+20:03:45   small scenes of his that were stopped because they walked on: 1
+20:03:45   he looked 34 degrees away from where they look, on average
+20:03:45   ladders: climbed with them 1 times, 0.08 m off on average, could not get on 0 times
+20:03:45   the partner got out of a car by himself 2 times
+20:03:45   street cars taken out of the way of your friend's car: 0. Put past something: 1 times
+20:03:45   cars: friend drove 110 s, you rode along 22 s of it, friend rode with you 0 s. Messages 2101, lost 3, late 0
+20:03:45   their car: average 0.06 m off, worst 3.87, over 2 m in 0.8% of the frames, put back 0 times, no body in 0 frames
+20:03:45   while your friend's car stood still, ours slid 1.16 m and moved 0.37 m up and down in 41 s
+20:03:45   at most 0.11 m too high or too low, without gravity in 112% of the frames
+20:03:45   the bodies' speed against the real one: yours 0.000, theirs 0.998. Turns: 0.000 and 0.996
+20:03:45   your friend's street: 72 cars and 49 people now, made 1258 and 1439, given back 1107 and 957, cars of your own used 4
+20:03:45   cars 1.60 m off on average, worst 121.9, put back 4281 times. People 0.24 m, worst 32.8, put back 49 times, falls 4
+20:03:45   17 cars wait for their kind. Kinds asked for 29 times. Not known here: cars 0, looks 0. No room 1222 times
+20:03:49    56.9 s: 0.01 m off, their speed 0.0, order -2 x 1.00, partner -1191.59 97.40 3519.80
+20:03:54    62.0 s: 0.47 m off, their speed 1.6, order 0 x 1.07, partner -1189.18 97.55 3521.82
+20:03:56 Your friend drives a nash_super_600_1948. Here it is the nash_super_600_1948, 0.0 m from there
+20:04:01   their car: 0.02 m off, 0.00 m too high, 3 km/h, really 3, 4 m from you, kind of motion 6
+20:04:06   their car: 0.00 m off, -0.00 m too high, 0 km/h, really 0, 3 m from you, kind of motion 6
+20:04:08 F6: you ride along with your friend, seat 1. F6 again gets you out
+20:04:11   their car: 0.00 m off, -0.00 m too high, 0 km/h, really 0, 0 m from you, kind of motion 6, you ride along
+20:04:14 F6: you get out
+20:04:16   their car: 0.00 m off, 0.00 m too high, 0 km/h, really 0, 2 m from you, kind of motion 6
+20:04:18 F6: you ride along with your friend, seat 1. F6 again gets you out
+20:04:19 Looks: still swapped
+20:04:21   their car: 0.00 m off, -0.00 m too high, 0 km/h, really 0, 1 m from you, kind of motion 6, you ride along
+20:04:25 F6: your friend's car is 17 m away, go closer than 8
+20:04:26   their car: 0.01 m off, -0.00 m too high, 0 km/h, really 0, 21 m from you, kind of motion 6
+20:04:28 The partner gets out of the car by himself
+20:04:30 You left the game's window
+20:04:31   he is out after 2.5 s
+20:04:31 Not walking together: you are not on foot
+20:04:45   360 s: friend silent for 0.0 s in all, this game stood still 2 times, 7.6 s in all, 0.0 s of that out of its window
+20:04:45   there and back: average 93 ms, best 62
+20:04:45   standing: average 0.10 m off, worst 3.10 m, for 60 s
+20:04:45   walking: average 0.21 m off, worst 1.37 m, for 73 s
+20:04:45   running: average 0.36 m off, worst 0.64 m, for 3 s
+20:04:45   5486 messages used, 24 lost, 0 late, 390 orders, no way for 0. He was moved 106 m by us, they went 143 m. Too far and put there 0 times
+20:04:45   far away: the partner was moved along 1 times, up to 35 m from you, without ground under them 0 times
+20:04:45   left alone his own legs did 58% of the way, over 88 m
+20:04:45   while we moved him his own legs did 30% of the way, over 38 m
+20:04:45   small scenes of his that were stopped because they walked on: 1
+20:04:45   he looked 34 degrees away from where they look, on average
+20:04:45   ladders: climbed with them 1 times, 0.08 m off on average, could not get on 0 times
+20:04:45   the partner got out of a car by himself 3 times
+20:04:45   street cars taken out of the way of your friend's car: 0. Put past something: 1 times
+20:04:45   cars: friend drove 141 s, you rode along 31 s of it, friend rode with you 0 s. Messages 2620, lost 6, late 0
+20:04:45   their car: average 0.05 m off, worst 3.87, over 2 m in 0.6% of the frames, put back 0 times, no body in 0 frames
+20:04:45   while your friend's car stood still, ours slid 1.52 m and moved 0.50 m up and down in 61 s
+20:04:45   at most 0.11 m too high or too low, without gravity in 112% of the frames
+20:04:45   the bodies' speed against the real one: yours 0.000, theirs 1.000. Turns: 0.000 and 0.999
+20:04:45   your friend's street: 45 cars and 26 people now, made 1425 and 1505, given back 1300 and 1012, cars of your own used 4
+20:04:45   cars 1.46 m off on average, worst 121.9, put back 4285 times. People 0.25 m, worst 32.8, put back 61 times, falls 4
+20:04:45   47 cars wait for their kind. Kinds asked for 32 times. Not known here: cars 0, looks 0. No room 1371 times
+20:04:47 You are back in the game
+20:04:49 Your friend left the game's window
+20:04:51 The partner is your friend now, 33 m from you
+20:04:51   31.7 m off, so put there at once
