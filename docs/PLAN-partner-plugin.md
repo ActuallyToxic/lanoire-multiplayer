@@ -1,6 +1,6 @@
 # Plan: a plugin that moves the partner
 
-Written 2026-12-29. **Steps 0 to 2 are done: our code can place the partner. Step 3 works in a short test: the partner stays put while held. Step 4 passed once at walking speed, running is still too far off. Step 5 has its own plan, and ran once on two PCs.** Labels are the same as in [MAP.md](MAP.md).
+Written 2026-12-29. **Steps 0 to 2 are done: our code can place the partner. Step 3 works in a short test: the partner stays put while held. Step 4 passed once at walking speed, running is still too far off. Step 5 has its own plan, [PLAN-second-pc.md](PLAN-second-pc.md), and has run eight times on two PCs.** This page is the start of the work on one PC. What is true today is in that plan. Labels are the same as in [MAP.md](MAP.md).
 
 **The question to answer:** can our code put the partner where we want, and do they stay there without a crash?
 If yes, a second player can control that body.

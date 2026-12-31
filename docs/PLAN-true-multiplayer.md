@@ -1,17 +1,17 @@
 # Plan: true multiplayer, one shared world
 
-Written 2026-12-29. The code is on `the-two-ladders`, new work starts on the branch `the-two-ladders-clue-test`. **Tests 1, 2 and 3 passed in the game, and test 5 as far as one PC can show. Nothing of the shared world has been sent to a second PC yet.**
+Written 2026-12-29. The code is on `the-two-ladders`, new work starts on the branch `the-two-ladders-clue-test`. **Tests 1, 2 and 3 passed in the game, and test 5 as far as one PC can show. On two PCs the host's time of day, cars and people on the street are shared (tests with two, see [PLAN-second-pc.md](PLAN-second-pc.md)). Clues, objectives and cases are not sent to a second PC yet.**
 Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. REPORTED means another project's page says so.
 
-## Who does what (2026-12-29)
+## Who does what (2026-12-31)
 So we do not build the same thing twice. Change this list when it is no longer right.
 
 | Who | What | Where |
 |---|---|---|
-| ActuallyToxic | How the second player's body moves: place, hold, copy a walk, then a second PC | `main`, [partner plan](PLAN-partner-plugin.md) |
-| Abtrifunyun | The shared world: cars, clues, objectives, through the game's own save code | `the-two-ladders-clue-test`, this plan |
+| ActuallyToxic | How the second player's body moves on foot, fences and ladders | `the-two-ladders`, [partner plan](PLAN-partner-plugin.md) |
+| Abtrifunyun | The shared world: cars, the street, time, the menu, then clues and objectives through the game's own save code | `the-two-ladders-clue-test`, this plan |
 
-Both meet when a second PC joins: the body and the world can use the same connection.
+Both are in one plugin since 2026-12-30, `build/together`, and use the same connection.
 Only one plugin at a time for now. Both take over the same Steam call. Keys: F11 notebook test (was F5 until 2026-12-30), F6 car test. ActuallyToxic's: F2, F3, F4, F5, F7, F8, F9.
 
 ## Why a second plan
@@ -60,8 +60,8 @@ we send the bytes, and the guest loads them into the object with the same name.
 | Partner, suspects, case people | Host | About 10 times a second |
 | Clues, objectives, notebook, doors | Host | When it changes, and a full copy now and then |
 | Interviews and cutscenes | Host starts them for both | Start, choice, end |
-| Traffic and pedestrians | Host. Version 1: both off | Later |
-| Time and weather | Host | Every few seconds |
+| Traffic and pedestrians | Host. Built and TESTED on two PCs, see [PLAN-cars-and-time.md](PLAN-cars-and-time.md) | A moving car 10 times a second, a person 5 times |
+| Time and weather | Host. Time is TESTED on two PCs, weather is not built | Every 2 seconds |
 
 The numbers are starting points to try, not measured.
 
@@ -151,7 +151,7 @@ world. The problem is that both would share one camera, unless the game can draw
 for that, and nothing was found.
 
 ## Shared with the partner plan
-The watcher plugin, and placing a body with `0x541340`. That work is useful for both, so it should stay on `main`.
+The watcher plugin, and placing a body with `0x541340`. That work is useful for both, so it should stay on `the-two-ladders`.
 
 ## Sources
 - Seamless Co-op: https://ersc-docs.github.io/faq/

@@ -1,6 +1,6 @@
 # Plan: a multiplayer menu with friend invites
 
-Written 2026-12-30. **Step M1 works in the game: 1 of the 3 times it needs.** M2 is done, M3 works in the game (run 4), M4 is built and not tried in the game yet. Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. DOCS means Valve's own page says so.
+Written 2026-12-30. **M1 to M3 work in the game.** Of M4 the small box is seen on the host's screen in run 8, the rest of its test is open. Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. DOCS means Valve's own page says so.
 HEADER means it comes from a public copy of Steam's headers for the exact version this game has.
 
 **What the user wants (Abtrifunyun, 2026-12-30):** nobody should need a Steam ID. A real menu, and invites from your own Steam friends list.
@@ -51,7 +51,7 @@ Each one has to pass before the next.
 
 ### M1 in the game, 2026-12-30: worked on the first try
 The host pressed F8 at 15:03:45. The friend picked Join Game in Steam, and Steam reported them at 15:20:17. 5 seconds later both games heard each other, and at 15:20:25 they
-walked together. No ID typed, no text file (TESTED). The friend ended it at 15:33:29, and the host's game ended it by itself. Still to do: 2 more times, and joining again after leaving.
+walked together. No ID typed, no text file (TESTED). The friend ended it at 15:33:29, and the host's game ended it by itself. Joining again after leaving worked in run 8. Still to do: 3 times in a row without a problem. In run 8 the first of two joins did not hold.
 
 ### M1 as built
 In `build/together`, source `plugin/party.cpp` (who may join, and when) and `plugin/invite.cpp` (the calls to Steam). Tests: `plugin/test_party.cpp`.
@@ -94,7 +94,7 @@ function and its function that opens a box. **Not shown yet:** how it looks, and
 look if your name has Join Game in between. You cannot see it on yourself.
 **Test with two:** the table above, M1. Both need this version.
 
-### M4 as built (2026-12-30, not tried in the game yet)
+### M4 as built (2026-12-30, the box seen in run 8)
 Source `plugin/status.cpp` (what to say) and `Badge` in `plugin/tag.cpp` (the drawing). Tests: `plugin/test_status.cpp`, `test_tag.cpp`, `test_menu.cpp`.
 
 **A small box in the top right corner**, about 130 by 32 dots on a 1920 by 1080 screen. A light, your friend's name and one short text:
@@ -113,10 +113,10 @@ Source `plugin/status.cpp` (what to say) and `Badge` in `plugin/tag.cpp` (the dr
 - If your friend joins or leaves while the menu asks something, your click does not act on the old question. The new question comes instead.
 
 **Colours of the names** are picked at random each time the game starts, from 12 that are easy to read. The two players never have the same one. Both PCs work it out from the
-random numbers that are in the messages already, so the messages are the same as before and the join version stays 3.
+random numbers that are in the messages already, so the names needed no new join version. It is 4 now because of the walking.
 
 ## Lobbies on Steam's servers, and a list of sessions
-Asked by Abtrifunyun, 2026-12-30. **Steam lobbies look possible, not tried yet.**
+Asked by Abtrifunyun, 2026-12-30. **Steam lobbies work for this game (TESTED in run 8: both logs say so).** Only making and leaving one was tried, nobody has joined through one.
 - The game's own `steam_api.dll` has `SteamMatchMaking008` (READ). Methods used: 12 make, 14 leave. The Steam on Abtrifunyun's PC takes as many bytes for them as the header says (READ).
 - Lobbies live on Valve's servers and cost nothing. They only help people find each other. The game still talks from PC to PC, or through Valve when that does not work.
 - **One thing decides it:** Steam can refuse lobbies for a game that is not set up for them, with answer 15 (DOCS). So `plugin/lobby.cpp` asks once at the start: it makes a private lobby
@@ -144,8 +144,8 @@ Both need the same build, the same place in free roam and a partner each. Nobody
 
 Pass: all of it without a function key. If a step fails, F8 still works. Keep both logs.
 
-**First try, 2026-12-30 (run 4): it works (TESTED).** Both tabs said Multiplayer. Invite, Join and Leave went through the menu, no function key for it. Not tried: Swap in the menu, and joining
-a second time in one session.
+**First try, 2026-12-30 (run 4): it works (TESTED).** Both tabs said Multiplayer. Invite, Join and Leave went through the menu, no function key for it. Not tried: Swap in the menu. Joining
+a second time in one session worked in run 8 (TESTED).
 
 ## Rules
 - Only Steam friends can join. Everyone else is ignored, as now.
@@ -155,15 +155,15 @@ a second time in one session.
 - The text file and F3 and F4 stay as a second way until M3 passes.
 
 ## Not known yet
-- If Steam shows Join Game for this old game. It should (DOCS), but nobody has tried it here.
 - If you can press Join Game while your own game is still closed. Steam would start it with our text on the command line (DOCS), but the game starts through its
   own launcher first. So for now both start the game first.
 - If Steam gives a friend's text (`connect`) to the other player's game right away. The Join button in our menu needs that.
 
 ## Known since
+- Steam shows Join Game for this old game (TESTED with two, 2026-12-30, see M1).
 - Opening the pause menu does not stop our plugin (TESTED on one PC, 2026-12-30: paused for about 10 seconds with F3 on, and the log shows no stop).
 
-## Who does it (proposal, not agreed yet)
+## Who does it
 Abtrifunyun does this plan. It touches `plugin/friend.cpp`, `plugin/together_main.cpp` and a new file. ActuallyToxic keeps the bodies.
 
 ## Sources

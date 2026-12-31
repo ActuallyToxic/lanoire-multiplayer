@@ -24,8 +24,8 @@ Abtrifunyun had never heard of it before that day, and says that neither of us e
 On ActuallyToxic's side a web search on 2026-12-29, before the first line of code, found no multiplayer mod for this game, only wishes for one. The notes and
 work records of that side do not mention the other project before this page did. ActuallyToxic says they never used it (2026-12-30).
 
-Our files were called `lanoiremp` until that day, short for "L.A. Noire multiplayer". The other project has the same word in its server settings, so ours are
-called `secondbadge` from then on, after the name this mod had, Second Badge, and nobody mixed them up. Later on 2026-12-30 the mod was renamed to The Two Ladders,
+Our files were called `lanoiremp` until that day, short for "L.A. Noire multiplayer". The other project has the same word in its server settings, so ours were
+called `secondbadge` from then on, after the name this mod had, Second Badge. That way nobody mixes them up. Later on 2026-12-30 the mod was renamed to The Two Ladders,
 and its files are now called `twoladders`.
 
 | | This mod | That project, by its own pages |

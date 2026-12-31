@@ -1,7 +1,7 @@
 # Plan: the same time of day, and cars you both see
 
 Written 2026-12-30, right after the first 10 minutes on two PCs. Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY.
-Time of day works in the game (TESTED 2026-12-30). The cars are built, C1 to C5, and no car has moved in the game yet.
+Time of day works in the game, and so do your friend's car, riding along and the same street (TESTED with two PCs, 2026-12-30). In run 8 the guest took a car off the host's street for the first time.
 
 ## Time of day
 The host's clock counts. The guest's game follows it.
@@ -93,19 +93,19 @@ Fixed the same day. Also new:
 - **Distance.** Cars are shown up to 400 m away, parked cars match up to 300 m. A car the game gave us can vanish when you are far from it (TESTED: at 268 m in run 4). It is given back then, and a new one
   is asked for. A car next to you is never taken away for it, unless it is the same kind.
 
-**Third version, 2026-12-30, NOT TESTED in the game:**
+**Third version, 2026-12-30. Getting out by the door is TESTED. If the traffic part does what it should was not looked at:**
 - **Getting out.** In run 4 the partner was on foot from one frame to the next ("he poofed out of the car"). Now the game's own getting out is used, with the door. It starts when your friend opens the door,
   about half a second later. If he is not getting out after 4 seconds, he is put next to the car as before. If the car is not standing still, he waits for it. More than 100 m from you nobody sees it, so he is put there at once.
 - **Traffic.** When your friend's car is more than 1.5 m behind for almost half a second, the nearest street car within 7 m is taken off the street. It is never a car somebody sits in or uses, a story car, or one whose
   driver the game needs. If there is none and it is still held up after 0.8 seconds, the car is put past what is in the way. The spot where their car is put is cleared the same way.
 
-**Fourth version, 2026-12-30, NOT TESTED in the game:**
+**Fourth version, 2026-12-30, TESTED in runs 6 and 8:** 0.05 and 0.03 m off on average. A car that your friend sits in and does not move still slides: 1.57 m in 31 s in run 8.
 - **The car that rose and sank.** We had the game's two kinds of physics the wrong way round, see "Simple and full physics" in [MAP.md](MAP.md). Your friend's car is kept in the simple one now, with the game's own switch, as long
   as they drive it. It then goes exactly where theirs is, up and down too, and nothing on your street can push it. When they get out it has its weight back.
 - **The same car on both PCs.** Every car of the shared street has a number, and the message says which one your friend sits in. See below.
 
 ## The same street
-**Built 2026-12-30, NOT TESTED in the game.** Source: `plugin/street.cpp`, tests with two made-up cities in `plugin/test_street.cpp`.
+**Built 2026-12-30, TESTED in runs 6, 7 and 8.** In run 8 cars 1.30 m off on average and people 0.46 m, 41.5 and 27.1 m at most, and no room for a car 2188 times. Source: `plugin/street.cpp`, tests with two made-up cities in `plugin/test_street.cpp`.
 
 The host's street is the real one. The guest sees a copy of it.
 
@@ -155,7 +155,6 @@ First the plugin compares the numbers in the car's body with the real movement. 
 
 ### Not known yet
 - If the game gives a story car while its own case does not want one.
-- If the camera is fine for a player who does not sit at the wheel.
 - If the front wheels turn and the engine sounds right when nobody uses the pedals.
 - What happens when the car is far away from you, and loses its body.
 - If a car that only you have is what stopped your friend's car in run 4 (THEORY). The log says it now: "stands in the way of your friend's car" or "something holds your friend's car up".
@@ -163,4 +162,4 @@ First the plugin compares the numbers in the car's body with the real movement. 
 - Damage, lights and the siren. They can wait.
 
 ## Who does it
-Abtrifunyun wants to do cars and time (2026-12-30). ActuallyToxic wrote that they would like cars too, after the walking. To be settled between the two before C1 starts.
+Abtrifunyun does cars, the street and time. ActuallyToxic does the body on foot, fences and ladders, and helped with getting into street cars (c9c187e). Before a new step each one reads what the other pushed.

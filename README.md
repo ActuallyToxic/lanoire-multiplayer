@@ -3,7 +3,7 @@
 Two players walking around together in L.A. Noire on PC. The host plays the main officer. The player who joins is the partner,
 on both screens.
 
-**Status, 2026-12-30: an early test, not a finished mod.** Two PCs have been in it together six times, the longest for almost 16 minutes without a crash. You cannot play
+**Status, 2026-12-31: an early test, not a finished mod.** Two PCs have been in it together eight times, the longest for almost 16 minutes without a crash. You cannot play
 the story together yet. Expect bugs, and back up your saves first.
 
 ## What works
@@ -11,27 +11,26 @@ the story together yet. Expect bugs, and back up your saves first.
 | What | How it is known |
 |---|---|
 | Two games connect directly through Steam | Tested on two PCs. About 40 to 95 ms there and back. When both games kept running, under 1% of the messages were lost |
-| Each player's partner becomes the other player and stays where they are | Tested on two PCs. In the seventh test 0.02 metres off standing, 0.23 walking and 0.41 running, on average. In the eighth test the jitter and the twitch were gone in the spots looked at, but his feet still slide. He walks by your friend's own stick since then, that is only tested outside the game |
+| Each player's partner becomes the other player and stays where they are | Tested on two PCs. In the eighth test at most 0.06 metres off on average, standing, walking or running, on both PCs. The jitter and the twitch were gone in the spots looked at, but his feet still slide. He walks by your friend's own stick since then, that is only tested outside the game |
 | The joining player looks like the partner on their own screen | Tested on two PCs, held for 49 seconds and went back at the end |
 | The game keeps running when you leave its window | Tested on two PCs. Both left the window several times while connected, and the game went on. New and only tested outside the game: the picture does not go black, the mouse is not trapped, and a Steam invite works while you are out of the window |
-| Inviting, joining and leaving through Multiplayer in the pause menu, with no Steam ID | Tested on two PCs, in three sessions |
-| Seeing your friend drive | Tested on two PCs. In the sixth test the right kind of car, 0.05 metres off on average, over 141 seconds |
-| Riding along in your friend's car, with F6 | Tested on two PCs, for 31 seconds in the sixth test. Getting out between two cars that touch goes wrong |
-| The same street: near the host, the one who joined sees the host's cars and people | Tested on two PCs, once. Cars 1.5 metres off on average, people 0.25. Some cars are missing, and trolleys and small events are still different on each PC |
+| Inviting, joining and leaving through Multiplayer in the pause menu, with no Steam ID | Tested on two PCs. Leaving and joining again in the same session works too (eighth test) |
+| Seeing your friend drive | Tested on two PCs. In the eighth test 0.03 metres off on average, over 271 seconds |
+| Riding along in your friend's car, with F6 | Tested on two PCs, for 180 seconds in the eighth test. Getting out between two cars that touch goes wrong |
+| The one who joined gets into a car on the host's street, with the normal key | Tested on two PCs, twice in the eighth test, both times a parked police car. Not tried yet: a car with a driver in it |
+| The same street: near the host, the one who joined sees the host's cars and people | Tested on two PCs, in three tests. In the eighth the cars were 1.3 metres off on average, the people 0.5. Some cars are missing, and trolleys and small events are still different on each PC |
 | The same time of day for both | Works on two PCs |
+| Your friend's Steam name above their head, also through walls, and a small box with the connection in the top right corner | Tested on two PCs, the name on both screens, the box on the host's. How they behave in every menu and scene is not tested. An empty file `twoladders-no-names.txt` or `twoladders-no-box.txt` in the `plugins` folder turns them off |
 | A log of everything that happens: deaths, cars, fights, screens, 298 kinds of mission actions | Works in the game |
 | A clue and an objective can be loaded from saved bytes | Tested on one PC, in two cases. Not sent to a second PC yet |
 | A car can be saved, moved and put back | Tested on one PC. Not sent to a second PC yet |
 
 ## What does not work yet
 - Playing a case together. Each PC still runs its own story and clues.
-- Climbing. Going up a ladder together worked in the sixth test. Going down did not: the other player saw him drop off and lie there for 4 seconds. Fences worked most of the time in the fourth test. Since then the partner makes the same jump at the same moment, and that is not proven in the game yet.
+- Climbing. Ladders worked in the seventh test, up and down. In the eighth the partner could not get on any of 4. He never made a fence jump with the other player in both tests. Both are changed since then, and only tested outside the game.
 - Cars, the finer things. Your friend walks to a car and is suddenly inside, and damage is not shared. The same paint on both PCs is new and only tested outside the game.
-- Getting into cars, for the one who joined. In the sixth and seventh test no street car could be taken with the normal key, only with F6. That is changed now, but only tested outside the game.
-- Name tags. Your friend's Steam name stands above their head, also through walls. Seen on both PCs in the seventh test. How they behave in menus and scenes is not tested. An empty file `twoladders-no-names.txt` in the `plugins` folder turns it off.
-- Standing still. In the sixth test the host saw the other player walk on the spot while he stood still. That is changed now, but only tested outside the game.
 - Smooth walking. See the table above.
-- Scenes and interviews. Nothing keeps the two games in step there.
+- Scenes, interviews and street cases. Nothing keeps the two games in step there. In the eighth test the same street case began on each PC by itself, a minute and a half apart, and its scene put one player 42 metres away.
 
 ## Risks
 - **Back up your saves first**, on both PCs. The two-player plugin writes nothing to a save, but the game does.
@@ -95,7 +94,7 @@ Then copy `build/together/twoladders.asi` into the game's `plugins` folder.
 - [docs/PROBLEMS.md](docs/PROBLEMS.md): crash at the start, spinning camera, how to get free roam, tiny window
 - [docs/PLAN-second-pc.md](docs/PLAN-second-pc.md): two PCs that see each other walk
 - [docs/PLAN-true-multiplayer.md](docs/PLAN-true-multiplayer.md): one shared world, with the host in charge
-- [docs/PLAN-menu.md](docs/PLAN-menu.md): a menu with invites from the Steam friends list, so nobody needs a Steam ID. Built, not tried in the game yet
+- [docs/PLAN-menu.md](docs/PLAN-menu.md): a menu with invites from the Steam friends list, so nobody needs a Steam ID. It works in the game
 - [docs/PLAN-partner-plugin.md](docs/PLAN-partner-plugin.md): the first steps, moving the partner on one PC
 - [docs/PLAN-cars-and-time.md](docs/PLAN-cars-and-time.md): the same time of day, and cars you both see
 - [docs/ORIGIN.md](docs/ORIGIN.md): where every part of this mod comes from

@@ -91,7 +91,7 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 | `0x95C7C0` | fetches a `CaseVehicle` into the world. TESTED | two values: the car, force. Cleans the stack |
 | `0x95C970` | takes it out of the world. TESTED | the same |
 
-**How a car moves (READ, not tried in the game yet):**
+**How a car moves (READ, and used with two PCs since run 4):**
 | In `VehicleInstance` | What |
 |---|---|
 | `+0x115C` | its body, `hkpRigidBody`. `+0x110` position, `+0x1A0` speed, `+0x1B0` spin, `+0xD8` kind of motion (7 cannot move, 6 has no gravity and keeps its speed, see below), `+8` is 0 when it is not in the physics world |
@@ -130,7 +130,7 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 **The kind of a car (READ):** a `VehicleType` has its name at `+0xC` and its model at `+0x24`. All of them are in the list at `VehicleManager +0x18` to `+0x1C`. A `CaseVehicle` has a link to its kind at `+0x28`.
 `0x95C7C0`, which lets it appear, reads that link once, at the start. So it can point to another kind for that one call. `+0xE5` says if there is something extra at `+0x60` for its own kind.
 
-**Seats (READ, not tried in the game yet):**
+**Seats (READ, and used with two PCs since run 4):**
 - `VehicleInstance +0x11D0`, 36 bytes for each of 4 seats. `+0xC` bit 2: there is such a seat. `+0xE`: link to who sits in it, `0xFFFF` when empty. Seat 0 is the wheel.
 - Person `+0x1CD8`: the number of their seat, when they are in a car.
 - `VehicleInstance +0x1340` is not 0 when the game's own driver has the car. That is an `AIVehicle`. `0xAF3C90` gives a car one, `0xAF3D30` takes it out (`ecx` = the manager at `0x1526744`, stack: car, `al` 0. Cleans the stack).
@@ -143,7 +143,7 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 
 A car without a driver is still simulated every frame (`0xB4B1BE`), as long as its body is in the physics world.
 
-**Getting out with the animation (READ, not tried in the game yet):** the part of a person that sits in cars is at person `+0x1CC4`. Its `+0x1C` (person `+0x1CE0`) says what they do: 8 sit, 2 get out.
+**Getting out with the animation (READ, and TESTED with two PCs: he gets out by the door):** the part of a person that sits in cars is at person `+0x1CC4`. Its `+0x1C` (person `+0x1CE0`) says what they do: 8 sit, 2 get out.
 They still count as in the car while the animation plays (TESTED: both event logs of run 4 go from "Vehicle" straight to "OnFoot").
 - `+0x40` (person `+0x1D04`) counts down to getting out. No countdown is the largest float there is. The game's own `ExitVehicleAction` (`0x8DE500`) only writes 0 there, and bit 4 of `+0x32` when the door has to be closed.
 - At 0 the game tries every frame (`0x5E0370`) until the car is slow enough and stands on its wheels (`VehicleInstance +0x10DD` = 1), then the animation starts (`0x5E0990`).
@@ -307,7 +307,7 @@ The game had at most 75 cars and 100 people at a time (TESTED, log of run 5).
 **What people want to do:** every kind of behaviour has a table, and the third method in it answers "do you want to run?". Each frame `0x67DB90` asks them in order and starts the first that says yes.
 There are 44 kinds. For the people who come from the friend's street, 39 of them say no: all but being dead, standing around, partner, player and scripted ones. The rest of the game is not changed.
 
-## Writing on the screen (READ 2026-12-30, used by `plugin/tag.cpp`, names seen in the game in run 7, the box not yet)
+## Writing on the screen (READ 2026-12-30, used by `plugin/tag.cpp`, names seen in the game in run 7, the box in run 8)
 **Signing up to draw.** `0xD4CF80` (ecx the engine at `0x15264E0`, stack: function, order) puts a function without arguments in a list at engine `+0xC4`, sorted by
 order. `0xD4D080` calls them all at the end of every picture, on the main thread. All menus and hints are one such function, `0xC6B0A0`, order 1000. Order 999 comes
 just under them, 1001 on top of them. Nothing of the game has to be swapped for this.

@@ -29,3 +29,16 @@ Free roam has no notebook, clues or objectives. To test those, replay a case fro
 - The game picked 1280x720 on its first start. With the game closed, change the `Resolution` line in `settings.ini` to your screen,
   for example `Resolution:2560x1440x180` (TESTED).
 - A smaller size, like `1920x1080x180`, leaves room to see other windows. That is handy for testing alt-tab.
+
+## You and your friend see each other in the wrong place right after joining
+- **Do:** pick **Leave** under Multiplayer, meet at the same spot, then join again. In run 8 the first join did not hold, with 1010 metres between the two.
+  The second one worked at once and held (TESTED). THEORY: the distance was the cause.
+
+## One of you is suddenly somewhere else
+- A street case began on that PC. Its scene moves the player to where the case starts. The other PC sees none of it (TESTED in run 8: 42 metres, for 34 seconds).
+- **Do:** write down the time and go back to each other. Street cases are not shared yet.
+- Not tried yet: holding street cases back while two play together.
+
+## You cannot join each other after an update
+- Both need the same version. Since 6014c25 the messages are different (join version 4), so older ones do not fit.
+- The file is called `twoladders.asi` now. Take an old `secondbadge.asi` out of the `plugins` folder, only one of the two may be there.

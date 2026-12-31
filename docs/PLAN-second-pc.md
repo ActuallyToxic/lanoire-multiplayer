@@ -1,6 +1,6 @@
 # Plan: two PCs, the host is the main officer and the guest is the partner
 
-Written 2026-12-29. **Tests A, B, D and R are built and have run, none of them has fully passed yet. The clue part is not built.** Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY.
+Written 2026-12-29. **Tests A, B, D and R are built and have run, none of them has fully passed yet. The clue part is not built.** Two PCs have done eight runs by 2026-12-30, each has its own part below. Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY.
 DOCS means Valve's own page says so (sources at the end).
 
 **What the user wants (2026-12-29):**
@@ -340,16 +340,30 @@ In the log: "you are next to a car, so it can be driven", "you got into one of y
 ### Eighth run, 2026-12-30, 22:04 to 22:16, main c9c187e
 | What | Result |
 |---|---|
-| Guest into a street car | Works, twice (both logs) |
+| Connection | 52 ms on average, 0.46% lost on the host's PC, 0.00% on the guest's. No crash |
+| Joining | The first join did not hold: the guest was 1010 m away and silent for 7.6 s, and left after 38 s. The second one, through the menu in the same session, worked at once and held for 518 s |
+| Guest into a street car | Works, twice (both logs), a parked police car. Driven for 271 s, on the host's PC 0.03 m off on average, 1.12 m at most |
+| Riding along | The host sat in the guest's car for 180 s, up to 119 km/h (SEEN) |
+| The same street | On the guest's PC cars 1.30 m off on average and people 0.46 m, 65 cars and 78 people at the end. No room for a car 2188 times |
+| On foot | 0.00 to 0.06 m off on average on both PCs. He walked although he should stand: never on the host's PC, once on the guest's, and he was stopped |
 | Jitter, twitch | Gone in the spots looked at frame by frame in the host's video. No video of the guest |
 | Sliding | "lots of sliding still" (the host said). His own legs did 53% of the way on the host's PC, 44% on the guest's. At the start of a run he slides about a third of a second before the first step (SEEN) |
 | Looks where they look | 22 and 28 degrees off on average |
-| Ladders, fences | 0 of 4, 0 of 6 |
+| Ladders, fences | 0 of 4, 0 of 6. Both are changed since then (6b71356), not tried in the game yet |
+| The guest was 42 m away at once, 22:15:36 | Street case `UB004` began on the guest's PC alone. Its `TeleportActorAction` put the player at -1235.3 95.6 3706.9 and the scene `20000_ub004_intro` played. The next step of the case put them back at 22:16:09 (READ in the guest's log). The host saw none of it |
+| The same case on the host's PC | It began at 22:14:01, when they drove past. The clock stood still at 15:58 from then on |
+| A standing friend's car | Slid 1.57 m in 31 s |
+| Names, small box | On the host's screen (SEEN) |
+| Steam lobbies | "work for this game", in both logs |
 
 ### Ninth run: what to try
 Both need the new version (join version 4, the message is longer).
 1. **Sliding.** On foot, close to each other: walk, run, stop, turn, 2 minutes each way. He walks by your friend's own stick now, see "Walking by a stick" in [MAP.md](MAP.md).
 2. **Turning.** Stand and turn on the spot. He should turn with you.
+3. **A fence and a ladder**, each of you once, the other one watches. Up the ladder and down again.
+4. If a **street case** begins on one PC, write down the time. It is not shared yet.
+
+Stay connected and together from start to end. Film both screens: there is no video of the guest's screen from the eighth run. Logs first after it.
 
 In the log: "his own legs did", and under it "setting off", "going on", "stopping". "he walks by their stick" or "by orders". "he looked ... degrees away".
 
@@ -477,10 +491,9 @@ Before D, both load free roam at the same desk and meet at the same spot.
 ## Who does what (2026-12-30)
 | Who | What |
 |---|---|
-| ActuallyToxic | The bodies: a full 10 minutes of test D, runs that start in time, and why the partner gets stuck. Then the rest of test R |
-| Abtrifunyun | The menu, see [PLAN-menu.md](PLAN-menu.md), and sharing clues: F and G |
+| ActuallyToxic | The bodies on foot, fences and ladders. Then the rest of test R |
+| Abtrifunyun | Cars, the street and the time of day, see [PLAN-cars-and-time.md](PLAN-cars-and-time.md). The menu, see [PLAN-menu.md](PLAN-menu.md). Sharing clues: F and G |
 | Both | Running D, E, F and G on two PCs |
-| To be agreed | The same time of day and cars, see [PLAN-cars-and-time.md](PLAN-cars-and-time.md). Abtrifunyun wants to do them (2026-12-30). ActuallyToxic would like cars too, after the walking |
 
 ## Not known yet
 - If the game puts swapped looks back after a load or at a new case.
@@ -488,7 +501,7 @@ Before D, both load free roam at the same desk and meet at the same spot.
 - Why the partner sometimes gets stuck. 3 of 5 full copies got stuck, the last two did not.
 - What the partner does in fights, on stairs, or when the game wants them for a case.
 - If the game keeps running its Steam call in every menu. If not, messages stop while paused, and rule 6 covers it.
-- If the two games' cities match: same doors, same parked cars. They probably do not. Bodies do not need it.
+- How to share street cases. In the eighth run one began on each PC by itself, at different times.
 
 ## Sources
 - https://partner.steamgames.com/doc/api/ISteamNetworking
