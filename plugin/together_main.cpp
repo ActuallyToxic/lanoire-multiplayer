@@ -140,7 +140,7 @@ void Start() {
     g_can_drive = FindRide((DWORD)GetModuleHandleW(0) - 0x400000, &g_cars);
     if (g_can_drive) { g_ride.game = &g_cars; g_party.both.ride = &g_ride; }
     else Log("The car functions were not found, so cars are not shared and F6 does nothing");
-    static const Numbered kNumbers = {&g_street, [](void* s, DWORD car) { return ((Street*)s)->NumberOf(car); }, [](void* s, WORD number) { return ((Street*)s)->Give(number); }};
+    static const Numbered kNumbers = {&g_street, [](void* s, DWORD car) { return ((Street*)s)->NumberOf(car); }, [](void* s, WORD number) { return ((Street*)s)->Give(number); }, [](void* s, DWORD car) { ((Street*)s)->Clear(car); }};
     wchar_t off[MAX_PATH];
     lstrcpynW(off, LogFolder(), MAX_PATH - 40);
     lstrcatW(off, L"secondbadge-no-street.txt");

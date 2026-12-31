@@ -110,13 +110,15 @@ static void FreeCar(City& c, DWORD car) {
     Add(c.vm + 0x1EC, car);
     c.removed++;
 }
+static void Dye(DWORD v, BYTE colour) { *(BYTE*)(v + 0x19C4) = colour; *(BYTE*)(v + 0x140) = (BYTE)(colour + 10); }
 static DWORD MakeOne(City& c, DWORD type) {
     if (!D(type + 0x24) || D(D(type + 0x24) + 4) != 3) { Wrong("a car of a kind that is not loaded"); return 0; }
     if (D(c.vm + 0x1EC) == D(c.vm + 0x1F0)) { Wrong("asked for a car when there is none"); return 0; }
     DWORD v = D(D(c.vm + 0x1EC));
     Out(c.vm + 0x1EC, v);
     D(v + 0xB0) = type;
-    *(BYTE*)(v + 0x10DC) = 1; *(BYTE*)(v + 0x1356) = 0; *(BYTE*)(v + 0x19C4) = 0xFF; D(v + 0x1340) = 0;
+    *(BYTE*)(v + 0x10DC) = 1; *(BYTE*)(v + 0x1356) = 0; D(v + 0x1340) = 0;
+    static BYTE turn_; Dye(v, turn_++ % 6);
     D(D(v + 0x115C) + 8) = 1; D(D(v + 0x115C) + 0xD8) = 1;
     memset((void*)(D(v + 0x115C) + 0x1A0), 0, 32);
     Add(c.vm + 0x1FC, v);
@@ -150,7 +152,8 @@ extern "C" DWORD __cdecl Handle(const DWORD* r, int i, const DWORD* a) {
         case 3: if (edx || a[0] != c.tm) Wrong("wrong values for making room"); return 0;
         case 4: if (eax != c.vm) Wrong("wrong values for a new car"); return MakeOne(c, a[0]);
         case 5: { BYTE& n = *(BYTE*)(eax + 0x1356); if (!In(c.vm + 0x1FC, eax)) Wrong("a car that is not there is kept"); if (a[0] & 0xFF) n++; else if (n) n--; else Wrong("a car is let go twice"); return 0; }
-        case 6: c.painted++; if (*(BYTE*)(esi + 0x19C4) == 0xFF) Wrong("no colour to paint"); return 0;
+        case 6: c.painted++; if (*(BYTE*)(esi + 0x19C4) > 5) Wrong("no such paint"); else Dye(esi, *(BYTE*)(esi + 0x19C4)); return 0;
+        case 25: if (*(BYTE*)(eax + 0x140) != *(BYTE*)(eax + 0x19C4) + 10) Wrong("wrong values for the second paint"); return 0;
         case 7: PlaceOne(c, a[0], (const float*)ecx); return 0;
         case 8: if (*(BYTE*)eax != 2 || !In(c.vm + 0x20C, esi)) Wrong("wrong values for waking a car"); return 0;
         case 9: if (a[0] != 1) Wrong("wrong values for the doors"); return 0;
@@ -183,7 +186,7 @@ extern "C" DWORD __cdecl Handle(const DWORD* r, int i, const DWORD* a) {
     return 0;
 }
 #define S(n) " .globl _S" #n "\n_S" #n ":\n push " #n "\n jmp _Handled\n"
-extern "C" { void S0(); void S1(); void S2(); void S3(); void S4(); void S5(); void S6(); void S7(); void S8(); void S9(); void S10(); void S11(); void S12(); void S13(); void S14(); void S15(); void S16(); void S17(); void S18(); void S19(); void S20(); void S21(); void S22(); void S23(); void S24();
+extern "C" { void S0(); void S1(); void S2(); void S3(); void S4(); void S5(); void S6(); void S7(); void S8(); void S9(); void S10(); void S11(); void S12(); void S13(); void S14(); void S15(); void S16(); void S17(); void S18(); void S19(); void S20(); void S21(); void S22(); void S23(); void S24(); void S25();
 void CarSpeed_(); void CarSeat(); void CarStand(); void CarDriver(); void CarMay(); void ManGo(); void ManSpeed(); void ManStop();
 void __cdecl DoSpeed(const float* v, DWORD at) { memcpy((void*)(D(at) + 0x1A0), v, 16); }
 int __cdecl DoSeat(DWORD p, DWORD car, DWORD seat) {
@@ -201,7 +204,7 @@ void __cdecl DoStop(DWORD mover) { F(mover - 0xE40 + 0x2100)[3] = -1; }
 }
 __asm__(".intel_syntax noprefix\n"
         "_Handled:\n pushad\n mov ebp, esp\n lea eax, [ebp+40]\n push eax\n push dword ptr [ebp+32]\n push ebp\n call _Handle\n mov esp, ebp\n mov [esp+28], eax\n popad\n add esp, 4\n mov ecx, 0x55555555\n mov edx, ecx\n ret\n"
-        S(0) S(1) S(2) S(3) S(4) S(5) S(6) S(7) S(8) S(9) S(10) S(11) S(12) S(13) S(14) S(15) S(16) S(17) S(18) S(19) S(20) S(21) S(22) S(23) S(24)
+        S(0) S(1) S(2) S(3) S(4) S(5) S(6) S(7) S(8) S(9) S(10) S(11) S(12) S(13) S(14) S(15) S(16) S(17) S(18) S(19) S(20) S(21) S(22) S(23) S(24) S(25)
         ".globl _CarSpeed_\n_CarSpeed_:\n push dword ptr [esp+4]\n push eax\n call _DoSpeed\n add esp, 8\n ret 4\n"
         ".globl _CarSeat\n_CarSeat:\n mov ecx, esp\n push dword ptr [ecx+8]\n push dword ptr [ecx+4]\n push eax\n call _DoSeat\n add esp, 12\n ret 16\n"
         ".globl _CarStand\n_CarStand:\n push eax\n call _DoStand\n add esp, 4\n ret\n"
@@ -243,7 +246,7 @@ static DWORD Traffic(int c, int type, float x, float z, float speed_, bool parke
     if (D(y.vm + 0x1EC) == D(y.vm + 0x1F0)) return 0;
     DWORD v = MakeOne(y, y.types[type]);
     alignas(16) float m[16]; Turn(m, parked ? Rand(-3, 3) : speed_ > 0 ? 1.57f : -1.57f); m[12] = x; m[13] = 5; m[14] = z;
-    *(BYTE*)(v + 0x10DC) = 2; *(BYTE*)(v + 0x19C4) = (BYTE)(rand() % 6); D(v + 0x1348) = parked;
+    *(BYTE*)(v + 0x10DC) = 2; Dye(v, (BYTE)(rand() % 6)); D(v + 0x1348) = parked;
     PlaceOne(y, v, m);
     F(v + 0x19D0)[0] = parked ? 0 : fabsf(speed_);
     F(v + 0x19D0)[1] = 0;
@@ -333,6 +336,7 @@ static void Town_(float apart = 6) {
             DWORD ty = y.types[c ? kTypes - 1 - k : k] = New(0x400);
             snprintf(n, sizeof n, "Car_kind_%d", c ? kTypes - 1 - k : k);
             D(ty) = type_kind; D(ty + 0xC) = Text_(n); W(ty + 6) = 0xFFFF; Add(y.vm + 0x18, ty);
+            D(ty + 0x74) = New(6 * 0x80); D(ty + 0x78) = D(ty + 0x74) + 6 * 0x80; for (int i = 0; i < 6; i++) *(BYTE*)(D(ty + 0x74) + 0x80 * i) = (BYTE)(10 + i);
         }
         for (int k = 0; k < (c ? 3 : kTypes); k++) { DWORD mo = New(16); D(mo + 4) = 3; D(y.types[k] + 0x24) = mo; }
         for (int k = 0; k < kLooks; k++) { DWORD l = y.looks[k] = New(0x100); snprintf(n, sizeof n, "ped_kind_%d", k); D(l) = look_kind; D(l + 0xC) = Text_(n); W(l + 6) = 0xFFFF; LinkTo(l); }
@@ -353,14 +357,14 @@ static void Town_(float apart = 6) {
             DWORD a = New(0x280); D(a) = actor_kind; W(a + 6) = 0xFFFF; D(a + 0x1B4) = P(c, i);
             Set(c, i, 0xC8, a); Set(c, i, 0x1CD4, 0xFFFF); F(P(c, i) + 0x9E0)[0] = 100; Set(c, i, 0x1A60, foot_kind); Set(c, i, 0x1A64, 7); Set(c, i, 0x1CC4, seat_kind);
         }
-        rg[c] = {{(DWORD)S21, (DWORD)CarSpeed_, (DWORD)FakeTell, y.vm_at, (DWORD)S23, (DWORD)S24}, (DWORD)CarSeat, (DWORD)CarStand, y.tm_at, 1, (DWORD)FakeAsk, (DWORD)FakeAsk, y.drivers_at, (DWORD)CarDriver, (DWORD)S20, (DWORD)CarMay, (DWORD)S19, Clock0};
+        rg[c] = {{(DWORD)S21, (DWORD)CarSpeed_, (DWORD)FakeTell, y.vm_at, (DWORD)S23, (DWORD)S24}, (DWORD)CarSeat, (DWORD)CarStand, y.tm_at, 1, (DWORD)FakeAsk, (DWORD)FakeAsk, y.drivers_at, (DWORD)CarDriver, (DWORD)S20, (DWORD)CarMay, (DWORD)S19, (DWORD)S6, (DWORD)S25, Clock0};
         sg[c] = {&rg[c], {(DWORD)ManGo, (DWORD)ManSpeed, (DWORD)ManStop, 0, legs.moves}, y.tm_at, y.pm_at, y.bm_at, y.queue_at, y.hm_at, links_at, (DWORD)vt, look_kind,
                  (DWORD)S0, (DWORD)S1, (DWORD)S2, (DWORD)S3, (DWORD)S4, (DWORD)S5, (DWORD)S6, (DWORD)S7, (DWORD)S8, (DWORD)S9, (DWORD)S10, (DWORD)S11, (DWORD)S12, (DWORD)S13, (DWORD)S14, (DWORD)S15, (DWORD)S16, (DWORD)S17, (DWORD)S18, (DWORD)S22};
         memset(&ride[c], 0, sizeof ride[c]);
         memset(&street[c], 0, sizeof street[c]);
         ride[c].game = &rg[c];
         street[c].game = &sg[c];
-        numbered[c] = {&street[c], [](void* s, DWORD v) { return ((Street*)s)->NumberOf(v); }, [](void* s, WORD n_) { return ((Street*)s)->Give(n_); }};
+        numbered[c] = {&street[c], [](void* s, DWORD v) { return ((Street*)s)->NumberOf(v); }, [](void* s, WORD n_) { return ((Street*)s)->Give(n_); }, [](void* s, DWORD v) { ((Street*)s)->Clear(v); }};
         ride[c].numbers = &numbered[c];
         t[c].ride = &ride[c];
         t[c].street = &street[c];
@@ -392,7 +396,7 @@ static Tally Compare(float reach = 240) {
         float d = Flat(Spot_(v), Spot_(o));
         y.sum += d; if (d > y.worst) y.worst = d;
         y.same += !strcmp(Name_(D(v + 0xB0)), Name_(D(o + 0xB0)));
-        y.colour += *(BYTE*)(v + 0x19C4) == *(BYTE*)(o + 0x19C4);
+        y.colour += *(BYTE*)(v + 0x19C4) == *(BYTE*)(o + 0x19C4) && *(BYTE*)(v + 0x140) == *(BYTE*)(o + 0x140);
     }
     for (int i = 0; i < Size(city[1].vm + 0x20C); i++) for (int k = i + 1; k < Size(city[1].vm + 0x20C); k++) y.doubles += Flat(Spot_(D(D(city[1].vm + 0x20C) + 4 * i)), Spot_(D(D(city[1].vm + 0x20C) + 4 * k))) < 0.5f;
     for (int k = 0; k < Size(city[0].pm + 0x14); k++) {
@@ -521,6 +525,12 @@ int main() {
     y = Compare();
     Check("what comes on the host's street comes on the guest's", Copies(1) == copies && Good(y));
 
+    { DWORD v = more_, o = 0; for (int k = 0; k < Size(city[0].vm + 0x20C); k++) if (D(D(city[0].vm + 0x20C) + 4 * k) == v) o = Copy(k);
+    int before_ = city[1].painted; who = 0; Dye(v, (BYTE)((*(BYTE*)(v + 0x19C4) + 1) % 6)); Go(4);
+    Check("a car gets another paint on the host's street: its copy too, once", o && *(BYTE*)(o + 0x140) == *(BYTE*)(v + 0x140) && city[1].painted == before_ + 1);
+    before_ = city[1].painted; Go(5);
+    Check("nothing is painted again and again", city[1].painted - before_ < 3); }
+
     who = 0; MoveFall(fresh, 0); D(fresh + 0x1874) = 1; m_falls = 0;
     Go(4);
     int down = 0;
@@ -554,6 +564,24 @@ int main() {
     F(D(parked + 0x115C) + 0x1A0)[0] = 5; Go(4); memset((void*)(D(parked + 0x115C) + 0x1A0), 0, 32); Go(3);
     Check("and when it moves again on the host's street, it moves on the guest's", OnRails(twin) && Flat(Spot_(twin), Spot_(parked)) < 1);
 
+    { DWORD full_ = 0, copy_ = 0; lively = false; Go(3);
+    float stood_[3], host_[3]; memcpy(stood_, At(1, 0), 12); memcpy(host_, At(0, 0), 12);
+    for (int k = 0; k < Size(city[0].vm + 0x20C) && !copy_; k++) {
+        DWORD v = D(D(city[0].vm + 0x20C) + 4 * k);
+        if (v == parked || !D(v + 0x1340) || !Sitter(v, 0) && W(v + 0x11D0) == 0xFFFF) continue;
+        DWORD o = Copy(k);
+        if (!o) continue;
+        who = 1; memcpy(At(1, 0), Spot_(o), 12); At(1, 0)[2] += 4; Go(4);
+        if (Sitter(o, 0) && street[1].NumberOf(o)) { full_ = v; copy_ = o; }
+    }
+    if (copy_ && !Sitter(copy_, 1)) { who = 1; SetLinkTo(copy_ + 0x11D0 + 36, Look_(1, 3)); D(copy_ + 0x11D4 + 36) = city[1].heads[0]; BYTE may_ = *(BYTE*)(city[1].pm + 0xC4); *(BYTE*)(city[1].pm + 0xC4) = 1; DWORD p = MakePerson(city[1], 0, (const float*)(copy_ + 0xFE0), copy_ + 0x11D0 + 36); *(BYTE*)(city[1].pm + 0xC4) = may_; if (p) SitIn(city[1], p, copy_, 1); }
+    bool two = copy_ && Sitter(copy_, 0) && Sitter(copy_, 1); BYTE paint_ = copy_ ? *(BYTE*)(copy_ + 0x140) : 0;
+    who = 0; if (full_) { EmptyCar(city[0], full_); D(full_ + 0x1340) = 0; memcpy(At(0, 0), Spot_(full_), 12); At(0, 0)[2] += 2; DoSeat(P(0, 0), full_, 0); }
+    Go(4);
+    Check("the host pulls a driver out and takes the car: the guest sees them in the very same one, same paint, nobody else in it", two && CarOf(P(1, 1)) == copy_ && !Sitter(copy_, 1) && *(BYTE*)(copy_ + 0x140) == paint_ && Says(1, "the very same one"));
+    who = 0; OutOfSeat(P(0, 0)); memcpy(At(0, 0), host_, 12); memcpy(At(1, 0), stood_, 12); Go(20); y = Compare(); Print("after that", y);
+    Check("they get out: a street car again", Good(y, 1) && Whole(1)); lively = true; }
+
     DWORD target = 0, mine = 0;
     lively = false;
     Go(3);
@@ -582,7 +610,13 @@ int main() {
     At(1, 0)[0] += 230; Go(3);
     Check("far apart: the guest's own street is back and nothing of the host's is left", Loud_(1) && !Copies(1) && !Size(city[1].pm + 0x14) && Whole(1) && Says(1, "Your own street is back"));
     for (int k = 0; k < 10; k++) { Traffic(1, k % 3, At(1, 0)[0] + 10 * k, 40, 5, k > 5); Walker(1, At(1, 0)[0] + k, 10, k, 1); }
+    DWORD kept_ = 0, real_ = 0;
+    for (int k = 0; k < Size(city[0].vm + 0x20C) && !kept_; k++) { DWORD v = D(D(city[0].vm + 0x20C) + 4 * k); int kind_ = 0; while (city[0].types[kind_] != D(v + 0xB0)) kind_++;
+        if (!D(v + 0x1348) || !D(city[1].types[kind_] + 0x24)) continue;
+        real_ = v; kept_ = Traffic(1, kind_, Spot_(v)[0] + 0.5f, Spot_(v)[2], 0, true); *(BYTE*)(kept_ + 0x1356) = 1; Dye(kept_, (BYTE)((*(BYTE*)(v + 0x19C4) + 2) % 6)); }
+    int took = street[1].adopted;
     At(1, 0)[0] = back; Go(14);
+    Check("a car of the guest's own stands in the very same place: it is used, and gets the host's paint", kept_ && street[1].adopted > took && street[1].NumberOf(kept_) && *(BYTE*)(kept_ + 0x140) == *(BYTE*)(real_ + 0x140));
     y = Compare();
     Print("together again", y);
     Check("together again: the host's street, none of the guest's", Good(y, 1) && !Own(1));

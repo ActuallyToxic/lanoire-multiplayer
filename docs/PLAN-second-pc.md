@@ -297,23 +297,20 @@ In the log: "gets out of the car by himself", "stands in the way of your friend'
 
 The messages are different and the join version is 3, so **both PCs need this version**.
 
-### Sixth run: what to try
-Both connected from start to end, free roam, about 15 minutes. Keep both logs from both PCs.
-1. Stand face to face on a busy street. **Both look around:** the same cars, the same people, in the same places? Watch for a minute. Say what is different.
-2. Turn around, walk and run around each other, stop, start again. Does the other one turn too? Do the feet still slide?
-3. The host stops a car with a driver in it and takes it. **The guest looks:** is it the same car? Is the driver out? Does it stay on the road, also uphill?
-4. Stop, wait ten seconds, get out. Does the car stand still? Does it still stand there a minute later?
-5. The same the other way round: the guest takes a car, the host looks.
-6. One rides along with **F6** through traffic for a few minutes. **Both look:** do the same cars drive past?
-7. One runs the other over, first lightly, then until they die. Does he fall, stay down, and come back after the restart?
-8. The guest walks or drives over 200 m away, waits a bit and comes back. Does the street change when far, and match again when close?
-
-9. All the time: is the friend's **Steam name** above their head, on both PCs? On foot, in a car, far away, behind a wall? Is it gone in the pause menu and in a cutscene?
+### Seventh run: what to try
+Run 6 (2026-12-30) was filmed on both PCs and compared picture by picture. The street, the friend's car and riding along worked. These are new since then.
+Both connected from start to end, free roam, about 15 minutes. Both need the new version. Keep both logs from both PCs.
+1. Stand face to face on a busy street. **Same cars, same colours?** Name a few to each other.
+2. The host stops a car with people in it and takes it. **The guest looks:** the same car, the same colour, the same number plate? Are the people out?
+3. The same the other way round: the guest takes a car, the host looks.
+4. Is the friend's **Steam name** above their head, on both PCs? On foot, in a car, far away, behind a wall? Is it gone in the pause menu and in a cutscene?
+5. The guest stands still for half a minute, then opens the notebook. **The host looks:** does he stand, or walk on the spot?
+6. The guest climbs down a ladder. **The host looks:** does he climb, or fall and lie there?
 
 If the name makes trouble, an empty file `secondbadge-no-names.txt` in the `plugins` folder turns it off on that PC.
 If the guest's game crashes: note the time, start again, and put an empty file `secondbadge-no-street.txt` in the guest's `plugins` folder for the rest of the session.
 
-In the log: "You see your friend's street now", "Street: the first car stands", "Street: the first person stands", "your friend's street:", "off on average", "wait for their kind", "took a car off your street", "his own legs did", "too high", "is down, so is the partner", "Name tag: it is on the screen", "the name tag was on the screen for".
+In the log: "gets the paint of theirs", "the very same one", "painted", "You see your friend's street now", "Street: the first car stands", "Street: the first person stands", "your friend's street:", "off on average", "wait for their kind", "took a car off your street", "his own legs did", "too high", "is down, so is the partner", "Name tag: it is on the screen", "the name tag was on the screen for".
 
 ### The event log (built 2026-12-30, works in the game)
 `secondbadge-events.log`, next to the plugin. The last five games are kept, 32 MB each at most. It only listens. To send one over: it holds no Steam IDs.

@@ -32,6 +32,7 @@ void PackCar(const CarWord& c, BYTE* out) {
     }
     out[84] = c.hand;
     memcpy(out + 85, &c.number, 2);
+    if (!out[77]) out[78] = (BYTE)(c.colour + 1);
 }
 bool UnpackCar(const BYTE* in, int size, CarWord* c) {
     if (size != kCarSize || memcmp(in, kHead, 6) || in[6] > kParked || in[7] || in[79] || in[84] > 1 || in[87]) return false;
@@ -60,6 +61,7 @@ bool UnpackCar(const BYTE* in, int size, CarWord* c) {
         if (b < 32 || b > 126 || b == '%') return false;
         r.type[i] = (char)b;
     }
+    r.colour = in[77] ? 0xFF : (BYTE)(in[78] - 1);
     *c = r;
     return true;
 }
@@ -78,7 +80,9 @@ bool FindRide(DWORD slide, RideGame* g) {
     static const BYTE kMayGo[18] = {0x83, 0xEC, 0x08, 0x56, 0x8B, 0xF0, 0xC7, 0x44, 0x24, 0x08, 0x00, 0x00, 0x00, 0x00, 0x83, 0x7E, 0x0C, 0x00};
     static const BYTE kLink[14] = {0x51, 0x0F, 0xB7, 0x07, 0x53, 0xB9, 0xFF, 0xFF, 0x00, 0x00, 0x56, 0x8B, 0x35, 0xD4};
     static const BYTE kStand[16] = {0x0F, 0x57, 0xC0, 0x56, 0x8B, 0xF0, 0x0F, 0x2F, 0x86, 0xE0, 0x09, 0x00, 0x00, 0x73, 0x20, 0x8D};
-    *g = {{}, 0x53D110 + slide, 0x53D000 + slide, 0x1526690 + slide, 0x11E400C + slide, 0x95C7C0 + slide, 0x95C970 + slide, 0x1526744 + slide, 0xAF3D30 + slide, 0xB61610 + slide, 0x6727F0 + slide, 0x71B180 + slide, Precise};
+    static const BYTE kPaint[16] = {0x51, 0x0F, 0xB6, 0x8E, 0xC4, 0x19, 0x00, 0x00, 0x8B, 0x86, 0xB0, 0x00, 0x00, 0x00, 0xC1, 0xE1}, kShade[16] = {0x56, 0x8B, 0xF0, 0x8B, 0x8E, 0xB0, 0x00, 0x00, 0x00, 0x8B, 0x81, 0x40, 0x03, 0x00, 0x00, 0x85};
+    *g = {{}, 0x53D110 + slide, 0x53D000 + slide, 0x1526690 + slide, 0x11E400C + slide, 0x95C7C0 + slide, 0x95C970 + slide, 0x1526744 + slide, 0xAF3D30 + slide, 0xB61610 + slide, 0x6727F0 + slide, 0x71B180 + slide, 0xB4C7E0 + slide, 0xB4D3E0 + slide, Precise};
+    if (memcmp((void*)g->paint, kPaint, sizeof kPaint) || memcmp((void*)g->shade, kShade, sizeof kShade)) { Log("Cars: the paint is not as expected, so it is left alone"); g->paint = g->shade = 0; }
     return FindDrive(slide, &g->cars) && !memcmp((void*)g->seat, kSeat, sizeof kSeat) && !memcmp((void*)g->stand, kStand, sizeof kStand) &&
            !memcmp((void*)g->spawn, kSpawn, sizeof kSpawn) && !memcmp((void*)g->despawn, kDespawn, sizeof kDespawn) &&
            !memcmp((void*)g->no_driver, kNoDriver, sizeof kNoDriver) && !memcmp((void*)g->remove, kRemove, sizeof kRemove) && !memcmp((void*)g->may_go, kMayGo, sizeof kMayGo) &&
@@ -111,6 +115,18 @@ static __attribute__((noinline)) bool MayGo(DWORD fn, DWORD driver) {
 static __attribute__((noinline)) void SetLink(DWORD fn, DWORD slot, DWORD object) {
     DWORD a = fn, d = object;
     __asm__ volatile("call *%%eax" : "+a"(a), "+d"(d) : "D"(slot) : "ecx", "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7");
+}
+static __attribute__((noinline)) void PaintIt(DWORD fn, DWORD car) {
+    DWORD a = car, d = fn;
+    __asm__ volatile("call *%%edx" : "+a"(a), "+d"(d) : "S"(car) : "ecx", "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7");
+}
+bool Paint(DWORD paint, DWORD shade, DWORD car, BYTE colour) {
+    DWORD type = Read(car + 0xB0), first = type ? Read(type + 0x74) : 0, end = type ? Read(type + 0x78) : 0;
+    if (!paint || colour == 0xFF || *(BYTE*)(car + kColour) == colour || !first || end < first || colour >= (end - first) / 128) return false;
+    *(BYTE*)(car + kColour) = colour;
+    PaintIt(paint, car);
+    if (shade) PaintIt(shade, car);
+    return true;
 }
 static void ReadPedals(DWORD car, CarWord* c) {
     if (!BodyOfCar(car)) return;
@@ -214,6 +230,7 @@ void Ride::Say(const Link& l, DWORD player) {
         CarWord c = {0, (DWORD)(unsigned long long)(now * 10), kParked, {}, {}, {}, true, 0};
         memcpy(c.m, CarMatrix(mine), 64);
         memcpy(c.type, type, sizeof type);
+        c.colour = *(BYTE*)(mine + kColour);
         BYTE b[kCarSize];
         PackCar(c, b);
         Send(l, b, kCarSize, false);
@@ -227,6 +244,7 @@ void Ride::Say(const Link& l, DWORD player) {
     ReadPedals(in, &c);
     memcpy(c.m, CarMatrix(in), 64);
     TypeOf(in, c.type);
+    c.colour = *(BYTE*)(in + kColour);
     BYTE b[kCarSize];
     PackCar(c, b);
     Send(l, b, kCarSize, false);
@@ -270,6 +288,24 @@ DWORD Ride::Pick(const float* me, DWORD in, const float* at, const char* want, b
     return best;
 }
 
+DWORD Ride::Twin(DWORD in, const float* at) {
+    DWORD m = Read(game->cars.cars_ptr), a = m ? Read(m + 0x20C) : 0, end = m ? Read(m + 0x210) : 0, best = 0;
+    float near_by = 4;
+    if (!numbers || !numbers->clear) return 0;
+    for (int i = 0; a && a < end && i < 1000; a += 4, i++) {
+        DWORD v = Read(a);
+        if (!v || v == in || !IsCar(v) || !numbers->of(numbers->me, v)) continue;
+        const float* p = CarMatrix(v) + 12;
+        float d = Away(p, at);
+        char type[kTypeSize];
+        TypeOf(v, type);
+        if (d >= near_by || fabsf(p[1] - at[1]) > 3 || strcmp(type, last.type)) continue;
+        near_by = d;
+        best = v;
+    }
+    if (best && !Usable(best)) numbers->clear(numbers->me, best);
+    return best && Usable(best) ? best : 0;
+}
 DWORD Ride::TypeNamed(const char* name) {
     DWORD m = Read(game->cars.cars_ptr), a = m ? Read(m + 0x18) : 0, end = m ? Read(m + 0x1C) : 0;
     if (!a || end < a || end - a > 4096) return 0;
@@ -394,6 +430,7 @@ const char* Ride::Ready(DWORD player, DWORD in, int my_seat) {
     double now = game->clock() / 1000;
     DWORD c = numbers && last.number ? numbers->give(numbers->me, last.number) : 0;
     if (c && (c == in || !Usable(c))) c = 0;
+    if (!c) c = Twin(in, at);
     if (!c) c = Pick(Pos(player), in, at, last.type, false, &score);
     if (!c && (told_at == 0 || now - told_at > 10))
         Log("No empty car near your friend. Within %.0f m: %d cars, %d with people in them, %d driven by the game, %d without a body, %d lying on their side, %d yours or next to you", kSearch, near_.all, near_.people,
@@ -568,6 +605,10 @@ void Ride::Follow(DWORD player, bool inside, double now, float dt) {
     }
     if (!OnRails(car)) Rails(game->cars, car, true);
     railed = car;
+    if (!strcmp(car_type, last.type) && Paint(game->paint, game->shade, car, last.colour)) {
+        painted++;
+        Log("  their car gets the paint of theirs, number %d", last.colour);
+    }
     theirs.Step(CarMatrix(car), body, dt);
     double turn = own.Turn() ? own.Turn() : theirs.Turn();
     if (fabs(turn) > 0.5 && (turn < 0) != (sign < 0)) {
@@ -658,6 +699,7 @@ void Ride::Park(DWORD player, DWORD in, double now) {
         car = c;
         memcpy(car_type, left.type, sizeof car_type);
     }
+    if (Paint(game->paint, game->shade, car, left.colour)) painted++;
     const float* m = CarMatrix(car);
     float d = Away(m + 12, at);
     bool near_me = Away(me, m + 12) < 6 || Away(me, at) < 4;

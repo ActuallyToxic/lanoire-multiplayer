@@ -12,6 +12,7 @@ struct CarWord {
     float pedals[4];
     bool hand;
     WORD number;
+    BYTE colour = 0xFF;
 };
 const int kCarSize = 88;
 const BYTE kParked = 4;
@@ -22,17 +23,20 @@ struct RideGame {
     DriveGame cars;
     DWORD seat, stand;
     DWORD traffic_ptr, case_car, spawn, despawn;
-    DWORD drivers_ptr, no_driver, remove, may_go, set_link;
+    DWORD drivers_ptr, no_driver, remove, may_go, set_link, paint, shade;
     double (*clock)();
 };
 bool FindRide(DWORD slide, RideGame* g);
 void HandBrake(DWORD car);
 void TakeDriver(const RideGame& g, DWORD car);
+const DWORD kColour = 0x19C4;
+bool Paint(DWORD paint, DWORD shade, DWORD car, BYTE colour);
 
 struct Numbered {
     void* me;
     WORD (*of)(void* me, DWORD car);
     DWORD (*give)(void* me, WORD number);
+    void (*clear)(void* me, DWORD car);
 };
 
 struct Ride {
@@ -48,7 +52,7 @@ struct Ride {
     void Result();
 
     DWORD car, mine, count, got, lost, late, wide;
-    int seat, placed, seated, parked, drivers, walked_out, cleared, passed;
+    int seat, placed, seated, parked, drivers, walked_out, cleared, passed, painted;
     float sign;
     double steered, rode, along;
     float stood, slid, hopped, high, worst;
@@ -56,6 +60,7 @@ struct Ride {
     bool Holds(DWORD v) const { return v && (v == mine || (v == car && (who || settle || leave_at))); }
 private:
     DWORD Pick(const float* me, DWORD in, const float* at, const char* type, bool same, float* score);
+    DWORD Twin(DWORD in, const float* at);
     bool Story(DWORD v);
     bool Usable(DWORD v);
     void Settle(double now, float dt);

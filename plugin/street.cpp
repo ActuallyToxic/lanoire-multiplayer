@@ -5,7 +5,7 @@
 #include <math.h>
 #include <string.h>
 
-static const DWORD kSeats = 0x11D0, kEachSeat = 0x24, kSitter = 0xE, kKind = 0x10DC, kUsers = 0x1356, kAI = 0x1340, kColour = 0x19C4, kTypeOfCar = 0xB0;
+static const DWORD kSeats = 0x11D0, kEachSeat = 0x24, kSitter = 0xE, kKind = 0x10DC, kUsers = 0x1356, kAI = 0x1340, kTypeOfCar = 0xB0;
 static const DWORD kActor = 0xC8, kGeneric = 0x1BC, kKept = 0x1C4, kState = 0x18C, kOnFoot = 0x1A60, kSeated = 0x1B60, kFall = 0x1860, kDead = 0x1830, kInCar = 0x1CC4;
 static const float kSend = 250, kShow = 250, kStreetPeople = 130, kEnter = 120, kLeave = 170, kRiders = 70;
 static const double kForget = 6;
@@ -301,6 +301,13 @@ DWORD Street::Give(WORD id) {
     return 0;
 }
 
+void Street::Clear(DWORD v) {
+    TakeDriver(*game->ride, v);
+    EmptyOut(v);
+    gave++;
+    Log("Your friend took a car off their street: here it is the very same one, and the people in it are out");
+}
+
 bool Street::Take(const BYTE* data, int size) {
     DWORD clock;
     int kind = StreetKind(data, size, &clock);
@@ -516,8 +523,7 @@ bool Street::MakeCar(Car& c, double now) {
     Stand(c.s, m);
     B(v + kKind) = 1;
     Do(game->busy, {v, 0, 0, 0, 0}, 1);
-    B(v + kColour) = c.is.colour;
-    if (c.is.colour != 0xFF) Do(game->paint, {0, 0, 0, v, 0});
+    Paint(game->paint, game->ride->shade, v, c.is.colour);
     Do(game->place, {0, (DWORD)m, 0, 0, 0}, v, 0);
     Do(game->wake, {(DWORD)two, 0, 0, v, 0});
     Rails(game->ride->cars, v, true);
@@ -794,6 +800,7 @@ void Street::Show(DWORD player, const float* them, const Ride* ride, bool can) {
         float d = Away(c.s.at, me);
         if (c.it) {
             cars_now++;
+            if (Paint(game->paint, game->ride->shade, c.it, c.is.colour)) painted++;
             MoveCar(c, player, now, dt);
             if (!c.sat && d < kRiders && now - c.tried > 0.5) { c.tried = now; Seat(c, now); }
         } else if (waiting += d < kShow, can && d < car_at && now >= c.tried + 0.3) {
@@ -827,7 +834,13 @@ void Street::Show(DWORD player, const float* them, const Ride* ride, bool can) {
 void Street::Numbers() {
     if (sent) Log("  your street for your friend: %d cars, %d people now, %lu messages, %.1f MB", cars_now, people_now, sent, bytes / 1048576.0);
     if (!got) return;
-    Log("  your friend's street: %d cars and %d people now, made %d and %d, given back %d and %d, cars of your own used %d", cars_now, people_now, made_cars, made_people, given_cars, given_people, adopted);
+    Log("  your friend's street: %d cars and %d people now, made %d and %d, given back %d and %d, cars of your own used %d, painted %d", cars_now, people_now, made_cars, made_people, given_cars, given_people, adopted, painted);
+    int odd = 0;
+    for (const Car& c : car) {
+        DWORD type = c.used && c.it ? Read(c.it + kTypeOfCar) : 0, first = type ? Read(type + 0x74) : 0, end = type ? Read(type + 0x78) : 0, n = B(c.it ? c.it + kColour : (DWORD)&odd);
+        if (first && end > first && n < (end - first) / 128 && memcmp((void*)(c.it + 0x140), (void*)(first + 128 * n), 64)) odd++;
+    }
+    if (odd) Log("  %d cars have the right paint number but look different", odd);
     Log("  cars %.2f m off on average, worst %.1f, put back %d times. People %.2f m, worst %.1f, put back %d times, falls %d", car_time > 0 ? car_off / car_time : 0, car_worst, placed_cars,
         man_time > 0 ? man_off / man_time : 0, man_worst, placed_people, falls);
     Log("  %d cars wait for their kind. Kinds asked for %d times. Not known here: cars %d, looks %d. No room %d times", waiting, asked, no_type, no_look, full);

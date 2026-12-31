@@ -260,7 +260,7 @@ Steps 2 to 4 are skipped while the game window is not active (THEORY, from a yes
 
 The list also has a police car, god mode, time of day, weather and "always incognito". All of it is untested in the game.
 
-## The street: cars and people (READ, used by `plugin/street.cpp`, not tried in the game yet)
+## The street: cars and people (READ, used by `plugin/street.cpp`, worked in the game in run 6)
 The first bytes of all of these are compared with the program before anything is called.
 
 | Where | What |
@@ -268,6 +268,9 @@ The first bytes of all of these are compared with the program before anything is
 | `VehicleManager` (`0x1526530`) `+0x1EC`, `+0x1FC`, `+0x20C` | lists: free cars, cars in use, cars in the world. The end of each is 4 further |
 | `VehicleInstance +0x1356` | how many use it. Not 0: the game does not take it away |
 | `VehicleInstance +0x1348`, `+0x19C4`, `+0x19C6` bit 0x20 | its parking spot, its colour, is it in the world |
+| `VehicleInstance +0x19C4` | the number of its paint in the list of its kind. 0xFF: a paint of its own, outside the list (story cars, put on by `0xB4C710`) |
+| the kind (`VehicleInstance +0xB0`) `+0x74`, `+0x78` | the list of paints, 0x80 bytes each |
+| `VehicleInstance +0x140`, `+0x24C` | the paint it wears now, and the second look that goes with it |
 | `VehicleInstance +0x11D0`, 36 bytes a seat | the first 10 bytes are the look of who should sit there. The person is only made when the car is close |
 | `PedestrianManager` (`0x15265F0`) `+0x14` to `+0x18` | people in the world |
 | `PedestrianManager +0xC4` | 0: everybody nobody uses is taken away and nobody new comes. Looked at every frame (`0x5839AC`) |
@@ -285,6 +288,8 @@ The game had at most 75 cars and 100 people at a time (TESTED, log of run 5).
 | `0xA6F640` | loads a kind of car | `ecx` = the kind, stack: queue, 0xC, a spot that is no spot, -1.0 |
 | `0xB5B3E0` | takes a free car and makes it that kind. 0 when there is none | `eax` = `VehicleManager`, stack: the kind |
 | `0xB4C7E0`, `0xB46730`, `0xB44130` | paints it, puts it in the world, shuts its doors | `esi` = car. The second: `ecx` = matrix, stack: car, 0 |
+| `0xB4D3E0` | picks the second look for the paint. The game does it when it puts a car in the world, so a car that already stands needs both | `eax` = car |
+| `0xB40BE0` | sets up a car that was just made. **It rolls a paint by chance** (`0xB6EDA0`, stored at `0xB41C08`) | from `0xB5B3E0` |
 | `0xB47020` | uses a car, or stops using it | `eax` = car, stack: 1 or 0 |
 | `0xA5E4D0` | makes the people whose looks are in the seats | stack: car, 0 |
 | `0xB447B0` | everybody out of a car. People of the street are taken away | `edx` = car, stack: 1 |

@@ -43,10 +43,11 @@ struct Street {
     void Drop(const char* why);
     WORD NumberOf(DWORD car) const;
     DWORD Give(WORD id);
+    void Clear(DWORD car);
     void Numbers();
 
     bool on;
-    int cars_now, people_now, waiting, made_cars, made_people, given_cars, given_people, placed_cars, placed_people, no_type, no_look, asked, full, adopted, gave, falls;
+    int cars_now, people_now, waiting, made_cars, made_people, given_cars, given_people, placed_cars, placed_people, no_type, no_look, asked, full, adopted, painted, gave, falls;
     DWORD sent, bytes, got;
     double car_off, man_off, car_time, man_time;
     float car_worst, man_worst;

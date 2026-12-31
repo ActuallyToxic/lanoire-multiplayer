@@ -49,6 +49,17 @@ void __cdecl DoWake(DWORD car, const BYTE* how);
 void FakeSpeed(); void FakePlace(); void FakeSeat(); void FakeStand();
 }
 static bool rails = true;
+static int paints[2], shades[2];
+extern "C" {
+void __cdecl DoPaint(DWORD car) { paints[who]++; *(BYTE*)(car + 0x140) = *(BYTE*)(D(D(car + 0xB0) + 0x74) + 0x80 * *(BYTE*)(car + 0x19C4)); }
+void __cdecl DoShade(DWORD car) { shades[who]++; *(BYTE*)(car + 0x24C) = *(BYTE*)(car + 0x19C4); }
+void FakePaint(); void FakeShade();
+}
+__asm__(".intel_syntax noprefix\n.globl _FakePaint\n_FakePaint:\n push esi\n call _DoPaint\n add esp, 4\n mov ecx, 0x55555555\n mov edx, ecx\n mov eax, ecx\n ret\n"
+        ".globl _FakeShade\n_FakeShade:\n push eax\n call _DoShade\n add esp, 4\n mov ecx, 0x55555555\n mov edx, ecx\n mov eax, ecx\n ret\n.att_syntax prefix\n");
+static BYTE Colour(DWORD car) { return *(BYTE*)(car + 0x19C4); }
+static bool Painted(DWORD car, BYTE colour) { return Colour(car) == colour && *(BYTE*)(car + 0x140) == 10 + colour && *(BYTE*)(car + 0x24C) == colour; }
+static void Give(DWORD type, int colours) { DWORD t = New(0x80 * colours); for (int i = 0; i < colours; i++) *(BYTE*)(t + 0x80 * i) = (BYTE)(10 + i); D(type + 0x74) = t; D(type + 0x78) = t + 0x80 * colours; }
 static int locks[2], unlocks[2];
 void __cdecl DoLock(DWORD car, DWORD on) { (on ? locks : unlocks)[who]++; *(BYTE*)(car + 0x135B) = (BYTE)on; if (on) D(D(car + 0x115C) + 0xD8) = 6; }
 void __cdecl DoWake(DWORD car, const BYTE* how) { if (*how || *(BYTE*)(car + 0x135B)) { printf("FAIL wrong values for full physics\n"); bad++; } D(D(car + 0x115C) + 0xD8) = 4; }
@@ -215,10 +226,11 @@ static void Street() {
         DWORD list = New(4 * kCars);
         D(street[c] + 0x20C) = list; D(street[c] + 0x210) = list_end[c] = list + 4 * kCars;
         for (int k = 0; k < kCars; k++) {
-            DWORD v = cars[c][k] = New(0x1A00), b = New(0x400), p = New(0x900), t = New(0x20), name = New(20);
+            DWORD v = cars[c][k] = New(0x1A00), b = New(0x400), p = New(0x900), t = New(0x80), name = New(20);
             D(v) = kind; D(t) = type_kind; D(b) = hk; D(p) = dyn; D(b + 8) = 1; D(b + 0xD0) = motion;
             D(v + 0x115C) = b; D(v + 0x134C) = p; D(v + 0xB0) = t; D(t + 0xC) = name;
             strcpy((char*)name, kNames[c][k]);
+            Give(t, 8); *(BYTE*)(v + 0x19C4) = *(BYTE*)(v + 0x24C) = (BYTE)(c ? k : 7 - k); *(BYTE*)(v + 0x140) = 10 + Colour(v);
             for (int s = 0; s < 4; s++) { D(v + 0x11DC + 36 * s) = 0xFFFF0002; }
             float* at = Spot_(v);
             at[0] = 3 + 14 * k; at[1] = 5; at[2] = 8;
@@ -226,14 +238,14 @@ static void Street() {
             D(list + 4 * k) = v;
             car_link[c][k] = Link_(v);
         }
-        asked[c] = gone_back[c] = 0;
+        asked[c] = gone_back[c] = paints[c] = shades[c] = 0;
         come[c] = 0;
         DWORD cc = case_car[c] = New(0x200), cn = New(24), cl = New(4);
         traffic[c] = New(0x180); traffic_at[c] = New(4); D(traffic_at[c]) = traffic[c]; D(cl) = cc;
         D(traffic[c] + 0x174) = cl; D(traffic[c] + 0x178) = cl + 4;
         D(cc) = case_kind; D(cc + 0xC) = cn; strcpy((char*)cn, "Detective_Buick");
         *(WORD*)(cc + 0x138) = 0xFFFF; *(WORD*)(cc + 0x28) = (WORD)Link_(D(cars[c][4] + 0xB0)); *(BYTE*)(cc + 0xE5) = 1;
-        DWORD types = New(4 * kCars + 4), other = New(0x30), on = New(20); D(street[c] + 0x18) = types; D(street[c] + 0x1C) = types + 4 * kCars + 4;
+        DWORD types = New(4 * kCars + 4), other = New(0x80), on = New(20); D(street[c] + 0x18) = types; D(street[c] + 0x1C) = types + 4 * kCars + 4;
         D(other) = type_kind; D(other + 0xC) = on; strcpy((char*)on, c ? "Cadillac" : "Hudson"); D(types + 4 * kCars) = other;
         for (int k = 0; k < kCars; k++) D(types + 4 * k) = D(cars[c][k] + 0xB0);
         taken_off[c] = removed[c] = 0;
@@ -243,7 +255,7 @@ static void Street() {
             Set(c, i, 0x1A60, foot); Set(c, i, 0x1CC4, sit);
             seat_link[c][i] = Link_(D(P(c, i) + 0xC8));
         }
-        rg[c] = {{(DWORD)FakePlace, (DWORD)FakeSpeed, (DWORD)FakeTell, street_at[c], rails ? (DWORD)FakeLock : 0, (DWORD)FakeWake}, (DWORD)FakeSeat, (DWORD)FakeStand, traffic_at[c], case_kind, (DWORD)FakeSpawn, (DWORD)FakeDespawn, drivers_at[c], (DWORD)FakeNoDriver, (DWORD)FakeRemove, (DWORD)FakeMayGo, (DWORD)FakeLink, RideTime};
+        rg[c] = {{(DWORD)FakePlace, (DWORD)FakeSpeed, (DWORD)FakeTell, street_at[c], rails ? (DWORD)FakeLock : 0, (DWORD)FakeWake}, (DWORD)FakeSeat, (DWORD)FakeStand, traffic_at[c], case_kind, (DWORD)FakeSpawn, (DWORD)FakeDespawn, drivers_at[c], (DWORD)FakeNoDriver, (DWORD)FakeRemove, (DWORD)FakeMayGo, (DWORD)FakeLink, (DWORD)FakePaint, (DWORD)FakeShade, RideTime};
         memset(&ride[c], 0, sizeof ride[c]);
         ride[c].game = &rg[c];
         t[c].ride = &ride[c];
@@ -276,6 +288,12 @@ int main() {
     for (int i = 0; i < 16; i++) same &= fabsf(r.m[i] - tilt[i]) < 0.001f;
     same &= r.number == 513 && r.hand && fabsf(r.pedals[0] + 0.35f) < 0.001f && r.pedals[1] == 1 && r.pedals[2] == 0 && r.pedals[3] == 1.27f;
     Check("a car goes into 88 bytes and comes out the same", same);
+    w.colour = 37; PackCar(w, b); same = UnpackCar(b, kCarSize, &r) && r.colour == 37 && !b[79];
+    b[78] = 0; same &= UnpackCar(b, kCarSize, &r) && r.colour == 0xFF && !strcmp(r.type, "Nash_600");
+    w.colour = 0; PackCar(w, b); same &= UnpackCar(b, kCarSize, &r) && r.colour == 0;
+    w.colour = 0xFF; PackCar(w, b); same &= UnpackCar(b, kCarSize, &r) && r.colour == 0xFF && !b[78];
+    memset(w.type, 'x', 39); w.colour = 5; PackCar(w, b); same &= UnpackCar(b, kCarSize, &r) && r.colour == 0xFF && strlen(r.type) == 39;
+    Check("its paint goes along, and a friend with an older version just sends none", same);
     int through = 0;
     for (int i = 0; i < 300000; i++) { for (BYTE& x : b) x = (BYTE)rand(); memcpy(b, "LNMP\1\6\0\0", 8); b[79] = b[84] = b[85] = b[86] = b[87] = 0; through += UnpackCar(b, kCarSize, &r); }
     printf("     %d of 300000 random messages look like a car\n", through);
@@ -288,11 +306,13 @@ int main() {
     Check("the name stays on the partner in the car", t[1].body == P(1, 1) && t[0].body == P(0, 1));
     Check("it is the same kind of car, the nearest one", Theirs(1) == cars[1][2] && Gap(1) < 1);
     Check("he is held and not told to walk", held[1] == P(1, 1) && !t[1].follow.partner && !walking[1]);
+    Check("it has the paint of the real one, put on once", Painted(Theirs(1), Colour(cars[0][0])) && paints[1] == 1 && shades[1] == 1 && Says(1, "gets the paint of theirs"));
     Laps(0, 120);
+    Check("and keeps it, without painting it again and again", Painted(Theirs(1), Colour(cars[0][0])) && paints[1] == 1);
     Show(1, "their car:");
     printf("     standing %.2f m off, put back %d times, %lu messages lost\n", Gap(1), ride[1].placed, ride[1].lost);
     Check("two minutes of driving: it stays with the real one", ride[1].steered > 100 && !ride[1].placed && !ride[1].wide && Gap(1) < 0.6f);
-    Check("the host's own cars were not touched", !put[0] && seats_given[0] == 1 && CarIn(0, 0) == cars[0][0]);
+    Check("the host's own cars were not touched", !put[0] && !paints[0] && seats_given[0] == 1 && CarIn(0, 0) == cars[0][0]);
     int g = seats_given[1];
     memcpy(At(1, 0), Spot_(Theirs(1)), 12); At(1, 0)[2] += 2.5f;
     One(1, KEY_CAR); Go(1.5f);
@@ -321,6 +341,7 @@ int main() {
 
     Street(); GetIn(0, 0); GetIn(1, 0); Go(3);
     Check("each in their own car: both see the other one at a wheel", Theirs(0) && Theirs(1) && !SeatIs(0, 1) && !SeatIs(1, 1) && Theirs(1) != cars[1][0] && Theirs(0) != cars[0][0]);
+    Check("both have the other one's paint, and nobody's own car is painted", Painted(Theirs(0), Colour(cars[1][0])) && Painted(Theirs(1), Colour(cars[0][0])) && Colour(cars[0][0]) == 7 && Colour(cars[1][0]) == 0);
     for (int i = 0; i < 12; i++) { gas[0] = Rand(5, 12); gas[1] = Rand(5, 12); steer[0] = 0.4f; steer[1] = -0.4f; Go(5); }
     gas[0] = gas[1] = 0; Go(5);
     printf("     %.2f and %.2f m off, put back %d and %d times\n", Gap(0), Gap(1), ride[0].placed, ride[1].placed);
@@ -351,6 +372,13 @@ int main() {
     Check("  they change to another kind: the first one is given back and the game is asked for the other", Theirs(1) && !strcmp(n_, "Buick_Super") && asked[1] == 2 && gone_back[1] == 1 && Gap(1) < 0.5f && EventLinked(D(cc + 0x28)) == own); }
     Street(); no_model = true; GetIn(0, 4); Go(6); { bool waits = !Theirs(1); Go(8);
     Check("that kind does not come: another one after 8 seconds, once", waits && Theirs(1) && asked[1] == 1 && gone_back[1] == 1 && Says(1, "did not give a Cadillac")); }
+    Check("  a car of another kind keeps its own paint", Theirs(1) && !paints[1]);
+    Street(); D(D(cars[1][2] + 0xB0) + 0x78) = D(D(cars[1][2] + 0xB0) + 0x74) + 0x80 * 3; GetIn(0, 0); Go(4);
+    Check("a paint number this game does not have is not used", Theirs(1) == cars[1][2] && !paints[1] && Painted(cars[1][2], 2));
+    Street(); *(BYTE*)(cars[0][0] + 0x19C4) = 0xFF; GetIn(0, 0); Go(4);
+    Check("a car with a paint of its own, outside the list: ours stays as it is", Theirs(1) == cars[1][2] && !paints[1]);
+    *(BYTE*)(cars[0][0] + 0x19C4) = 4; Go(1);
+    Check("their paint changes: ours too", Painted(cars[1][2], 4) && paints[1] == 1);
     Street(); GetIn(1, 3); Go(4);
     Check("a kind your game does not know: another one at once", Theirs(0) && !asked[0] && Says(0, "does not know a Chevrolet"));
 
