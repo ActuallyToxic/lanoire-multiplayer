@@ -15,7 +15,7 @@ void Pack(const Body& b, BYTE* out) {
     memcpy(out + 28, b.face, 8);
 }
 bool Unpack(const BYTE* in, int size, Body* b) {
-    if (size != kBodySize || memcmp(in, kHead, 6) || in[6] > ELSEWHERE || in[7]) return false;
+    if (size != kBodySize || memcmp(in, kHead, 6) || in[6] > DEAD || in[7]) return false;
     Body r;
     r.state = in[6];
     memcpy(&r.count, in + 8, 4);

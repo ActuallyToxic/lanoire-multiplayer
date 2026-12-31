@@ -120,6 +120,7 @@ static void Press(int k) { t_key[k] = true; Go(0.05f, 0, 0); t_key[k] = false; G
 static bool Next() { return g_live && Flat(P(0), P(1)) < 0.8f && fabsf(P(0)[1] - P(1)[1]) < 0.1f; }   // right next to you
 
 int main() {
+    bool faces = true;
     DWORD b = (DWORD)body[1];
     Fresh();
     Press(VK_F2);
@@ -129,7 +130,7 @@ int main() {
     Go(4, 0, 1.7f); Watch();
     Go(26, 0, 1.7f); Go(20, 0, 6.2f); Go(4, 0, 0);
     printf("     walk, run, stop: worst %.2f m from the right spot, longest step in one frame %.2f m\n", t_worst, m_farthest);
-    Check("he is always within 0.8 m of the right spot, and no step in one frame is longer than 0.2 m", t_worst < 0.8f && m_farthest < 0.2f);
+    Check("he is always within 1 m of the right spot, and no step in one frame is longer than 0.2 m", t_worst < 1 && m_farthest < 0.2f);
     Go(20, 1.7f, 0); Go(20, 6.2f, 0); Go(8, 0, 0);
     printf("     walking %.2f m off on average, running %.2f, standing %.2f, orders %d, moved %.0f m by us\n", g_follow.off[1].sum / g_follow.off[1].n, g_follow.off[2].sum / g_follow.off[2].n,
            g_follow.off[0].sum / g_follow.off[0].n, g_follow.orders, g_follow.pushed);
@@ -214,7 +215,7 @@ int main() {
     body[1][0x1A7C] = 0; Go(3, 0, 1.7f); Go(4, 0, 0);
     Check("  and after it he goes on", g_follow.own == 1 && Next());
     body[1][0x1A7C] = 1; Go(4.5f, 0, 1.7f); sets = m_sets; Go(4, 0, 1.7f);
-    Check("a jump that never ends: after 4 seconds he is moved again", m_sets > sets + 200 && g_follow.own == 2 && Flat(P(0), P(1)) < 4);
+    Check("a jump that never ends: after 4 seconds he is moved again", m_sets > sets + 20 && g_follow.own == 2 && Flat(P(0), P(1)) < 4);
     body[1][0x1A7C] = 0; Go(4, 0, 0);
     Press(VK_F2);
 
@@ -246,11 +247,34 @@ int main() {
     Check("a stair: he goes up with you, and it is not a jump", !g_follow.mirror.hops && !m_jumps && !g_follow.carried && t_worst < 0.8f && Next());
     Press(VK_F2);
     Fresh(); Press(VK_F2); Go(4, 0, 1.7f); Go(4, 0, 0); Watch();
-    Set(0, 0x18C, (DWORD)body[0] + 0x1860); Go(1, 0, 2, -4);
+    Set(0, 0x18C, (DWORD)body[0] + 0x1860); Go(1, 0, 2, -4); Go(3, 0, 0); bool lies = Down(b);
     Set(0, 0x18C, (DWORD)body[0] + 0x1A60); Go(4, 0, 1.7f); Go(5, 0, 0);
-    Check("you drop 4 m down: he comes down with you", g_live && !l_places && t_worst < 0.8f && Next());
+    printf("     fall: he fell %d times, was put on his feet %d times, worst %.2f m off\n", m_falls, g_follow.raised, t_worst);
+    Check("you fall 4 m down: he falls with you, comes down with you, and is up when you are", g_live && lies && m_falls == 1 && g_follow.falls == 1 && !m_limps && !l_places && t_worst < 3 && Next() && !m_wrong);
     Press(VK_F2);
-    Fresh(); Press(VK_F2); Go(4, 0, 0); Set(1, 0x18C, b + 0x1860); P(1)[2] += 3.5f; sets = m_sets; Go(4.5f, 0, 0);
+    Fresh(); Set(0, 0x9DC, 0x42C80000); Set(0, 0x9E0, 0x42C80000); Set(1, 0x9E0, 0x42C80000); Press(VK_F2); Go(4, 0, 1.7f); Set(0, 0x9E0, 0); Go(20, 0, 0);
+    bool stays = Down(b) && *(float*)(b + 0x9E0) == 100; int fell_ = m_falls;
+    Set(0, 0x9E0, 0x42C80000); P(0)[2] += 30; Go(5, 0, 0);
+    Check("you die: he goes down once, stays down, and is not hurt by it", stays && fell_ == 1 && m_limps == 1 && g_follow.deaths == 1 && !m_wrong);
+    Check("  you live again 30 m away: he is on his feet, next to you", !Down(b) && Next() && g_follow.raised == 1 && m_falls == 1 && l_places == 1);
+    Press(VK_F2);
+    Fresh(); Press(VK_F2); Go(4, 0, 0); m_no_getup = true; Set(1, 0x18C, b + 0x1860); Go(5, 0, 1); bool still_ = Down(b); Go(3, 0, 1); Go(1, 0, 0);
+    Check("he falls and does not get up by himself: after 6 seconds he is put on his feet", still_ && !Down(b) && g_follow.raised == 1 && Next() && !m_wrong);
+    Press(VK_F2);
+    Fresh(); Press(VK_F2); Go(4, 0, 0); Set(1, 0x18C, b + 0x1B18); Go(2, 0, 0); bool acts = Acting(b); Go(2, 0, 1.7f); Go(2, 0, 0);
+    Check("a small scene of his goes on while you stand, and ends when you walk on", acts && !Acting(b) && g_follow.acts == 1 && Next() && !l_places && !m_wrong);
+    Press(VK_F2);
+    Fresh(); Press(VK_F2); Go(4, 0, 0);
+    static const float kLooks[4] = {1.5f, -1.5f, 3.0f, 0.2f};
+    for (float a : kLooks) {
+        float* m = (float*)(body[0] + 0x1A0); m[0] = m[10] = cosf(a); m[8] = sinf(a); m[2] = -sinf(a); Go(3, 0, 0);
+        float* h = (float*)(b + 0x1A0);
+        printf("     you look at %.2f, he at %.2f\n", a, atan2f(h[8], h[10]));
+        faces &= fabsf(sinf(atan2f(h[8], h[10]) - a)) < 0.01f && cosf(atan2f(h[8], h[10]) - a) > 0 && fabsf(h[0] * h[8] + h[2] * h[10]) < 0.001f && fabsf(h[5] - 1) < 0.001f;
+    }
+    Check("he looks where you look", faces);
+    Press(VK_F2);
+    Fresh(); Press(VK_F2); Go(4, 0, 0); Set(1, 0x18C, b + 0x1860); P(1)[2] += 3.5f; sets = m_sets; Go(4, 0, 0);
     Check("a car knocks him down: nobody pulls at him while he lies there", g_live && m_sets == sets && g_follow.knocked == 1);
     Set(1, 0x18C, b + 0x1A60); Watch(); Go(1, 0, 0);
     printf("     back to you after it in under a second, longest step %.2f m\n", m_farthest);

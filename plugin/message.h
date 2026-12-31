@@ -2,7 +2,7 @@
 #pragma once
 #include <windows.h>
 
-enum { ON_FOOT = 0, IN_CAR = 1, ELSEWHERE = 2 };
+enum { ON_FOOT = 0, IN_CAR = 1, ELSEWHERE = 2, FALLEN = 3, DEAD = 4 };
 struct Body {
     DWORD count, clock;    // counts up by one a message; the sender's milliseconds
     float p[3], face[2];   // x, height, z; and which way they look, x and z

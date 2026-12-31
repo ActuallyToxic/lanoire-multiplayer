@@ -11,6 +11,7 @@ struct Moves {             // addresses of the game's functions. set 0: not foun
     DWORD find_climb;      // the nearest end of a ladder or pipe
     DWORD clean, climb;    // get ready for it, get on it
     DWORD change;          // change what a person is doing
+    DWORD fall, limp;      // let somebody fall; let somebody who fell stay down
 };
 bool FindMoves(DWORD slide, Moves* m);                          // false: something is different, and then *m is empty
 void SetSpot(const Moves& m, DWORD who, const float* p);
@@ -20,4 +21,11 @@ const char* ClimbOn(const Moves& m, DWORD who, const Trick& a, const Doing::Step
 void ClimbGo(DWORD who, const Doing::Step& s, DWORD ms);        // while he is on it: up, down or still, and as far up as they are
 void ClimbFree(DWORD who);                                      // the game goes on with him by itself
 void ClimbOff(const Moves& m, DWORD who);                       // on foot again
+bool Down(DWORD who);                                           // he fell, or lies dead
+bool KnockDown(const Moves& m, DWORD who);
+void StayDown(const Moves& m, DWORD who);
+void GetUp(const Moves& m, DWORD who);
+bool Acting(DWORD who);                                         // he plays a small scene, like looking at his watch
+void StopActing(const Moves& m, DWORD who);
+float TurnTo(DWORD who, const float* face, DWORD ms);           // gives how far off he was
 

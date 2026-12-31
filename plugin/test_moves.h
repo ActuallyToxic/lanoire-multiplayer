@@ -4,8 +4,8 @@
 #include <math.h>
 #include <string.h>
 
-static int m_sets, m_finds, m_jumps, m_climbs, m_changes, m_wrong;   // m_wrong: something was called with values the game would not like
-static bool m_no_jump, m_other_jump, m_refuse, m_no_ladder;
+static int m_sets, m_finds, m_jumps, m_climbs, m_changes, m_wrong, m_falls, m_limps;   // m_wrong: something was called with values the game would not like
+static bool m_no_jump, m_other_jump, m_refuse, m_no_ladder, m_no_getup;
 static float m_farthest;                                             // the longest single step by SetSpot
 alignas(16) static BYTE m_found[0x180], m_ladder[0x200], m_section[0x100];
 static DWORD m_list = 0x1234, m_jumper;
@@ -18,7 +18,14 @@ void __cdecl GotSet(const float* p, DWORD who) {
     float x = p[0] - at[0], y = p[1] - at[1], z = p[2] - at[2];
     m_farthest = fmaxf(m_farthest, sqrtf(x * x + y * y + z * z));
     memcpy(at, p, 12);
+    if (*(DWORD*)(who + 0x18C) == who + 0x1860) *(float*)(who + 0x1870) = 0;   // pulled at, he does not get up
 }
+void __cdecl GotLimp(DWORD fall) {
+    m_limps++;
+    if (*(float*)(fall - 0x1860 + 0x9E0) > 0) m_wrong++;
+    *(DWORD*)(fall + 0x14) = 1;
+}
+void MoveLimp();
 DWORD __cdecl GotFind(DWORD kinds, const float* way, const float* spot, DWORD) {
     m_finds++;
     if (((DWORD)way | (DWORD)spot) & 15 || (kinds != 0x28 && kinds != 0x3C) || fabsf(way[0] * way[0] + way[2] * way[2] - 1) > 0.01f) m_wrong++;
@@ -39,7 +46,7 @@ void __cdecl GotClimb(DWORD end, DWORD c, float up, int, int, int entering) {
     *(DWORD*)(c + 0x20) = *(DWORD*)(c + 0x24) = 3;
     *(DWORD*)(c - 0x16D0 + 0x18C) = c;
 }
-void __cdecl GotChange(DWORD who, DWORD type) { m_changes++; if (type != 7) m_wrong++; *(DWORD*)(who + 0x18C) = who + 0x1A60; }
+void __cdecl GotChange(DWORD who, DWORD type) { m_changes++; if (type != 7 && (type || *(DWORD*)(who + 0x18C) != who + 0x1B18)) m_wrong++; *(DWORD*)(who + 0x18C) = type ? who + 0x1A60 : 0; }
 void MoveSet(); void MoveFind(); void MoveClimb(); void MoveChange();
 }
 __asm__(".intel_syntax noprefix\n"
@@ -48,6 +55,7 @@ __asm__(".intel_syntax noprefix\n"
         ".globl _MoveClimb\n_MoveClimb:\n push dword ptr [esp+20]\n push dword ptr [esp+20]\n push dword ptr [esp+20]\n push dword ptr [esp+20]\n push dword ptr [esp+20]\n"
         " push eax\n call _GotClimb\n add esp, 24\n ret 20\n"
         ".globl _MoveChange\n_MoveChange:\n push dword ptr [esp+4]\n push esi\n call _GotChange\n add esp, 8\n ret 8\n"
+        ".globl _MoveLimp\n_MoveLimp:\n push eax\n call _GotLimp\n add esp, 4\n mov ecx, 0x55555555\n mov edx, ecx\n ret\n"
         ".att_syntax prefix\n");
 static BYTE __attribute__((thiscall)) MoveJump(DWORD foot, int a1, int a2, int a3, int a4, int a5) {
     DWORD who = foot - 0x1A60, path = *(DWORD*)(who + 0xFE0);
@@ -67,13 +75,21 @@ static DWORD __stdcall MoveFindClimb(DWORD list, const float* spot, int, int) {
     return m_no_ladder ? 0 : (DWORD)m_ladder;
 }
 static void __stdcall MoveClean(DWORD, DWORD) {}
+static BYTE __cdecl MoveFall(DWORD who, DWORD other) {
+    if (other || *(DWORD*)(who + 0x18C) != who + 0x1A60) { m_wrong++; return 0; }
+    m_falls++;
+    *(DWORD*)(who + 0x18C) = who + 0x1860;
+    *(float*)(who + 0x1870) = 0;
+    *(DWORD*)(who + 0x1874) = 0;
+    return 1;
+}
 static Moves FakeMoves() {
-    m_sets = m_finds = m_jumps = m_climbs = m_changes = m_wrong = 0;
-    m_no_jump = m_other_jump = m_refuse = m_no_ladder = false;
+    m_sets = m_finds = m_jumps = m_climbs = m_changes = m_wrong = m_falls = m_limps = 0;
+    m_no_jump = m_other_jump = m_refuse = m_no_ladder = m_no_getup = false;
     m_farthest = 0;
     m_jumper = 0;
     *(DWORD*)(m_ladder + 0x80) = (DWORD)m_ladder;
-    return {(DWORD)MoveSet, (DWORD)MoveFind, (DWORD)&MoveJump, (DWORD)&m_list, (DWORD)&MoveFindClimb, (DWORD)&MoveClean, (DWORD)MoveClimb, (DWORD)MoveChange};
+    return {(DWORD)MoveSet, (DWORD)MoveFind, (DWORD)&MoveJump, (DWORD)&m_list, (DWORD)&MoveFindClimb, (DWORD)&MoveClean, (DWORD)MoveClimb, (DWORD)MoveChange, (DWORD)&MoveFall, (DWORD)MoveLimp};
 }
 // The made-up game's own part of a frame: a jump takes 1.2 s and goes 2 m up, a climb goes 1.2 m a second.
 static void MoveFrame(DWORD who, float dt, float height) {
@@ -85,6 +101,7 @@ static void MoveFrame(DWORD who, float dt, float height) {
         p[1] += 8 * k * (1 - k);
         if (m_part >= 1) { m_jumper = 0; *(BYTE*)(who + 0x1A7C) = 0; }
     }
+    if (*(DWORD*)(who + 0x18C) == who + 0x1860 && !m_no_getup && !*(DWORD*)(who + 0x1874) && (*(float*)(who + 0x1870) += dt) > 4.5f) *(DWORD*)(who + 0x18C) = who + 0x1A60;
     if (*(DWORD*)(who + 0x18C) == who + 0x16D0) {
         BYTE* c = (BYTE*)(who + 0x16D0);
         DWORD *does = (DWORD*)(c + 0x20), *next = (DWORD*)(c + 0x24);

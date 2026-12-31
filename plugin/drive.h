@@ -8,7 +8,7 @@ struct DriveGame {
 bool FindDrive(DWORD slide, DriveGame* g);
 
 struct Spot { float t, m[16]; };
-struct Want { float at[3], speed[3], heading, turn; };
+struct Want { float at[3], speed[3], heading, turn, up[3]; };
 struct Route {
     static const int kMost = 1240;
     Spot s[kMost];
@@ -37,7 +37,10 @@ DWORD CarOf(DWORD person);
 bool IsCar(DWORD object);
 bool InWorld(const DriveGame& g, DWORD car);
 void PlaceCar(const DriveGame& g, DWORD car, const float* where);
+bool Floats(DWORD body);
+Want Stay(const float* matrix);
 Push Steer(const DriveGame& g, DWORD car, DWORD body, const Want& w, float sign, bool* moved);
+void Halt(const DriveGame& g, DWORD car);
 
 struct Drive {
     enum { NOTHING, RECORD, SETTLE, PLAY } doing;

@@ -43,7 +43,7 @@ static bool InFront() {
 }
 static void Watch(DWORD now, bool front, const bool* hit) {
     static const char* const kNames[6] = {"F3", "F4", "F5", "F9", "F8", "F6"};
-    static const char* const kDoing[] = {"on foot", "in a car", "doing something else"};
+    static const char* const kDoing[] = {"on foot", "in a car", "doing something else", "down", "dead"};
     static bool was = true;
     static int friend_ = -1;
     if (front != was) Event(0, front ? "WINDOW the game is in front" : "WINDOW you left the game's window");
@@ -52,7 +52,7 @@ static void Watch(DWORD now, bool front, const bool* hit) {
         if (hit[i]) Event(0, "KEY    %s", kNames[i]);
     const Mirror& m = g_party.both.follow.mirror;
     int state = g_party.both.role && m.any ? m.state : -1;
-    if (state != friend_) Event(0, "FRIEND %s", state < 0 ? "no messages" : kDoing[state == ON_FOOT ? 0 : state == IN_CAR ? 1 : 2]);
+    if (state != friend_) Event(0, "FRIEND %s", state < 0 ? "no messages" : kDoing[state <= DEAD ? state : 2]);
     friend_ = state;
     WatchEvents(g_places, now);
 }

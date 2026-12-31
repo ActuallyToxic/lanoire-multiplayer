@@ -124,6 +124,20 @@ int main() {
     Both(10); manager[1][5] = P(1, 2); Go(12);
     Check("guest gets another partner: old look back, then swapped again", undressed[1] == 1 && dressed[1] == 2);
 
+    for (int k = 0; k < 2; k++) {
+        Both(10); legs_halt = k;
+        for (int i = 0; i < 6; i++) { Walk(0, 0, i & 1 ? -1.7f : 1.7f); Go(8); Walk(0, i & 1 ? -5.9f : 5.9f, 0); Go(8); }
+        Walk(0, 0, 0); Go(3);
+        auto& f = t[1].follow;
+        double own = f.steps[0].own + f.steps[1].own, they = f.steps[0].they + f.steps[1].they;
+        printf("     %s: his own legs did %.0f%% of the way, %.2f m off walking, %.2f running\n", k ? "steps that are lost whenever he is moved" : "normal legs", 100 * own / they, f.off[1].sum / f.off[1].n, f.off[2].sum / f.off[2].n);
+        Check("he walks with his own legs most of the way", own > 0.85 * they && f.off[1].sum / f.off[1].n < 0.4 && f.off[2].sum / f.off[2].n < 0.7 && Off(1) < 0.3f);
+    }
+    Both(10); for (int c = 0; c < 2; c++) for (int i = 0; i < 2; i++) { Set(c, i, 0x9DC, 0x42C80000); Set(c, i, 0x9E0, 0x42C80000); Set(c, i, 0x1A64, 7); }
+    Set(0, 0, 0x9E0, 0); Go(3); bool lies = Down(P(1, 1)) && !Down(P(0, 1)); Go(6); lies &= Down(P(1, 1)); frozen[0] = true; Go(8); lies &= Down(P(1, 1)); frozen[0] = false;
+    Set(0, 0, 0x9E0, 0x42C80000); At(0, 0)[0] += 40; Go(6);
+    Check("the host dies: the guest sees him lie there until he lives again, somewhere else", lies && !Down(P(1, 1)) && Off(1) < 1 && t[1].follow.deaths == 1 && held[1] == P(1, 1) && !m_wrong);
+
     Both(10); One(0, KEY_HANDS); Go(3);
     Check("F9 lets go and stays off", !held[0] && held[1]);
     One(0, KEY_HANDS); Go(5);

@@ -28,6 +28,7 @@ bool Mirror::Take(const Body& b, DWORD now) {
         raw[raw_next].t = b.clock;
         raw[raw_next].state = state;
         memcpy(raw[raw_next].p, b.p, 12);
+        memcpy(raw[raw_next].face, b.face, 8);
         raw_next = (raw_next + 1) % kMax;
         if (raws < kMax) raws++;
     }
@@ -51,18 +52,23 @@ bool Mirror::Take(const Body& b, DWORD now) {
     if (n < kMax) n++;
     return true;
 }
-bool Mirror::Raw(DWORD t, float* out, BYTE* st) const {
+bool Mirror::Raw(DWORD t, float* out, BYTE* st, float* face) const {
     if (!raws) return false;
     int i = 0;
     while (i < raws - 1 && (int)(t - raw[(raw_next + kMax - 1 - i) % kMax].t) < 0) i++;
     const auto& a = raw[(raw_next + kMax - 1 - i) % kMax];
     memcpy(out, a.p, 12);
     *st = a.state;
+    if (face) memcpy(face, a.face, 8);
     if (!i || (int)(t - a.t) <= 0) return true;
     const auto& b = raw[(raw_next + kMax - i) % kMax];
     if (Flat(a.p, b.p) > 5) return true;               // they were put somewhere else: no spots in between
     float k = float(t - a.t) / float(b.t - a.t);
     for (int c = 0; c < 3; c++) out[c] += k * (b.p[c] - a.p[c]);
+    if (face) {
+        float x = a.face[0] + k * (b.face[0] - a.face[0]), z = a.face[1] + k * (b.face[1] - a.face[1]), n = sqrtf(x * x + z * z);
+        if (n > 0.1f) { face[0] = x / n; face[1] = z / n; }
+    }
     return true;
 }
 bool Mirror::At(DWORD t, float* out) const {

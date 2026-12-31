@@ -3,13 +3,16 @@
 #include "link.h"
 #include "place.h"
 
+const int kTypeSize = 40;
 struct CarWord {
     DWORD count, clock;
     BYTE seat;
     float m[16];
-    char type[24];
+    char type[kTypeSize];
+    float pedals[4];
+    bool hand;
 };
-const int kCarSize = 64;
+const int kCarSize = 88;
 const BYTE kParked = 4;
 void PackCar(const CarWord& c, BYTE* out);
 bool UnpackCar(const BYTE* in, int size, CarWord* c);
@@ -18,7 +21,7 @@ struct RideGame {
     DriveGame cars;
     DWORD seat, stand;
     DWORD traffic_ptr, case_car, spawn, despawn;
-    DWORD drivers_ptr, no_driver, remove, may_go;
+    DWORD drivers_ptr, no_driver, remove, may_go, set_link;
     double (*clock)();
 };
 bool FindRide(DWORD slide, RideGame* g);
@@ -38,6 +41,7 @@ struct Ride {
     int seat, placed, seated, parked, drivers, walked_out, cleared, passed;
     float sign;
     double steered, rode, along;
+    float stood, slid, hopped, high, worst;
 private:
     DWORD Pick(const float* me, DWORD in, const float* at, const char* type, bool same, float* score);
     bool Story(DWORD v);
@@ -50,8 +54,12 @@ private:
     bool Sweep(DWORD player, const float* at, float most, DWORD but);
     void Park(DWORD player, DWORD in, double now);
     const char* Ready(DWORD player, DWORD in, int my_seat);
-    void Fetch(double now);
+    void Fetch(double now, const char* type);
+    bool Ask(DWORD c, DWORD type, const char* name, double now);
+    DWORD TypeNamed(const char* name);
     void Return();
+    bool Better(DWORD now_in, double now);
+    void Leave();
     void Follow(DWORD player, bool inside, double now, float dt);
     void Key(DWORD player, DWORD in, int my_seat);
     void Out(DWORD person, const float* spot);
@@ -64,7 +72,7 @@ private:
     bool any, far_away, changed;
     DWORD base;
     double shift, heard, sent, before, tried, told_at, said, put_at, body_at, seat_at;
-    float came, height, worst;
+    float came, height;
     double sum;
     DWORD frames, asleep;
     const char* told;
@@ -74,6 +82,11 @@ private:
     bool fetch_said, fetch_seen, park_said;
     double leave_at, block_at, unblock_at, left_heard, there_at, settle, out_at, park_at, park_sent, park_wait;
     float mine_at[3], rest[16];
-    char car_type[24], mine_type[24];
+    char car_type[kTypeSize], mine_type[kTypeSize], want_type[kTypeSize], no_type[kTypeSize];
+    double want_at;
+    bool fetch_typed;
+    float seen[3];
+    bool have_seen;
+    DWORD floating;
     struct { int all, people, game, body, side, yours; } near_;
 };

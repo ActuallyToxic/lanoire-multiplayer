@@ -138,7 +138,7 @@ bool Together::Cars(bool me, bool there, DWORD player, DWORD partner, bool key, 
         return false;
     }
     const Mirror& m = follow.mirror;
-    const float* foot = m.any && m.state == ON_FOOT && m.Quiet(now) < 1000 ? m.last : 0;
+    const float* foot = m.any && (m.state == ON_FOOT || Lies(m.state)) && m.Quiet(now) < 1000 ? m.last : 0;
     if (me && hello.open) ride->Say(hello.link, player);
     if (!m.any || m.state != IN_CAR || ride->got) car_since = now;
     else if (now - car_since > 5000 && !told_cars) {

@@ -6,8 +6,8 @@
 
 // Play what they did this late. Messages come about every 60 ms, not evenly, and now and then one is lost.
 static const DWORD kBehind = 300;
-static const float kWalks = 300, kNoCar = 30;          // further away he is moved along, and also when they drive a car you cannot see and are this far from him
-static const float kPush = 12;                         // metres a second, the most he is moved. A runner does 6
+static const float kWalks = 300, kNoCar = 30, kPi = 3.14159265f;          // further away he is moved along, and also when they drive a car you cannot see and are this far from him
+static const float kPush = 11;                         // metres a second, the most he is moved. A runner does 6
 static const float kSnap = 6, kRoom = 0.6f;   // further off than the first: put there in one go. Never closer to you than the second
 
 // Two bits the partner behaviour sets when it starts and clears when it ends.
@@ -22,6 +22,8 @@ Body BodyOf(DWORD player, DWORD count, DWORD now) {
     if (f > 0.1f) { b.face[0] /= f; b.face[1] /= f; } else { b.face[0] = 0; b.face[1] = 1; }
     DWORD st = Read(player + 0x18C);
     b.state = st == player + 0x1A60 ? ON_FOOT : st == player + 0x1CC4 && !GettingOut(player) ? IN_CAR : ELSEWHERE;
+    if (st == player + 0x1830 || (b.state != IN_CAR && *(float*)(player + 0x9DC) > 0 && *(float*)(player + 0x9E0) <= 0)) b.state = DEAD;
+    else if (st == player + 0x1860) b.state = FALLEN;
     return b;
 }
 void PutOn(const Game& g, DWORD player, DWORD partner, const float* spot) {
@@ -76,13 +78,17 @@ void Follow::Begin(DWORD p, DWORD now) {
     was = STAND;
     off_foot = 0;
     fell = 0;
-    distant = jumping = endless = quiet = on_ladder = tried = have_last = false;
+    distant = jumping = endless = quiet = on_ladder = tried = have_last = with = limp = pull = have_spot = false;
+    pace = 0;
+    knock_at = now - 5000;
     doing.done = true;                                 // a jump from before is over
     if (!Held()) StopWalk(legs, p);
     Hold(p);
 }
 void Follow::End(bool touch) {
     if (partner && on_ladder && LegsOk(partner) && Read(partner + 0x18C) == partner + 0x16D0) ClimbFree(partner);
+    if (partner && limp && Held() == partner && LegsOk(partner)) GetUp(legs.moves, partner);
+    limp = with = false;
     if (touch && partner && Held() == partner && LegsOk(partner)) StopWalk(legs, partner);
     on_ladder = false;
     partner = 0;
@@ -104,7 +110,12 @@ void Follow::Numbers() {
         Log("  fences: they jumped %lu times. The partner jumped with them %d times, %.2f m off on average, by himself %d times, was only moved over %d times", mirror.hops, jumps,
             jumps ? jump_off / jumps : 0, own, carried);
     if (moved) Log("  far away: the partner was moved along %d times, up to %.0f m from you, without ground under them %d times", moved, gone_far, bare);
+    for (int i = 0; i < 2; i++)
+        if (steps[i].they > 5) Log("  %s his own legs did %.0f%% of the way, over %.0f m", i ? "while we moved him" : "left alone", 100 * steps[i].own / steps[i].they, steps[i].they);
+    if (acts) Log("  small scenes of his that were stopped because they walked on: %d", acts);
+    if (turns) Log("  he looked %.0f degrees away from where they look, on average", turned / turns * 180 / kPi);
     if (knocked) Log("  he was knocked down or fell %d times", knocked);
+    if (falls || deaths || raised) Log("  they fell %d times and died %d times. He had to be put on his feet %d times", falls, deaths, raised);
     if (climbs || unclimbed) Log("  ladders: climbed with them %d times, %.2f m off on average, could not get on %d times", climbs, climbs ? climb_off / climbs : 0, unclimbed);
 }
 void Follow::Stop() {
@@ -126,7 +137,7 @@ void Follow::Vanished(DWORD now) {
     lost_at = now | 1;
 }
 bool Follow::Far(DWORD player, const float* at, DWORD now) {
-    bool foot = mirror.state == ON_FOOT, car = mirror.state == IN_CAR;
+    bool foot = mirror.state == ON_FOOT || Lies(mirror.state), car = mirror.state == IN_CAR;
     bool old = !mirror.any || mirror.Quiet(now) > 1000 || (!foot && !car);
     if (old && (!distant || !moved_at)) return distant;
     const float* spot = old ? moved_to : mirror.last;
@@ -249,6 +260,7 @@ bool Follow::Jump(DWORD t, DWORD st, const float* want, DWORD now) {
 }
 
 // A part of the way to the right spot every frame: he is there within a quarter second, and nobody sees a step.
+// Moving him stops his own legs (theory), so while he is near enough they walk alone.
 void Follow::Force(DWORD player, const float* want, BYTE state, DWORD ms) {
     const float *at = Pos(partner), *me = Pos(player);
     float to[3] = {want[0], want[1], want[2]}, d = Flat(to, me);
@@ -261,13 +273,22 @@ void Follow::Force(DWORD player, const float* want, BYTE state, DWORD ms) {
     }
     float off_ = Away(at, to);
     if (off_ > kSnap) {
-        if (state != ON_FOOT) return;                  // a scene, or a load: he waits
+        if (state == ELSEWHERE) return;                // a scene, or a load: he waits
         if (far_++ < 20) Log("  %.1f m off, so put there at once", off_);
         PutOn(game, player, partner, to);
         Stop();
         return;
     }
     if (off_ < 0.01f || !legs.moves.set) return;
+    bool walks = state == ON_FOOT && pace > 0.4f;
+    if (!walks || off_ > (pace > 3 ? 0.9f : 0.5f)) pull = true;
+    else if (off_ < 0.12f) pull = false;
+    if (!pull) return;
+    if (walks && d >= kRoom) {                         // they go on while he is moved, so aim a tenth of a second ahead or he never gets there
+        to[0] += look.v[0] * 0.1f;
+        to[2] += look.v[1] * 0.1f;
+        off_ = Away(at, to);
+    }
     float k = 1 - expf(-(float)ms / 100), most = kPush * ms / 1000, go[3];
     if (off_ * k > most) k = most / off_;
     for (int i = 0; i < 3; i++) go[i] = at[i] + (to[i] - at[i]) * k;
@@ -276,6 +297,15 @@ void Follow::Force(DWORD player, const float* want, BYTE state, DWORD ms) {
 }
 
 // The legs: 5 times a second an order to walk the way they go, at their speed. Where he is does not depend on it any more.
+void Follow::Legwork(DWORD ms) {
+    const float *at = Pos(partner), *v = look.v;
+    float x = at[0] - spot[0], z = at[2] - spot[2];
+    if (have_spot && pace > 1 && x * x + z * z < 0.25f) {
+        steps[pull].own += (x * v[0] + z * v[1]) / pace;
+        steps[pull].they += pace * ms / 1000;
+    }
+    have_spot = false;
+}
 void Follow::Walk(DWORD player, const float* want, BYTE state, bool lost, DWORD t, DWORD now) {
     const float* at = Pos(partner);
     bool stay = lost || state != ON_FOOT || !mirror.Look(t, &look);
@@ -285,9 +315,11 @@ void Follow::Walk(DWORD player, const float* want, BYTE state, bool lost, DWORD 
         else if (lost) Log("  no message for a second, the partner stands still");
         else Log("  %s not on foot, the partner stands still", who);
     }
+    pace = 0;
     if (stay) { Stop(); return; }
     memcpy(look.want, want, 12);
     float d = Away(at, want), fast = sqrtf(look.v[0] * look.v[0] + look.v[1] * look.v[1]);
+    pace = fast;
     if (now - t0 > 3000) {
         auto& o = off[fast < 0.4f ? 0 : fast < 3 ? 1 : 2];
         o.sum += d;
@@ -316,6 +348,52 @@ void Follow::Walk(DWORD player, const float* want, BYTE state, bool lost, DWORD 
         Log("  %5.1f s: %.2f m off, their speed %.1f, order %d x %.2f, partner %.2f %.2f %.2f", (now - t0) / 1000.0, d, fast, o.speed, o.ratio, at[0], at[1], at[2]);
     }
 }
+bool Follow::Lying(const float* want, BYTE state, bool lost, DWORD player, DWORD ms, DWORD now) {
+    const Moves& m = legs.moves;
+    bool down = Down(partner), lie = Lies(state);
+    float d = Away(Pos(partner), want);
+    if (lie && !with) {
+        with = true;
+        (state == DEAD ? deaths : falls)++;
+        Log(state == DEAD ? "  %s dead, so the partner goes down" : "  %s down, so is the partner", who);
+        if (!down && d <= kSnap) { KnockDown(m, partner); knock_at = now; }
+        if (was != STAND) Stop();
+    }
+    if (!lie) with = false;
+    if (!down) {
+        if (fell && !lie) { Log("  he is on his feet again after %.1f s", (now - fell) / 1000.0); fell = 0; }
+        if (state == DEAD && d <= kSnap && now - knock_at > 1500) { KnockDown(m, partner); knock_at = now; }
+        limp = false;
+        return lie && now - knock_at < 500;
+    }
+    if (!fell) {
+        fell = now ? now : 1;
+        same_fall = false;
+        if (state == ON_FOOT) knocked++;
+    }
+    was = STAND;
+    if (DWORD s = Read(partner + 0x1360); s != fall_step && fall_lines < 60) {
+        fall_step = s;
+        fall_lines++;
+        Log("  his fall: step %ld", (long)s);
+    }
+    if (state == DEAD) {
+        if (!limp) { limp = true; StayDown(m, partner); }
+        if (d > kSnap && !lost) { limp = false; raised++; GetUp(m, partner); return true; }
+    }
+    if (lie) {
+        if (d > 0.3f && d <= kSnap && !lost) Force(player, want, state, ms);
+        fell = now ? now : 1;
+        same_fall = true;
+        return true;
+    }
+    if (!limp && now - fell < (same_fall ? 1500u : 6000u)) return true;
+    raised++;
+    if (raised < 20) Log(limp ? "  they live again, so he is put on his feet" : "  he is still down although they stand, so he is put on his feet");
+    limp = false;
+    GetUp(m, partner);
+    return true;
+}
 const char* Follow::Step(DWORD player, DWORD now) {
     if (Held() != partner) return "the partner was let go";
     if (!LegsOk(partner)) return "the movement part does not look right";
@@ -331,7 +409,7 @@ const char* Follow::Step(DWORD player, DWORD now) {
     BYTE state;
     DWORD t = mirror.Time(now, kBehind), st = Read(partner + 0x18C) - partner;
     bool lost = mirror.Quiet(now) > 1000;
-    if (!mirror.any || !mirror.Raw(t, want, &state)) {  // nothing yet, or they are in a car
+    if (!mirror.any || !mirror.Raw(t, want, &state, face)) {  // nothing yet, or they are in a car
         if (st == 0x1A60 && !InJump(partner)) {
             if (mirror.any && !quiet) { quiet = true; Log("  %s not on foot, the partner stands still", who); }
             Stop();
@@ -347,19 +425,31 @@ const char* Follow::Step(DWORD player, DWORD now) {
         return !on_ladder ? 0 : now - climb_at > 120000 ? "the partner is on a ladder for over two minutes" : 0;
     }
     if (Jump(t, st, want, now)) { off_foot = 0; return 0; }
+    Legwork(ms);
+    if (Acting(partner) && state == ON_FOOT && !lost) {
+        float v[2], d = Flat(want, Pos(partner));
+        mirror.Speed(v);
+        if (d > 0.7f && d < 20 && v[0] * v[0] + v[1] * v[1] > 0.25f) {
+            acts++;
+            StopActing(legs.moves, partner);
+            was = STAND;
+        }
+    }
     st = Read(partner + 0x18C) - partner;
-    if (st != 0x1A60 && st != 0x1860) {                // not on foot and not falling: the game does something with him
+    if (st != 0x1A60 && !Down(partner)) {              // not on foot and not falling: the game does something with him
         if (often) off_foot++;
         return off_foot > 25 ? "the partner is not on foot" : 0;
     }
     off_foot = 0;
-    // A car hit him, or he fell, and they are on their feet. The game lets him fall and get up, that takes 4 to 5 seconds. Pulling at him then would look wrong.
-    if (st != 0x1860) fell = 0;
-    else if (state == ON_FOOT) {
-        if (!fell) { fell = now ? now : 1; knocked++; }
-        if (now - fell < 6000) { was = STAND; return 0; }
+    // A car hit him, or he fell. The game lets him fall and get up, that takes 4 to 6 seconds. Pulling at him then keeps him down.
+    if (Lying(want, state, lost, player, ms, now)) return 0;
+    if (!lost) {
+        Force(player, want, state, ms);
+        float a = TurnTo(partner, face, ms);
+        if (often) { turned += a; turns++; }
     }
-    if (!lost) Force(player, want, state, ms);
     if (often && st == 0x1A60) Walk(player, want, state, lost, t, now);
+    memcpy(spot, Pos(partner), 12);
+    have_spot = !lost;
     return 0;
 }

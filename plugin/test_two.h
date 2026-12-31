@@ -66,7 +66,7 @@ static Together t[2];
 static Game game[2];
 static Legs legs;
 static float vel[2][2];
-static bool front[2], frozen[2];
+static bool front[2], frozen[2], legs_halt;          // legs_halt: in a frame where he is moved his own step is lost, which the real game seems to do
 static DWORD away[2];
 static DWORD Ticks(int i) { return t_now + i * 77777; }
 
@@ -84,7 +84,7 @@ static void World(float apart) {
         held[c] = 0; look_lost[c] = look_stuck = false; again[c] = 0; places[c] = stops[c] = dressed[c] = undressed[c] = 0; walking[c] = false; sp[c] = 0; vel[c][0] = vel[c][1] = 0;
         front[c] = true; frozen[c] = false; lines[c].clear(); box[c].clear(); net[c].me = c; t[c].role = NOBODY;
     }
-    t_delay = 21; t_jitter = 15; t_loss = 3; t_error = 0; t_up = true; no_dress = 0;
+    t_delay = 21; t_jitter = 15; t_loss = 3; t_error = 0; t_up = true; no_dress = 0; legs_halt = false;
 }
 static void Begin(int c, Role r) { who = c; Link l = {&net[c], c ? A : B, 0}; t[c].Start(r, l, game[c], legs, Looks(), Ticks(c)); }
 static void Step(int c, int keys) { t[c].Frame(Ticks(c), keys, front[c], away[c]); }
@@ -101,10 +101,14 @@ static void Go(float seconds) {
             At(c, 0)[0] += vel[c][0] / 60; At(c, 0)[2] += vel[c][1] / 60;
             float d = Flat(At(c, 1), to[c]), g = walking[c] && d > 0.3f && speed[c] >= 0 ? pace[speed[c]] * ratio[c] : 0;
             sp[c] += (g - sp[c]) / 30;
+            float was[3]; memcpy(was, At(c, 1), 12);
             if (d > 0.05f) { At(c, 1)[0] += (to[c][0] - At(c, 1)[0]) / d * sp[c] / 60; At(c, 1)[2] += (to[c][2] - At(c, 1)[2]) / d * sp[c] / 60; }
             MoveFrame(P(c, 1), 1 / 60.0f, 5);
             if (more) more(c, (f % 3 ? 17 : 16) / 1000.0f);
+            float stepped[2] = {At(c, 1)[0] - was[0], At(c, 1)[2] - was[2]};
+            int moved = m_sets;
             One(c);
+            if (legs_halt && m_sets != moved) { At(c, 1)[0] -= stepped[0]; At(c, 1)[2] -= stepped[1]; }
         }
     }
 }

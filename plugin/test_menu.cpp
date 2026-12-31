@@ -113,7 +113,7 @@ static void TestMade() {
     Pick(); Press(1);
     Check("Invite: Steam sends it, and the box says so", invited[0] == B && Reads(L"Invited. They can also pick Join in this menu.", L"-", L"-", L"OK"));
     Press(1); One(0); Go(1);
-    Check("the game is open now", !Boxed() && p[0].open && rich[0] == "+secondbadge 1" && Says(0, "Menu: invite a friend") && Says(0, "Invited a friend"));
+    Check("the game is open now", !Boxed() && p[0].open && rich[0] == "+secondbadge 2" && Says(0, "Menu: invite a friend") && Says(0, "Invited a friend"));
     Pick();
     Check("picked again: it waits", Reads(L"Your game is open. Waiting for a friend.", L"Close", L"Next") && At(dialog, 0x1F0) == 3);
     Press(0);
@@ -147,7 +147,7 @@ static void TestMade() {
     Check("no friend in the game", Reads(L"No Steam friend is in L.A. Noire right now. Open your game, so one can join later?", L"Open", L"Back"));
     Press(1); Go(1);
     Check("Open opens it", p[0].open && !rich[0].empty() && !invited[0]);
-    New(10); rich[1] = "+secondbadge 2"; Pause(0); Pick();
+    New(10); rich[1] = "+secondbadge 1"; Pause(0); Pick();
     Check("another version: said, nothing to join", Reads(L"Bob has another version of Second Badge. You both need the same one.", L"-", L"-", L"OK"));
     Press(1); Go(1);
     Check("OK closes it", !Boxed() && !p[0].Busy());
@@ -162,11 +162,11 @@ static void TestMade() {
     New(10); p[0].steam = 0; Pause(0); Pick();
     Check("no Steam yet", Reads(L"Steam is not ready.", L"-", L"-", L"OK"));
 
-    New(10); rich[0] = "+secondbadge 1"; Pause(1); Pick(); Press(1); One(1); One(1); Pick();
+    New(10); rich[0] = "+secondbadge 2"; Pause(1); Pick(); Press(1); One(1); One(1); Pick();
     Check("the host does not answer: connecting", Reads(L"Connecting to Ann.", L"Stop", L"Back"));
     Press(1); Go(1);
     Check("Stop ends it", !p[1].Busy());
-    New(10); rich[0] = "+secondbadge 1"; Pause(1); Pick(); rich[0].clear(); Press(1);
+    New(10); rich[0] = "+secondbadge 2"; Pause(1); Pick(); rich[0].clear(); Press(1);
     Check("the host closed it just before Join: said", Reads(L"Their game is not open any more.", L"-", L"-", L"OK") && !p[1].Busy());
     New(10);
     for (int c = 0; c < 2; c++) { who = c; Link l = {&net[c], c ? A : B, 0}; p[c].Direct(c ? GUEST : HOST, l, Ticks(c)); }

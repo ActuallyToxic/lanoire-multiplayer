@@ -14,6 +14,7 @@ extern "C" void __cdecl CallSet(DWORD fn, DWORD who, const float* spot);
 extern "C" DWORD __cdecl CallFindJump(DWORD fn, DWORD kinds, const float* way, const float* spot, DWORD filter);
 extern "C" void __cdecl CallClimb(DWORD fn, DWORD end, const DWORD* five);
 extern "C" void __cdecl CallChange(DWORD fn, DWORD who, DWORD state);
+extern "C" void __cdecl CallLimp(DWORD fn, DWORD fall);
 __asm__(".intel_syntax noprefix\n"
         ".globl _CallSet\n_CallSet:\n"
         "push ebp\n mov ebp, esp\n push ebx\n push esi\n push edi\n"
@@ -33,19 +34,25 @@ __asm__(".intel_syntax noprefix\n"
         "push ebp\n mov ebp, esp\n push ebx\n push esi\n push edi\n"
         "push 0\n push dword ptr [ebp+16]\n mov esi, [ebp+12]\n mov eax, [ebp+8]\n call eax\n"
         "lea esp, [ebp-12]\n pop edi\n pop esi\n pop ebx\n pop ebp\n ret\n"
+        ".globl _CallLimp\n_CallLimp:\n"
+        "push ebp\n mov ebp, esp\n push ebx\n push esi\n push edi\n"
+        "mov eax, [ebp+12]\n mov ecx, [ebp+8]\n call ecx\n"
+        "lea esp, [ebp-12]\n pop edi\n pop esi\n pop ebx\n pop ebp\n ret\n"
         ".att_syntax prefix\n");
 
-static const DWORD kState = 0x18C, kSpot = 0x1D0, kWantJump = 0x6FC, kFilter = 0xC20, kPath = 0xFE0, kClimb = 0x16D0, kOnFoot = 0x1A60;
+static const DWORD kState = 0x18C, kSpot = 0x1D0, kWantJump = 0x6FC, kFilter = 0xC20, kPath = 0xFE0, kClimb = 0x16D0, kOnFoot = 0x1A60, kFall = 0x1860, kDead = 0x1830, kActing = 0x1B18, kRows = 0x1A0, kHealth = 0x9E0;
 
 bool FindMoves(DWORD slide, Moves* m) {
-    static const struct { DWORD at; BYTE b[12]; } k[7] = {
+    static const struct { DWORD at; BYTE b[12]; } k[9] = {
         {0x542240, {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x83, 0xEC, 0x14, 0x53, 0x8B, 0x5D}},
         {0xC32180, {0x51, 0xD9, 0x05, 0x38, 0xFF, 0x0D, 0x01, 0x0F, 0x57, 0xC0, 0x8B, 0x54}},
         {0x5CC0A0, {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x6A, 0xFF, 0x68, 0xE1, 0xC6, 0x06}},
         {0xA1A710, {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x81, 0xEC, 0x84, 0x00, 0x00, 0x00}},
         {0x685830, {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x83, 0xEC, 0x0C, 0x53, 0x8B, 0x5D}},
         {0x5A7D40, {0x80, 0x7C, 0x24, 0x14, 0x00, 0x53, 0x8A, 0x5C, 0x24, 0x10, 0x55, 0x8B}},
-        {0x540960, {0x83, 0xEC, 0x08, 0x53, 0x8A, 0x9E, 0x70, 0x1D, 0x00, 0x00, 0x55, 0x57}}};
+        {0x540960, {0x83, 0xEC, 0x08, 0x53, 0x8A, 0x9E, 0x70, 0x1D, 0x00, 0x00, 0x55, 0x57}},
+        {0x540310, {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x83, 0xEC, 0x64, 0x53, 0x8B, 0x5D}},
+        {0x5BCBC0, {0x51, 0x0F, 0x57, 0xC0, 0x05, 0xA0, 0xE7, 0xFF, 0xFF, 0x0F, 0x2F, 0x80}}};
     memset(m, 0, sizeof *m);
     for (const auto& f : k) {
         BYTE now[12], want[12];
@@ -63,7 +70,7 @@ bool FindMoves(DWORD slide, Moves* m) {
         for (int i = 0; i < 24; i++) wsprintfA(hex + 3 * i, "%02x ", c[i]);
         Log("path check: %s", hex);
     }
-    *m = {0x542240 + slide, 0xC32180 + slide, 0x5CC0A0 + slide, 0x15265D8 + slide, 0xA1A710 + slide, 0x685830 + slide, 0x5A7D40 + slide, 0x540960 + slide};
+    *m = {0x542240 + slide, 0xC32180 + slide, 0x5CC0A0 + slide, 0x15265D8 + slide, 0xA1A710 + slide, 0x685830 + slide, 0x5A7D40 + slide, 0x540960 + slide, 0x540310 + slide, 0x5BCBC0 + slide};
     return true;
 }
 void SetSpot(const Moves& m, DWORD who, const float* p) {
@@ -71,6 +78,39 @@ void SetSpot(const Moves& m, DWORD who, const float* p) {
     CallSet(m.set, who, to);
 }
 bool InJump(DWORD who) { return Read(who + kState) == who + kOnFoot && (BYTE)Read(who + kOnFoot + 0x1C) == 1; }
+
+bool Down(DWORD who) { DWORD st = Read(who + kState) - who; return st == kFall || st == kDead; }
+bool KnockDown(const Moves& m, DWORD who) {
+    typedef BYTE(__cdecl * Fn)(DWORD, DWORD);
+    return m.fall && Read(who + kState) == who + kOnFoot && !InJump(who) && ((Fn)m.fall)(who, 0);
+}
+void StayDown(const Moves& m, DWORD who) {
+    if (!m.limp || Read(who + kState) != who + kFall) return;
+    float *health = (float*)(who + kHealth), was = *health;
+    *health = 0;
+    CallLimp(m.limp, who + kFall);
+    *health = was;
+}
+void GetUp(const Moves& m, DWORD who) {
+    if (m.change && Down(who)) CallChange(m.change, who, Read(who + kOnFoot + 4));
+}
+bool Acting(DWORD who) { return Read(who + kState) == who + kActing; }
+void StopActing(const Moves& m, DWORD who) {
+    if (!m.change || !Acting(who)) return;
+    CallChange(m.change, who, 0);
+    CallChange(m.change, who, Read(who + kOnFoot + 4));
+}
+float TurnTo(DWORD who, const float* face, DWORD ms) {
+    float *m = (float*)(who + kRows), a = atan2f(face[0], face[1]) - atan2f(m[8], m[10]);
+    a = atan2f(sinf(a), cosf(a));
+    float by = fabsf(a) < 0.02f ? a : a * (1 - expf(-(float)ms / 80)), c = cosf(by), s = sinf(by);
+    for (int r = 0; r < 12; r += 4) {
+        float x = m[r], z = m[r + 2];
+        m[r] = x * c + z * s;
+        m[r + 2] = z * c - x * s;
+    }
+    return fabsf(a);
+}
 
 // Is this the jump they made? It has to be usable, and end where theirs ended.
 static bool Same(DWORD c, const Trick& a) {

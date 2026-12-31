@@ -50,6 +50,7 @@ Want Route::At(float t) const {
         w.at[c] = (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * d * ra + (3 * u2 - 2 * u3) * b + (u3 - u2) * d * rb;
         w.speed[c] = past ? 0 : ra + (rb - ra) * u;
     }
+    for (int c = 0; c < 3; c++) w.up[c] = s[i].m[4 + c] + u * (s[j].m[4 + c] - s[i].m[4 + c]);
     float a = Heading(s[i].m), ra = Rate(i, 3), rb = Rate(j, 3);
     w.heading = Turned(a + u * Turned(Heading(s[j].m) - a));
     w.turn = past ? 0 : ra + (rb - ra) * u;
@@ -64,7 +65,7 @@ Push Toward(const Want& w, const float* m, const float* speed, const float* spin
     p.turn_off = fabsf(turn);
     p.speed[0] = w.speed[0] + 4 * d[0];
     p.speed[2] = w.speed[2] + 4 * d[2];
-    p.speed[1] = fabsf(d[1]) > 0.4f ? w.speed[1] + 3 * d[1] : speed[1];
+    p.speed[1] = fabsf(d[1]) > 0.4f ? w.speed[1] + 3 * (d[1] > 0 ? d[1] - 0.4f : d[1] + 0.4f) : speed[1];
     float fast = sqrtf(p.speed[0] * p.speed[0] + p.speed[2] * p.speed[2]);
     if (fast > 60) { p.speed[0] *= 60 / fast; p.speed[2] *= 60 / fast; }
     float turn_speed = w.turn + 5 * turn;
@@ -115,15 +116,39 @@ DWORD CarOf(DWORD person) {
     return car && Is(car, "VehicleInstance") ? car : 0;
 }
 
+bool Floats(DWORD body) { return (Read(body + kKind) & 0xFF) == 4; }
+Want Stay(const float* m) {
+    Want w = {{m[12], m[13], m[14]}, {}, Heading(m), 0, {m[4], m[5], m[6]}};
+    return w;
+}
+static float Most(float x, float most) { return x > most ? most : x < -most ? -most : x; }
 Push Steer(const DriveGame& g, DWORD car, DWORD body, const Want& want, float sign, bool* moved) {
-    Push p = Toward(want, CarMatrix(car), CarSpeed(body), (const float*)(body + kSpin), sign);
+    const float *m = CarMatrix(car), *up = want.up;
+    Push p = Toward(want, m, CarSpeed(body), (const float*)(body + kSpin), sign);
     *moved = p.off <= 8;
     if (!*moved) return p;
+    if (Floats(body)) {
+        p.speed[1] = want.speed[1] + Most(6 * (want.at[1] - m[13]), 15);
+        p.spin[0] = p.spin[2] = 0;
+        if (up[0] * up[0] + up[1] * up[1] + up[2] * up[2] > 0.5f) {
+            p.spin[0] = sign * Most(8 * (m[5] * up[2] - m[6] * up[1]), 4);
+            p.spin[2] = sign * Most(8 * (m[4] * up[1] - m[5] * up[0]), 4);
+        }
+    }
     alignas(16) float v[4] = {p.speed[0], p.speed[1], p.speed[2]}, w[4] = {p.spin[0], p.spin[1], p.spin[2]};
     SetSpeed(g.speed, car + kBody, v);
     SetSpin(body, w);
     ((void(__stdcall*)(DWORD))g.tell)(Read(car + kPhysics));
     return p;
+}
+
+void Halt(const DriveGame& g, DWORD car) {
+    DWORD body = BodyOfCar(car);
+    if (!body) return;
+    alignas(16) float v[4] = {0, Floats(body) ? 0 : CarSpeed(body)[1], 0}, w[4] = {};
+    SetSpeed(g.speed, car + kBody, v);
+    SetSpin(body, w);
+    ((void(__stdcall*)(DWORD))g.tell)(Read(car + kPhysics));
 }
 
 void Fit::Step(const float* m, DWORD body, float dt) {

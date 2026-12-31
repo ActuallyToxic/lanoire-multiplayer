@@ -94,7 +94,7 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 **How a car moves (READ, not tried in the game yet):**
 | In `VehicleInstance` | What |
 |---|---|
-| `+0x115C` | its body, `hkpRigidBody`. `+0x110` position, `+0x1A0` speed, `+0x1B0` spin, `+0xD8` kind of motion (7 cannot move), `+8` is 0 when it is not in the physics world |
+| `+0x115C` | its body, `hkpRigidBody`. `+0x110` position, `+0x1A0` speed, `+0x1B0` spin, `+0xD8` kind of motion (7 cannot move, 4 has no gravity and keeps its speed, see below), `+8` is 0 when it is not in the physics world |
 | `+0x134C` | its wheels and engine, `CarDynamicsInstance`. `+0x754` speed as one number |
 | `+0x12D0`, `+0x12D4`, `+0x12D8`, `+0x12DC` | gas, brake, handbrake, steering. THEORY, from how the driving code fills them. For a car without a driver the game does not use them |
 
@@ -104,6 +104,15 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 | Table of the motion (`body + 0xD0`) `+0x44` | sets its spin | `ecx` = `body + 0xD0`, stack: 4 numbers |
 | `0xE5FAE0` | tells wheels and engine about the new speed. The game calls it after every change | stack: `CarDynamicsInstance`. Cleans the stack |
 | `0xB45BA0` | gives a car a speed in the direction it goes, does all three steps itself | `ecx` car, stack: metres a second |
+
+**A car without gravity:** near the player the game often gives our car kind of motion 4 (TESTED, both logs of run 5, while driving and standing). In Havok, the physics the game uses, 4 is a body that only follows the speed it is given: no gravity, no ground.
+So the height and the slope have to be given too, and a speed of 0 when it should stand. When and why the game changes it is not known yet.
+
+**Pedals (READ):** method 15 of `CarDynamicsInstance` (`0xE52390`) takes the pedals and fills these. For a car without a driver it gets nothing and leaves them as they are.
+`+0x24` steering, `+0x28` gas, `+0x2C` how fast the gas works, `+0x30` brake from 0 to 1, `+0x22` = 1 parked with the hand brake on. `+0x21` does nearly the same. Gas over 0.15 or brake over 0.5 takes both off.
+
+**The kind of a car (READ):** a `VehicleType` has its name at `+0xC` and its model at `+0x24`. All of them are in the list at `VehicleManager +0x18` to `+0x1C`. A `CaseVehicle` has a link to its kind at `+0x28`.
+`0x95C7C0`, which lets it appear, reads that link once, at the start. So it can point to another kind for that one call. `+0xE5` says if there is something extra at `+0x60` for its own kind.
 
 **Seats (READ, not tried in the game yet):**
 - `VehicleInstance +0x11D0`, 36 bytes for each of 4 seats. `+0xC` bit 2: there is such a seat. `+0xE`: link to who sits in it, `0xFFFF` when empty. Seat 0 is the wheel.
@@ -347,6 +356,13 @@ Person means `ActorInstance`. OnFoot is `person +0x1A60`, Climbing is `person +0
 - A jump: a point every `0x30` bytes from `+0`, how many at `+0x120`, usable at `+0x121`, sections at `+0x12C` and `+0x130`. The last point is where it lands. While it lasts, OnFoot `+0x1C` is 1.
 - Climbing: `+0x28` the end he got on, `+0x34` metres up, `+0x20` what he does, `+0x24` what he does next: 2 still, 3 up, 4 down, 5 slide, 6 getting off at the top, 7 at the bottom.
   The bit with value 4 in `+0x8A` makes the game leave `+0x24` alone. An end has its spot at `+0x70` and its ladder at `+0x80`.
+
+### Turning, falling, dying (READ 2026-12-30, not seen in the game yet, used by `plugin/puppet.cpp`)
+- The three lines of a person's rotation are at `+0x1A0`, `+0x1B0`, `+0x1C0`. The last one is the way they look. The game's own function to set them, `0x542370`, only copies three lines.
+- What a person does, more of the numbers for `0x540960`: 2 dead (`+0x1830`), 11 falling (`+0x1860`), 17 a small scene (`+0x1B18`). From 17 the game goes to 0 first and then to 7, see `0x53D000`.
+- `0x540310` lets somebody fall. Stack: person, 0. The caller cleans up. It uses `root.global.falls.shot_default` and sets bit `0x10` at person `+0x1D72`. The next update of that person (`0x540F80`) then starts the fall.
+- `0x5BCBC0` (`eax` = the falling part) is what the game calls when something hits somebody who is falling already. It looks if their health is 0 and passes that on. THEORY: with health 0 they stay down. We give it 0 for that one call, and put the health back.
+- Falling and getting up takes 4.1 to 5.6 seconds for the partner and for the player (TESTED, run 5, 9 falls). What decides it is in code that is scrambled in the file.
 
 ### Someone who cannot be harmed (READ 2026-12-30, not seen in the game yet)
 - `Actor +0x1D9` is `GodMode`, the game's own text: "If true, this actor cannot be harmed." The Actor is the pointer at `ActorInstance +0xC8`. `0x52B860` and `0x52B8D0` look at it (`esi` = Actor),

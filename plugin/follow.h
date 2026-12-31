@@ -8,6 +8,7 @@
 bool Following(DWORD partner);                       // is the game's own "follow you" behaviour still on?
 bool GettingOut(DWORD person);
 Body BodyOf(DWORD player, DWORD count, DWORD now);   // what to send about this player
+inline bool Lies(BYTE state) { return state == FALLEN || state == DEAD; }
 void PutOn(const Game& g, DWORD player, DWORD partner, const float* spot);   // a spot the other player walked over
 
 // For the F7 copy of a walk. Tries one cure after another when they should walk but do not move. Call Run 5 times a second.
@@ -31,6 +32,10 @@ struct Follow {
     int climbs, unclimbed;             // ladders climbed with them, and those he could not get on
     int knocked;                       // times he was knocked down or fell while they stood
     double jump_off, climb_off;        // how far off he was during those, added up
+    int falls, deaths, raised;         // times he fell with them, times they died, times he had to be put on his feet
+    double turned; int turns;          // how far his face was turned away from theirs, added up
+    struct { double own, they; } steps[2];   // metres he went with his own legs and they went, while he was not moved by us and while he was
+    int acts;                          // small scenes that were stopped because they walked on
     int orders, begins, failed, far_;  // failed: orders the game found no way for. far_: too far off, so put there in one go
     bool distant;                      // they are so far away that he cannot walk there: he is moved along, once a second
     float reach, gone_far;             // how far away he may be moved; the furthest he was
@@ -51,6 +56,14 @@ private:
     bool jumping, told, endless, quiet, on_ladder, tried;     // told: we started this jump. endless: it did not end in 4 seconds, so he is moved again. tried: this climb was tried and did not work
     DWORD jump_at, climb_at, climb_seen, fell;       // fell: since when he is down, 0: he is not
     BYTE climb_n;
+    DWORD knock_at;
+    bool with, limp;
+    DWORD fall_step; int fall_lines;
+    bool pull, have_spot, same_fall;
+    float pace, spot[3];
+    void Legwork(DWORD ms);
+    float face[2];
+    bool Lying(const float* want, BYTE state, bool lost, DWORD player, DWORD ms, DWORD now);
     Doing::Step step;      // the last thing they did on the ladder
     float worst, climb_from, last[3];
     bool have_last;

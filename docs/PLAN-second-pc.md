@@ -268,6 +268,44 @@ Both need the same version and are connected from start to end. Free roam, about
 
 In the log: "gets out of the car by himself", "stands in the way of your friend's car", "The partner died", "no ground under the partner", "gone from your game".
 
+### Fifth run, 2026-12-30, 18:18 to 18:38, main 64ce109
+947 seconds connected, no crash. The four logs are on the branch `logs`, `runs/run05_2026-12-30_1817_64ce109`. "Said" is what the two players said, the rest is from the logs.
+
+| What | Result |
+|---|---|
+| Where the partner is | 0.04 to 0.06 m off standing, 0.10 walking, 0.15 to 0.20 running. Holding him on the spot every frame works (TESTED) |
+| He slides (said) | We moved him 59% of the way on the host's PC and 68% on the guest's, so his own legs did little. In run 4, without being moved, they kept up. THEORY: being moved takes his own step away |
+| He looks the wrong way (said) | The way your friend looks was sent all along and used by nobody |
+| The friend's car slides, rises about a metre and sinks into the road (said) | Its body was in a kind of motion without gravity, 4, on both PCs most of the time. Our rule for the height only worked when it was over 0.4 m off, and nothing slowed it down again. The same rule on a made-up car without gravity gives the same thing: 0.43 m up, 0.43 m down, for ever. When it stood still we left it alone, and such a body keeps the last bit of speed it had |
+| The friend's car is another kind (said) | A street car that only one PC has. The game was asked for a story car, and Kelso's Chevrolet came for a Buick, a Town and Country and a pickup |
+| Deaths and falls are different on both screens (said) | Nobody told the other PC. A car that knocks you down knocks the partner down too, at the same moment (TESTED, 5 times). After your death he got up again |
+| He fell next to a ladder and lay there for 110 seconds (said, 18:27:28) | We pulled at him while he lay there, and he did not get up until he was put in a car. When a car knocked him down and nobody pulled, he was up after 4 to 5 seconds, every time |
+| Ladders | Climbed with each other once each way, 0.08 m off. Twice "the nearest ladder is another one", 18:32:34 and 18:32:46, and 21 messages not understood between 18:31:54 and 18:32:54. FOR TOXIC |
+| Small scenes | While your friend stands, the game lets the partner look around for 1.3 to 3 seconds. When they walk on he is left behind and then jumps up to 9 m. 13 times on the host's PC |
+| A cutscene on one PC only (said) | Street cases. UB004 ran on the guest's PC alone. Not shared yet |
+| Other cars and people | Each PC still has its own traffic |
+
+### Built after it, NOT TESTED in the game
+- **He looks where your friend looks.** Turned a bit every frame.
+- **His own legs walk.** He is only moved when he is over 0.5 m off, 0.9 running, and then until he is right again. The log says how much of the way his own legs did, with and without being moved. That tests the theory above.
+- **Small scenes end** when your friend walks on.
+- **Falling and dying are sent.** He falls when your friend falls, with the game's own function. When your friend is dead he stays down until they live again. When he fell alone he is put on his feet after 6 seconds at the latest.
+- **The friend's car.** Without gravity we also do the height and the slope. It is held in place while your friend's car stands, with the hand brake on. Steering, gas and brakes are sent, so the wheels should turn.
+- **The same kind of car.** The game is asked for exactly the kind your friend drives. If it does not come within 8 seconds, another one has to do, and the log says so.
+
+The car message is 88 bytes now and the body message has two new states, so **both PCs need this version**.
+
+### Sixth run: what to try
+Both connected from start to end, free roam, about 15 minutes. Keep both logs from both PCs.
+1. Stand face to face and turn around. **Both look:** does the other one turn too?
+2. Walk and run around each other, stop, start again. Do the feet still slide?
+3. One takes any car from the street. **The other one looks:** is it the same kind? Does it stay on the road, also uphill?
+4. Stop, wait ten seconds, get out. Does the car stand still?
+5. The same the other way round.
+6. One runs the other over, first lightly, then until they die. **Both look:** does he fall, stay down, and come back after the restart?
+
+In the log: "his own legs did", "too high", "as a", "is down, so is the partner", "is dead", "his fall: step", "stood still, ours slid".
+
 ### The event log (built 2026-12-30, works in the game)
 `secondbadge-events.log`, next to the plugin. The last five games are kept, 32 MB each at most. It only listens. To send one over: it holds no Steam IDs.
 
@@ -295,8 +333,8 @@ Sent 20 times a second. 36 bytes, so under 1 KB a second each way. BUILT: `plugi
 | Counter | Drop old or double messages |
 | Sender's clock in milliseconds | Play the path with the right timing |
 | Position, 3 numbers | Where to walk |
-| Facing, 2 numbers | Which way to look when standing. Sent, but not used yet |
-| State | On foot, in a car, or something else |
+| Facing, 2 numbers | Which way they look |
+| State | On foot, in a car, something else, down, or dead |
 
 ## What the receiving PC does
 1. Keep the last 3 seconds of messages as a path, the same kind the F7 test records.
@@ -330,7 +368,8 @@ while he is far out, the plugin stays below that distance for the rest of the se
 ## Who can die
 - The partner is your friend, so their own game decides if they die. Yours gives the partner the game's mark for people who can not be hurt: `Actor +0x1D9`, checked at `0x52B860` and `0x52B8D0`
   before any health is taken (READ). It is put on when your friend is there, and goes back to what it was with F9 or at the end.
-- They still fall over when a car hits them (THEORY). On your friend's PC the same car hits the real player, and there it counts.
+- They still fall over when a car hits them (TESTED, run 5). On your friend's PC the same car hits the real player, and there it counts.
+- When your friend falls or dies, their PC says so, and yours lets the partner fall. The dead stay down until they live again (built, NOT TESTED).
 - When your friend dies, their game restarts and yours goes on. For playing a case together that is not enough.
 
 ## Safety

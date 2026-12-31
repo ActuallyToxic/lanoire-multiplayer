@@ -15,7 +15,7 @@ void Alone::Start(const RideGame& g, const Game& people, const Route& r, const c
 }
 
 void Alone::Send(const float* m, double at) {
-    CarWord c = {++count, (DWORD)(unsigned long long)(at * 10), 0, {}, {}};
+    CarWord c = {++count, (DWORD)(unsigned long long)(at * 10), 0, {}, {}, {}, false};
     memcpy(c.m, m, 64);
     memcpy(c.type, type, sizeof c.type);
     BYTE b[kCarSize];
