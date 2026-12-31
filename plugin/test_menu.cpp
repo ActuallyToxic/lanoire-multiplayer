@@ -98,6 +98,11 @@ static bool Reads(const wchar_t* text, const wchar_t* yes, const wchar_t* no, co
     return good;
 }
 
+static bool Plays(const wchar_t* start, const wchar_t* no) {
+    bool good = Boxed() && !Text(1).compare(0, wcslen(start), start) && Text(1).find(L"The connection is good, ") != std::wstring::npos && Text(2) == L"Leave" && Text(3) == no;
+    if (!good) printf("     box %d: %ls | %ls | %ls\n", Boxed(), Text(1).c_str(), Text(2).c_str(), Text(3).c_str());
+    return good;
+}
 static void TestMade() {
     New(10); Go(1); Pause(0);
     Check("the tab says Multiplayer, and the game's own opening ran", words[D_(labels[5])] == L"Multiplayer" && openings == 1 && Says(0, "tab says Multiplayer"));
@@ -126,7 +131,7 @@ static void TestMade() {
     Go(8);
     Check("they walk together, no key and no Steam window", Paired() && dressed[1] == 1);
     Pick();
-    Check("while playing: with whom", Reads(L"You are playing with Ann.", L"Leave", L"Next"));
+    Check("while playing: with whom", Plays(L"You are playing with Ann. ", L"Next"));
     Press(2);
     Check("Escape leaves at once, not to the next question", !Boxed() && Paired());
     Pick(); Press(0);
@@ -166,12 +171,23 @@ static void TestMade() {
     Check("the host does not answer: connecting", Reads(L"Connecting to Ann.", L"Stop", L"Back"));
     Press(1); Go(1);
     Check("Stop ends it", !p[1].Busy());
+    New(10); One(0, KEY_OPEN); Go(1); Pause(0); Pick(); Click(1); Go(8); Press(1); Go(2);
+    Check("the friend came in while the box said Close: the connection is not cut, the new question comes", Paired() && Plays(L"You are playing with Bob. ", L"Next"));
+    Press(2); Go(65); Pick();
+    Check("after a minute it says how long", Plays(L"You are playing with Bob for 1 minute. ", L"Next"));
+    Press(2); frozen[1] = true; Go(12); Pick();
+    Check("no answer: said, with the seconds", Boxed() && !Text(1).compare(0, 24, L"No answer from Bob for 1") && Text(2) == L"Leave");
+    Press(2); frozen[1] = false; Go(4); One(1, KEY_OPEN); Go(5); Pick();
+    Check("the friend left: the menu says who, and what now", Reads(L"Bob left. Your game is open. Waiting for a friend.", L"Close", L"Next"));
+    Press(2); Go(125); Pick();
+    Check("old news is not told", Reads(L"Your game is open. Waiting for a friend.", L"Close", L"Next"));
+    Press(2);
     New(10); rich[0] = "+secondbadge 3"; Pause(1); Pick(); rich[0].clear(); Press(1);
     Check("the host closed it just before Join: said", Reads(L"Their game is not open any more.", L"-", L"-", L"OK") && !p[1].Busy());
     New(10);
     for (int c = 0; c < 2; c++) { who = c; Link l = {&net[c], c ? A : B, 0}; p[c].Direct(c ? GUEST : HOST, l, Ticks(c)); }
     Go(8); Pause(0); Pick();
-    Check("with F3 and F4 the menu works too", Paired() && Reads(L"You are playing with Bob.", L"Leave", L"Next"));
+    Check("with F3 and F4 the menu works too", Paired() && Plays(L"You are playing with Bob. ", L"Next"));
     Press(1); Go(1);
     Check("and Leave ends it", !p[0].both.role);
 

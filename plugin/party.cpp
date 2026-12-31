@@ -17,6 +17,12 @@ void Party::Direct(Role r, const Link& l, DWORD now) {
     both.Start(r, l, game, legs, looks, now);
 }
 
+void Party::Tell(int what, SteamId who, DWORD now) {
+    news = what;
+    news_who = who;
+    news_at = now;
+}
+
 int Party::Toggle() {
     if (both.role && !by_steam) { Log("You are already connected with F3 or F4. End that first"); return 0; }
     if (open || both.role || next) {
@@ -60,10 +66,15 @@ void Party::TakeJoin(DWORD now) {
     int v = JoinVersion(steam->text);
     const char* no = !v ? "that invite is not from this plugin" : v != kJoinVersion ? "your friend has another version. Both need the same one"
                    : !IsFriend(*steam, who) ? "they are not on your Steam friends list" : 0;
-    if (no) { Log("Not joined, %s", no); return; }
+    if (no) {
+        Log("Not joined, %s", no);
+        if (v && v != kJoinVersion && IsFriend(*steam, who)) Tell(NEWS_VERSION, who, now);
+        return;
+    }
     if (both.role == GUEST && by_steam && with == who && !ending && !Silent(now)) return;
     Log("Joining your friend through Steam");
     open = false;
+    news = NEWS_NONE;
     next = who;
     next_role = GUEST;
 }
@@ -93,14 +104,17 @@ bool Party::Over(DWORD now) {
     const Hello& h = both.hello;
     if (h.heard && h.their_front == 2) {
         if (!gone) gone = now | 1;
-        return now - gone >= 2000 && now - gone < 0x80000000;
+        if (now - gone < 2000 || now - gone >= 0x80000000) return false;
+        Tell(NEWS_LEFT, with, now);
+        return true;
     }
     gone = 0;
-    if (both.role == GUEST && !h.heard && now - h.began > 60000) { Log("Your friend did not let you in. Are they still in the game, and is it open?"); return true; }
+    if (both.role == GUEST && !h.heard && now - h.began > 60000) { Log("Your friend did not let you in. Are they still in the game, and is it open?"); Tell(NEWS_SHUT, with, now); return true; }
     return false;
 }
 
 void Party::Frame(DWORD now, int keys, bool front, DWORD away) {
+    time = now;
     int pass = (keys & (KEY_END | KEY_LOOKS | KEY_HANDS | KEY_CAR)) | asked;
     asked = 0;
     if (keys & KEY_OPEN) pass |= Toggle();
@@ -112,8 +126,11 @@ void Party::Frame(DWORD now, int keys, bool front, DWORD away) {
     if (both.role && (pass & KEY_END)) ending = true;
 
     bool ran = both.role;
+    if (ran && both.hello.heard && now - both.hello.since < 1000) news = NEWS_NONE;
+    DWORD was_quiet = ran && both.hello.heard ? now - both.hello.newest : 0;
     both.Frame(now, pass, front, away);
     if (ran && !both.role) {
+        if (!news && was_quiet > 5000) Tell(NEWS_LOST, with, now);
         last = with;
         ended = now;
         with = 0;

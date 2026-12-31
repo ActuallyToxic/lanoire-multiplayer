@@ -1,6 +1,6 @@
 # Plan: a multiplayer menu with friend invites
 
-Written 2026-12-30. **Step M1 works in the game: 1 of the 3 times it needs.** M2 is done, M3 is built and not tried in the game yet. Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. DOCS means Valve's own page says so.
+Written 2026-12-30. **Step M1 works in the game: 1 of the 3 times it needs.** M2 is done, M3 works in the game (run 4), M4 is built and not tried in the game yet. Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. DOCS means Valve's own page says so.
 HEADER means it comes from a public copy of Steam's headers for the exact version this game has.
 
 **What the user wants (Abtrifunyun, 2026-12-30):** nobody should need a Steam ID. A real menu, and invites from your own Steam friends list.
@@ -76,7 +76,9 @@ Next or Back, and Escape leaves.
 | A friend is in the game | "NAME is in L.A. Noire. Invite them?" **Invite**. This opens your game and sends Steam's own invite |
 | Nobody is | "Open your game, so one can join later?" **Open** |
 | Your game is open | "Waiting for a friend." **Close**, then the friends again |
-| You play together | "You are playing with NAME." **Leave**, then "Swap the looks?" **Swap** |
+| You play together | "You are playing with NAME for 12 minutes. The connection is good, 45 ms." **Leave**, then "Swap the looks?" **Swap** |
+| Your friend does not answer | "No answer from NAME for 9 seconds. It goes on by itself when they are back." **Leave** |
+| Your friend left, or was lost, in the last 2 minutes | the same questions, with "NAME left." in front |
 
 - The friend does not need Steam's window: they open the same tab and pick Join. Their menu reads what Steam shows about the host (methods 36 and 8, HEADER).
 - Rockstar's Social Club overlay cannot be opened from the pause menu any more while the plugin is in.
@@ -91,6 +93,45 @@ function and its function that opens a box. **Not shown yet:** how it looks, and
 **Test in the game, alone (old, before all tests were done by two):** press F8, wait half a minute, F8 again. The game goes on, and the log does not say that Steam refused the button. Any Steam friend who is online can
 look if your name has Join Game in between. You cannot see it on yourself.
 **Test with two:** the table above, M1. Both need this version.
+
+### M4 as built (2026-12-30, not tried in the game yet)
+Source `plugin/status.cpp` (what to say) and `Badge` in `plugin/tag.cpp` (the drawing). Tests: `plugin/test_status.cpp`, `test_tag.cpp`, `test_menu.cpp`.
+
+**A small box in the top right corner**, about 130 by 32 dots on a 1920 by 1080 screen. A light, your friend's name and one short text:
+| Light | Text | When |
+|---|---|---|
+| green | `Bob connected`, after 5 seconds `Bob 45 ms` | all is well |
+| green | `Bob away` | your friend is out of the game's window |
+| yellow | `Bob 310 ms` | over 250 ms, or nothing heard for 2.5 seconds |
+| red | `Bob no answer 7 s` | nothing heard for 5 seconds |
+| red, for 8 seconds | `Bob left`, `Lost Bob`, `Bob did not let you in`, `Bob has another version` | what just happened |
+| grey | `Open, waiting for a friend`, `Connecting to Ann` | before you play together |
+
+- Nothing at all when you play alone and nothing is open. Gone in cutscenes and in every menu but the pause menu.
+- In the pause menu it gets more lines: how long you are connected, delay and loss, what your friend does and how far away. Alone: how many friends are in the game, and how many are open.
+- An empty file `secondbadge-no-box.txt` in the `plugins` folder turns it off.
+- If your friend joins or leaves while the menu asks something, your click does not act on the old question. The new question comes instead.
+
+**Colours of the names** are picked at random each time the game starts, from 12 that are easy to read. The two players never have the same one. Both PCs work it out from the
+random numbers that are in the messages already, so the messages are the same as before and the join version stays 3.
+
+## Lobbies on Steam's servers, and a list of sessions
+Asked by Abtrifunyun, 2026-12-30. **Steam lobbies look possible, not tried yet.**
+- The game's own `steam_api.dll` has `SteamMatchMaking008` (READ). Methods used: 12 make, 14 leave. The Steam on Abtrifunyun's PC takes as many bytes for them as the header says (READ).
+- Lobbies live on Valve's servers and cost nothing. They only help people find each other. The game still talks from PC to PC, or through Valve when that does not work.
+- **One thing decides it:** Steam can refuse lobbies for a game that is not set up for them, with answer 15 (DOCS). So `plugin/lobby.cpp` asks once at the start: it makes a private lobby
+  for two and leaves it at once. The log then says `Steam lobbies work for this game` or why not. Nobody can see that lobby (type 0, DOCS).
+- **Friends do not need a lobby.** The Multiplayer tab already lists friends who have it open.
+- **A list with strangers** needs lobbies and new rules, because today only Steam friends can join. Not decided. If we do it: the host has to switch it on each time, the host has to
+  say yes to each person, and both are told that the other may see their internet address.
+
+## Test M4 with two
+1. The host opens the game to friends in the Multiplayer tab. The box says that it waits.
+2. The friend joins. Both boxes turn green, with the other's name. The name above the head has the same colour as in the box.
+3. Both press Escape: more lines in the box. The host leaves the window for 10 seconds: the friend's box says `away`.
+4. The friend leaves in the menu. The host's box says so. The friend joins again.
+5. Is the box in the way of anything the game shows in that corner?
+6. The log has a line about Steam lobbies near the start.
 
 ## Test M3 with two
 Both need the same build, the same place in free roam and a partner each. Nobody presses F8.
@@ -126,6 +167,7 @@ a second time in one session.
 Abtrifunyun does this plan. It touches `plugin/friend.cpp`, `plugin/together_main.cpp` and a new file. ActuallyToxic keeps the bodies.
 
 ## Sources
+- https://partner.steamgames.com/doc/api/ISteamMatchmaking (lobbies, read 2026-12-30)
 - https://partner.steamgames.com/doc/api/ISteamFriends
 - https://partner.steamgames.com/doc/api/ISteamNetworking
 - https://github.com/SteamRE/open-steamworks (`ISteamFriends009.h`, `FriendsCommon.h`, `NetworkingCommon.h`)

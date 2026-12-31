@@ -1,11 +1,14 @@
 #include "friend.h"
 #include "name.h"
+#include "lobby.h"
 #include <string.h>
 #include <wchar.h>
 
 typedef void*(__cdecl* GetFn)();
 static GetFn g_get_net, g_get_user, g_get_friends;
 static RegisterFn g_register;
+static GetFn g_get_lobbies;
+static ResultFn g_result;
 
 static bool PathOf(const wchar_t* name, wchar_t* out) {
     HMODULE me;
@@ -55,6 +58,10 @@ const char* LinkToFriend(Link* l) {
     *l = {net, with, 0};
     return 0;
 }
+void AskForLobby() {
+    void* lobbies = g_get_lobbies && g_result ? g_get_lobbies() : 0;
+    if (lobbies) TryLobby(lobbies, g_result);
+}
 bool FriendsKnown() { return g_get_friends && g_register; }
 bool ListenForFriends(Invites* i) {
     void *friends = g_get_friends(), *net = g_get_net();
@@ -68,8 +75,8 @@ bool SteamFound() {
     g_get_net = (GetFn)(void*)GetProcAddress(steam, "SteamNetworking");
     g_get_user = (GetFn)(void*)GetProcAddress(steam, "SteamUser");
     // The method order is only known for these versions, so look for their names in the file.
-    static const char* const kNames[3] = {"SteamNetworking005", "SteamUser016", "SteamFriends009"};
-    bool has[3] = {};
+    static const char* const kNames[4] = {"SteamNetworking005", "SteamUser016", "SteamFriends009", "SteamMatchMaking008"};
+    bool has[4] = {};
     BYTE* b = (BYTE*)steam;
     DWORD size = ((IMAGE_NT_HEADERS32*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew))->OptionalHeader.SizeOfImage;
     for (DWORD a = 0; a < size;) {
@@ -78,15 +85,19 @@ bool SteamFound() {
         DWORD end = (DWORD)((BYTE*)m.BaseAddress - b + m.RegionSize);
         if (end > size) end = size;
         if (m.State == MEM_COMMIT && !(m.Protect & (PAGE_NOACCESS | PAGE_GUARD)))
-            for (; a + 19 <= end; a++) {
+            for (; a + 20 <= end; a++) {
                 if (b[a] != 'S') continue;
-                for (int k = 0; k < 3; k++) has[k] |= !memcmp(b + a, kNames[k], strlen(kNames[k]) + 1);
+                for (int k = 0; k < 4; k++) has[k] |= !memcmp(b + a, kNames[k], strlen(kNames[k]) + 1);
             }
         a = end;
     }
     if (has[2]) {
         g_get_friends = (GetFn)(void*)GetProcAddress(steam, "SteamFriends");
         g_register = (RegisterFn)(void*)GetProcAddress(steam, "SteamAPI_RegisterCallback");
+    }
+    if (has[3]) {
+        g_get_lobbies = (GetFn)(void*)GetProcAddress(steam, "SteamMatchmaking");
+        g_result = (ResultFn)(void*)GetProcAddress(steam, "SteamAPI_RegisterCallResult");
     }
     return g_get_net && g_get_user && has[0] && has[1];
 }

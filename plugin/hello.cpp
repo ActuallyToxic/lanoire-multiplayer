@@ -27,7 +27,7 @@ void Hello::Fresh(const Hi& h, DWORD now) {
     their_run = h.run;
     first = last = h.count;
     since = newest = now;
-    got = again = silence = trips = slow = worst = 0;
+    got = again = silence = trips = slow = worst = ping = 0;
     best = 0xFFFFFFFF;
     trip_sum = 0;
 }
@@ -65,6 +65,7 @@ void Hello::Frame(DWORD now) {
         if (h.echo && trip >= 1000 && trip < 600000) slow++;
         else if (h.echo && trip < 1000) {
             trips++;
+            ping = ping ? (ping * 3 + trip + 2) / 4 : trip ? trip : 1;
             trip_sum += trip;
             if (trip < best) best = trip;
             if (trip > worst) worst = trip;

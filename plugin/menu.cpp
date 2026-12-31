@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "status.h"
 #include "support.h"
 #include "watch.h"
 #include <stdio.h>
@@ -26,7 +27,13 @@ int MenuPages(const Party& p, Page* out) {
     wchar_t name[kNameSize] = L"your friend";
     if (p.steam && p.Friend()) NameOfPal(*p.steam, p.Friend(), name);
     if (stage == PLAYING) {
-        SAYS(Add(out, &n, L"Leave", ACT_END, 0), L"You are playing with %ls.", name);
+        const Hello& h = p.both.hello;
+        DWORD quiet = QuietFor(p, p.time), minutes = (p.time - h.since) / 60000;
+        Page& a = Add(out, &n, L"Leave", ACT_END, 0);
+        if (quiet >= 5000) SAYS(a, L"No answer from %ls for %lu seconds. It goes on by itself when they are back.", name, quiet / 1000);
+        else if (!h.ping) SAYS(a, L"You are playing with %ls.", name);
+        else if (minutes) SAYS(a, L"You are playing with %ls for %lu %ls. The connection is %ls, %lu ms.", name, minutes, minutes == 1 ? L"minute" : L"minutes", h.ping > 250 ? L"slow" : L"good", h.ping);
+        else SAYS(a, L"You are playing with %ls. The connection is %ls, %lu ms.", name, h.ping > 250 ? L"slow" : L"good", h.ping);
         SAYS(Add(out, &n, L"Swap", ACT_LOOKS, 0), L"Swap the looks of the two officers?");
         return n;
     }
@@ -50,6 +57,13 @@ int MenuPages(const Party& p, Page* out) {
             else SAYS(Add(out, &n, 0, ACT_NONE, 0), L"%ls has another version of Second Badge. You both need the same one.", a.name);
         }
     if (!n) SAYS(Add(out, &n, L"Open", ACT_OPEN, 0), L"No Steam friend is in L.A. Noire right now. Open your game, so one can join later?");
+    wchar_t news[64], all[160];
+    int what = NewsText(p, p.time, 120000, news, 64);
+    if (what && what != NEWS_VERSION && wcslen(news) + wcslen(out[0].text) < 150) {
+        _snwprintf(all, 159, L"%ls. %ls", news, out[0].text);
+        all[159] = 0;
+        wcscpy(out[0].text, all);
+    }
     return n;
 }
 
@@ -65,6 +79,7 @@ static FrameFn g_frame;
 static DWORD g_thread;
 static Page g_pages[kPages];
 static int g_count, g_at;
+static Stage g_stage;
 static bool g_ours, g_closing, g_back, g_named;
 extern "C" {
 volatile BYTE g_picked;
@@ -140,9 +155,16 @@ static bool Next(DWORD menu, int at) {
 static void Answer(DWORD menu) {
     static const char* const kNames[] = {"nothing", "open the game", "invite a friend", "join a friend", "leave or close", "swap the looks"};
     const Page p = g_pages[g_at];
+    Stage stage = g_party->Now();
     int answer = (int)Read(Read(g.box_ptr) + 0x20C);
     if (g_back || answer < 0) { g_ours = false; return; }
     if (!p.yes || answer != 1) { Next(menu, g_at + 1); return; }
+    if (p.act != ACT_NONE && stage != g_stage) {
+        g_stage = stage;
+        g_count = MenuPages(*g_party, g_pages);
+        Next(menu, 0);
+        return;
+    }
     Log("Menu: %s", kNames[p.act]);
     bool done = g_party->Ask(p.act, p.who);
     g_ours = false;
@@ -173,6 +195,7 @@ static int __attribute__((thiscall, force_align_arg_pointer)) Frame(DWORD menu, 
         if (!g_picked) return r;
         g_picked = 0;
         if (GetCurrentThreadId() != g_thread) { Log("Menu: not on the thread we know, so it stays closed"); return r; }
+        g_stage = g_party->Now();
         g_count = MenuPages(*g_party, g_pages);
         if (!Next(menu, 0)) Log("Menu: the game's yes or no box could not be used");
         return r;

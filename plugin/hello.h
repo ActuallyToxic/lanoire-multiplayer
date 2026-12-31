@@ -23,6 +23,7 @@ struct Hello {
     DWORD their_run, first, last, got, again, bad, restarts, since, newest, newest_clock, silence, trips, best, worst;
     double trip_sum;
     int error;
+    DWORD ping;                // the last trips, smoothed
     DWORD slow;                // trips of a second or more: one of the games stood still. Not in the average
     // Set these after Start, if wanted.
     DWORD every, role, front;  // milliseconds between messages; what to tell the friend

@@ -16,6 +16,7 @@
 #include "menu.h"
 #include "name.h"
 #include "party.h"
+#include "status.h"
 #include "street.h"
 #include "support.h"
 #include "tag.h"
@@ -38,6 +39,8 @@ static Drive g_drive;
 static Alone g_alone;
 static TagGame g_tags;
 static Tag g_tag;
+static Badge g_badge;
+static Status g_status;
 static bool g_can_drive;
 static volatile bool g_events;
 static volatile LONG g_away;
@@ -63,20 +66,17 @@ static void Watch(DWORD now, bool front, const bool* hit) {
     WatchEvents(g_places, now);
 }
 static void NameTag(DWORD now) {
-    static wchar_t name[kNameSize];
-    static SteamId who;
-    static DWORD asked;
     static bool was;
     const Together& both = g_party.both;
     if (was && !both.role) g_tag.Result();
     was = both.role;
-    if (both.body && (who != g_party.Friend() || now - asked >= 5000)) {
-        who = g_party.Friend();
-        asked = now;
-        if (g_party.steam) NameOfPal(*g_party.steam, who, name);
-        else lstrcpynW(name, L"Friend", kNameSize);
-    }
-    g_tag.Take(both.role ? both.body : 0, name, both.body && Read(both.body + 0x18C) == both.body + 0x1CC4, now);
+    DWORD player, partner;
+    WhyNot(g_game, &player, &partner);
+    if (player && Read(player) != g_game.actor_vtable) player = 0;
+    Lines lines;
+    g_status.Look(g_party, player, g_badge.Paused(), now, &lines);
+    g_badge.Take(lines, now);
+    g_tag.Take(both.role ? both.body : 0, both.body ? g_status.Name(g_party, now) : L"", both.body && Read(both.body + 0x18C) == both.body + 0x1CC4, now, g_status.colour.c);
 }
 static void Frame() {
     static const int kKeys[6] = {VK_F3, VK_F4, VK_F5, VK_F9, VK_F8, VK_F6};
@@ -87,7 +87,7 @@ static void Frame() {
         hit[i] = down && !was[i];
         was[i] = down;
     }
-    if (!g_party.steam && FriendsKnown() && ListenForFriends(&g_invites)) g_party.steam = &g_invites;
+    if (!g_party.steam && FriendsKnown() && ListenForFriends(&g_invites)) { g_party.steam = &g_invites; AskForLobby(); }
     MenuThread();
     DWORD now = GetTickCount();
     int keys = (hit[0] || hit[1] ? KEY_END : 0) | (hit[2] ? KEY_LOOKS : 0) | (hit[3] ? KEY_HANDS : 0) | (hit[4] ? KEY_OPEN : 0);
@@ -150,11 +150,16 @@ void Start() {
         g_party.both.street = &g_street;
         g_ride.numbers = &kNumbers;
     } else Log("The street functions were not found, so traffic and people are not shared");
+    bool can_write = FindTag((DWORD)GetModuleHandleW(0) - 0x400000, &g_tags);
+    if (!can_write) Log("The text functions were not found, so there are no name tags and no status box");
     lstrcpynW(off, LogFolder(), MAX_PATH - 40);
     lstrcatW(off, L"secondbadge-no-names.txt");
     if (GetFileAttributesW(off) != INVALID_FILE_ATTRIBUTES) Log("secondbadge-no-names.txt is there, so there are no name tags");
-    else if (FindTag((DWORD)GetModuleHandleW(0) - 0x400000, &g_tags)) g_tag.Begin(&g_tags);
-    else Log("The text functions were not found, so there are no name tags");
+    else if (can_write) g_tag.Begin(&g_tags);
+    lstrcpynW(off, LogFolder(), MAX_PATH - 40);
+    lstrcatW(off, L"secondbadge-no-box.txt");
+    if (GetFileAttributesW(off) != INVALID_FILE_ATTRIBUTES) Log("secondbadge-no-box.txt is there, so there is no status box");
+    else if (can_write) g_badge.Begin(&g_tags);
     g_steam = (void(__cdecl*)()) * slot;
     if (!TakeHold() || !SwapOne(slot, (void*)SteamHook)) { Log("Could not swap the entry. Doing nothing."); return; }
     if (can_leave) GuardFront(g_window, SteamHook);

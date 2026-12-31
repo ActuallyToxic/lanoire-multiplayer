@@ -332,6 +332,8 @@ Both connected from start to end, free roam, about 15 minutes, both with the new
 3. The guest walks to a **parked car** and gets in with the normal key, not F6. Then to a car with a driver at a red light. **Does it work?** Then drive off, the host looks.
 4. The host climbs a ladder and stays on it for 10 seconds. **Does the guest still see the same cars and people?**
 5. What is left of the seventh run: same colours, taking a car with people in it, the name tag in menus and scenes.
+6. The **small box** in the top right corner and the Multiplayer tab: does it say the right thing while you connect, press Escape, leave the window, leave and join again? Is it in the way of
+   anything? The steps are in [PLAN-menu.md](PLAN-menu.md), "Test M4 with two". The log also has a line about Steam lobbies near the start.
 
 In the log: "you are next to a car, so it can be driven", "you got into one of your friend's street cars", "you came next to a street car", "The game was asked to turn him", "the game wants him to look", "his own legs did", "Your own street is back".
 

@@ -33,7 +33,7 @@ static WORD& W(DWORD a) { return *(WORD*)a; }
 static BYTE& B(DWORD a) { return *(BYTE*)a; }
 static float* F(DWORD a) { return (float*)a; }
 
-struct Seen { float colour[4], box, x, y, w, h, scale; DWORD font, spacing; std::wstring text; BYTE align, listed; bool on16; };
+struct Seen { float colour[4], box, tint[3], x, y, w, h, scale; DWORD font, spacing; std::wstring text; BYTE align, listed; bool on16; };
 static std::vector<Seen> drawn;
 static std::vector<std::pair<void(__cdecl*)(), DWORD>> signs;
 static DWORD engine, engine_at, sign_engine, joint_asked;
@@ -43,7 +43,7 @@ static void __attribute__((thiscall)) FakeSign(DWORD self, void(__cdecl* fn)(), 
 static void __attribute__((thiscall)) FakeDraw(DWORD self, DWORD t) {
     Seen s = {};
     memcpy(s.colour, F(t + 0x10), 16);
-    s.box = F(t + 0x3C)[0]; s.font = D(t + 0x40); s.x = F(t + 0x44)[0]; s.y = F(t + 0x48)[0]; s.w = F(t + 0x4C)[0]; s.h = F(t + 0x50)[0];
+    s.box = F(t + 0x3C)[0]; memcpy(s.tint, F(t + 0x30), 12); s.font = D(t + 0x40); s.x = F(t + 0x44)[0]; s.y = F(t + 0x48)[0]; s.w = F(t + 0x4C)[0]; s.h = F(t + 0x50)[0];
     s.listed = B(t + 0x58); s.align = B(t + 0x59); s.text.assign((const wchar_t*)D(t + 0x5C), W(t + 0x60)); s.scale = F(t + 0x68)[0];
     s.on16 = !(t & 15) && self == engine && D(t) == 0xFFFFFFFF && D(t + 4) == 0xFFFFFFFF && W(t + 0x62) == W(t + 0x60) + 1 && !D(t + 0x54) && !D(t + 0x6C);
     s.spacing = D(s.font + 0x28);
@@ -95,7 +95,7 @@ static DWORD Owner(DWORD font, bool always, bool loaded, const char* file, int s
     B(o + 0x78) = always; B(o + 0x79) = loaded; D(o + 0x7C) = font;
     return o;
 }
-static const wchar_t kAll[] = L" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-.'\u00E9";
+static const wchar_t kAll[] = L" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-.,%'\u00E9";
 static DWORD icons, small_, sub_font;
 
 static void Look(const float* from, float turn, float tilt, float fov, float aspect) {
@@ -156,15 +156,20 @@ static void World() {
     g.engine = engine_at; g.tables[0] = table; g.tables[1] = table2; g.camera = camera_at; g.screens = manager_at; g.subtitles = subs_at; g.links = links_at;
     g.fonts = fonts_at; g.scenes = scenes_at; g.language = language; g.joint = (DWORD)FakeJoint; g.sign = (DWORD)FakeSign; g.width = (DWORD)FakeWidth; g.draw = (DWORD)FakeDraw;
     for (int i = 0; i < 31; i++) g.covers[g.cover_count++] = New(4);
+    g.pause = g.covers[3]; g.ask = g.covers[7];
     tag.Begin(&g);
 }
 
 static void TestTag() {
+    signs.clear();
     World();
     Screen(1920, 1080);
     float eye[3] = {100, 12, 200};
     Look(eye, 0, 0, 1, 16 / 9.0f);
     Stand(100, 10, 210);
+    const float paint[3] = {0.4f, 0.85f, 0.95f};
+    drawn.clear(); now_ += 16; tag.Take(person, who, false, now_, paint); tag.Draw(now_);
+    Check("the name in the colour that was picked, its shadow black", drawn.size() == 2 && !memcmp(drawn[1].colour, paint, 12) && !drawn[0].colour[0] && !drawn[0].colour[2]);
     int n = Show();
     Check("the name is drawn, with a shadow under it", n == 2 && drawn[0].text == who && drawn[1].text == who && drawn[0].colour[0] == 0 && drawn[1].colour[0] == 1);
     Check("signed up once, just under the hints", signs.size() == 1 && signs[0].second == 999 && sign_engine == engine);
@@ -292,6 +297,101 @@ static void TestTag() {
     Check("it costs under 0.3 ms a picture", ms < 0.3);
 }
 
+static Badge badge;
+static Lines say;
+static int ShowBox(DWORD late = 0) {
+    drawn.clear();
+    now_ += 16;
+    badge.Take(say, now_);
+    badge.Draw(now_ + late);
+    return (int)drawn.size();
+}
+static float Right(const Seen& s) { return s.box ? s.x + s.w : s.x + 10 * s.text.size() * s.scale; }
+static bool Inside() {
+    const Seen& b = drawn[0];
+    bool good = b.box > 0 && b.on16;
+    for (size_t i = 1; i < drawn.size(); i++) {
+        const Seen& s = drawn[i];
+        float low = s.box ? s.y + s.h : s.y + 32 * s.scale;
+        good &= s.on16 && s.x > b.x && s.y >= b.y && Right(s) < b.x + b.w && low < b.y + b.h;
+        if (i > 1 && s.y == drawn[i - 1].y && !drawn[i - 1].box) good &= s.x > Right(drawn[i - 1]);
+    }
+    return good;
+}
+static void TestBox() {
+    World();
+    size_t before = signs.size();
+    Screen(1920, 1080);
+    badge.Begin(&g);
+    say = {};
+    Check("BOX: nothing to say, nothing drawn", !ShowBox());
+    say.light = 2; wcscpy(say.name, L"Some Pal_9"); wcscpy(say.text, L"42 ms"); say.colour[0] = 0.5f; say.colour[1] = 0.76f; say.colour[2] = 1;
+    wcscpy(say.more[0], L"Connected for 5 min"); wcscpy(say.more[1], L"42 ms, 0.1% lost");
+    int n = ShowBox();
+    Check("a dark box, a light, the name and the time", n == 4 && drawn[0].box > 0.3f && drawn[0].box < 0.6f && !drawn[0].tint[0] && drawn[1].box > 0.9f && drawn[2].text == say.name && drawn[3].text == L"42 ms");
+    if (n != 4) { printf("     %d drawn\n%s", n, lines.c_str()); return; }
+    Check("signed up once, over the menus", signs.size() == before + 1 && signs.back().second == 1001);
+    Check("green light, the name in the friend's colour", drawn[1].tint[1] > 0.8f && drawn[1].tint[0] < 0.4f && drawn[2].colour[0] == 0.5f && drawn[2].colour[2] == 1);
+    Check("everything is inside the box and nothing overlaps", Inside());
+    Seen b = drawn[0];
+    printf("     %.0f by %.0f dots at %.0f, %.0f on 1920 by 1080, letters %.0f high\n", b.w, b.h, b.x, b.y, 32 * drawn[2].scale);
+    Check("small: under a half percent of the picture, in the top right corner", b.w * b.h < 0.005f * 1920 * 1080 && b.x + b.w > 1880 && b.x + b.w < 1920 && b.y > 10 && b.y < 40);
+    say.light = 4; ShowBox(); bool red = drawn[1].tint[0] > 0.8f && drawn[1].tint[1] < 0.4f;
+    say.light = 3; ShowBox(); bool yellow = drawn[1].tint[0] > 0.8f && drawn[1].tint[1] > 0.6f && drawn[1].tint[2] < 0.4f;
+    Check("yellow and red too", red && yellow);
+    say.light = 9; bool odd = !ShowBox(); say.light = 2;
+    Check("a light that does not exist: nothing", odd);
+    bool fits = true, corner = true;
+    static const int kSizes[][2] = {{640, 480}, {1280, 720}, {1920, 1080}, {2560, 1440}, {3440, 1440}, {1280, 1024}, {1024, 768}, {3840, 2160}};
+    for (auto& z : kSizes) for (int paused = 0; paused < 2; paused++) {
+        Screen(z[0], z[1]);
+        DWORD menu = New(0x100); D(menu + 0xB0) = 2; D(g.pause) = paused ? menu : 0;
+        int k = ShowBox();
+        float top = (float)((z[1] - (int)D(engine + 0x1D8)) / 2);
+        fits &= k == (paused ? 6 : 4) && Inside();
+        corner &= k && drawn[0].x >= 0 && drawn[0].x + drawn[0].w <= z[0] && drawn[0].y >= top;
+        D(g.pause) = 0;
+    }
+    Check("on 8 screen sizes, in the game and in the pause menu with more lines", fits && corner);
+    Screen(1920, 1080);
+    int covered = 0, others = 0;
+    DWORD box = New(0x100);
+    for (int i = 0; i < g.cover_count; i++) {
+        if (g.covers[i] == g.pause || g.covers[i] == g.ask) continue;
+        others++;
+        D(g.covers[i]) = box; D(box + 0xB0) = 2; bool gone = !ShowBox(); D(g.covers[i]) = 0; covered += gone;
+    }
+    Check("gone while any other menu is open", covered == others && others == 29 && ShowBox() == 4);
+    D(box + 0xB0) = 2; D(g.pause) = box; bool in_pause = badge.Paused() && ShowBox() == 6; D(g.ask) = box; bool asked = ShowBox() == 6; D(g.pause) = D(g.ask) = 0;
+    Check("there in the pause menu and beside its question", in_pause && asked && !badge.Paused());
+    W(scenes + 8) = Link(box); bool quiet = !ShowBox(); W(scenes + 8) = 0xFFFF;
+    Check("gone during a cutscene", quiet && ShowBox() == 4);
+    Check("gone when the game stopped telling", !ShowBox(1500));
+    D(engine_at) = 0; bool none = !ShowBox(); D(engine_at) = engine;
+    Check("no picture engine, nothing happens", none && ShowBox() == 4);
+    wcscpy(say.name, L"\u00D8rn\u00D8"); ShowBox();
+    Check("letters the font does not have are left out", drawn.size() == 4 && drawn[2].text == L"rn" && Inside());
+    say.name[0] = 0; wcscpy(say.text, L"Open, waiting for a friend");
+    Check("without a name: only the text", ShowBox() == 3 && drawn[2].text == say.text && Inside());
+    wcscpy(say.name, L"ABCDEFGHIJKLMNOPQRSTUVWXYZ012345"); wcscpy(say.text, L"no answer 12345 s"); ShowBox();
+    Check("the longest name still fits", drawn.size() == 4 && Inside() && drawn[0].x > 1920 / 2);
+    DWORD fonts_end = D(manager + 0x2C); D(manager + 0x2C) = D(manager + 0x28) + 4; D(fonts + 4) = 0;
+    Check("only icons loaded: no box", !ShowBox());
+    D(manager + 0x2C) = fonts_end; D(fonts + 4) = plain; now_ += 1100;
+    Check("and it comes back", ShowBox() == 4);
+    drawn.clear(); now_ = GetTickCount(); badge.Take(say, now_);
+    Check("called the way the game calls it, nothing is lost", CallsTag(signs.back().first) == 1 && drawn.size() == 4);
+    Check("the log says it once, without the name", Says("Status box: it is on the screen") && lines.find("Status box") == lines.rfind("Status box") && !Says("Pal") && !Says("ABCDEF"));
+    LARGE_INTEGER a, e, f;
+    QueryPerformanceFrequency(&f);
+    QueryPerformanceCounter(&a);
+    for (int i = 0; i < 2000; i++) ShowBox();
+    QueryPerformanceCounter(&e);
+    double ms = (e.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart / 2000;
+    printf("     one box costs %.3f ms\n", ms);
+    Check("it costs under 0.3 ms a picture", ms < 0.3);
+}
+
 static float Real(DWORD fn, const wchar_t* t, DWORD font) {
     float out;
     const wchar_t* end = t + wcslen(t);
@@ -305,6 +405,9 @@ static void TestReal(const wchar_t* exe) {
     DWORD slide = (DWORD)m - 0x400000;
     TagGame r;
     Check("everything is found in the real game", FindTag(slide, &r) && r.joint == 0x406D40 + slide && r.cover_count == 31);
+    int known = 0;
+    for (int i = 0; i < r.cover_count; i++) known += r.covers[i] == r.pause || r.covers[i] == r.ask;
+    Check("the pause menu and its question are two of the covers", known == 2);
     Check("not found with one byte moved", !FindTag(slide + 1, &r));
     FindTag(slide, &r);
 
@@ -348,6 +451,8 @@ static void TestReal(const wchar_t* exe) {
 
 int wmain(int n, wchar_t** a) {
     pool = (BYTE*)VirtualAlloc(0, 4 << 20, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    TestBox();
+    lines.clear();
     TestTag();
     if (n > 1) TestReal(a[1]);
     else printf("     give the path of LANoire.exe for the rest\n");

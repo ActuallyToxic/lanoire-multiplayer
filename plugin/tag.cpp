@@ -7,7 +7,7 @@
 
 static const DWORD kDraw = 0x2CC, kSkeleton = 0x1668, kReady = 0x1EC, kState = 0xB0;
 static const DWORD kFontLoaded = 0x79, kFont = 0x7C, kFontAlways = 0x78, kSpacing = 0x70, kSpacingJ = 0x74, kFontFile = 0x24;
-static const int kHead = 61, kUnderHints = 999;
+static const int kHead = 61, kUnderHints = 999, kOverMenus = 1001;
 
 struct alignas(16) Words {
     DWORD hold[4];
@@ -37,6 +37,10 @@ __asm__(".intel_syntax noprefix\n"
         ".att_syntax prefix\n");
 
 static Tag* g_tag;
+static Badge* g_badge;
+extern "C" __attribute__((force_align_arg_pointer)) void __cdecl DrawBadge() {
+    if (g_badge) g_badge->Draw(GetTickCount());
+}
 extern "C" __attribute__((force_align_arg_pointer)) void __cdecl DrawTag() {
     if (g_tag) g_tag->Draw(GetTickCount());
 }
@@ -71,6 +75,8 @@ bool FindTag(DWORD slide, TagGame* g) {
     g->fonts = 0x1526830 + slide;
     g->scenes = 0x1526664 + slide;
     g->language = 0x13F12AC + slide;
+    g->pause = 0x15267D4 + slide;
+    g->ask = 0x15268D0 + slide;
     g->sign = 0xD4CF80 + slide;
     g->width = 0xD51680 + slide;
     g->draw = 0xD65E00 + slide;
@@ -97,19 +103,21 @@ void Tag::Begin(const TagGame* g) {
     g_tag = this;
 }
 
-bool Tag::Sign() {
+static bool SignUp(const TagGame* game, DWORD* engine, void(__cdecl* draw)(), DWORD order) {
     DWORD now = Read(game->engine);
-    if (!now || now == engine) return now != 0;
+    if (!now || now == *engine) return now != 0;
     DWORD table = Read(now);
     if (table != game->tables[0] && table != game->tables[1]) return false;
-    ((void(__attribute__((thiscall))*)(DWORD, void(__cdecl*)(), DWORD))game->sign)(now, DrawTag, kUnderHints);
-    engine = now;
+    ((void(__attribute__((thiscall))*)(DWORD, void(__cdecl*)(), DWORD))game->sign)(now, draw, order);
+    *engine = now;
     return true;
 }
 
-void Tag::Take(DWORD who, const wchar_t* text, bool seated, DWORD now) {
+void Tag::Take(DWORD who, const wchar_t* text, bool seated, DWORD now, const float* colour) {
+    static const float kPlain[3] = {1, 0.93f, 0.76f};
     have = false;
-    if (!game || !who || !text || !*text || !Sign()) { person = 0; return; }
+    if (!game || !who || !text || !*text || !SignUp(game, &engine, DrawTag, kUnderHints)) { person = 0; return; }
+    memcpy(paint, colour ? colour : kPlain, sizeof paint);
     if (wcsncmp(given, text, 39)) {
         wcsncpy(given, text, 39);
         wcscpy(name, given);
@@ -133,8 +141,9 @@ void Tag::Take(DWORD who, const wchar_t* text, bool seated, DWORD now) {
     have = isfinite(head[0]) && isfinite(head[1]) && isfinite(head[2]);
 }
 
-bool Tag::Hidden() const {
+static bool Hidden(const TagGame* game, bool paused) {
     for (int i = 0; i < game->cover_count; i++) {
+        if (paused && (game->covers[i] == game->pause || game->covers[i] == game->ask)) continue;
         DWORD o = Read(game->covers[i]);
         if (o && Read(o + kState)) return true;
     }
@@ -163,26 +172,37 @@ static bool Fits(DWORD font, const wchar_t* text) {
 }
 static DWORD FontOf(DWORD owner) { return owner && Byte(owner + kFontLoaded) == 1 ? Read(owner + kFont) : 0; }
 
-bool Tag::Face(DWORD now) {
+static bool FindFont(const TagGame* game, const wchar_t* text, DWORD* owner_, DWORD* font_, DWORD* looked, DWORD now, bool* any_) {
+    DWORD &owner = *owner_, &font = *font_;
     DWORD m = Read(game->screens), first = m ? Read(m + 0x28) : 0, end = m ? Read(m + 0x2C) : 0, f = Read(game->fonts), plain = f ? Read(f + 4) : 0;
     bool still = false;
     if (end - first > 4 * 256) end = first;
     for (DWORD a = first; owner && a < end; a += 4) still |= Read(a) == owner && FontOf(owner) == font;
-    if (still) return true;
-    if (looked && now - looked < 1000 && (!font || (!owner && font == plain))) return font != 0;
-    looked = now ? now : 1;
+    if (still) return false;
+    if (*looked && now - *looked < 1000 && (!font || (!owner && font == plain))) return false;
+    *looked = now ? now : 1;
     DWORD layer = Read(game->subtitles), label = layer ? Linked(game->links, Read(layer + 0xD0)) : 0, liked = label ? Linked(game->links, Read(label + 0xB4)) : 0;
-    DWORD had = font;
     int best = 0;
     bool any = plain && Fits(plain, L"aenot");
     font = owner = 0;
     for (DWORD a = first; a < end; a += 4) {
         DWORD o = Read(a), is = FontOf(o);
         int score = 1 + (Byte(o + kFontAlways) == 1 ? 2 : 0) + (o == liked ? 4 : 0);
-        if (is && is != plain && score > best && Fits(is, name)) { best = score; owner = o; font = is; }
+        if (is && is != plain && score > best && Fits(is, text)) { best = score; owner = o; font = is; }
         any |= is && Fits(is, L"aenot");
     }
-    if (!font && plain && Fits(plain, name)) font = plain;
+    if (!font && plain && Fits(plain, text)) font = plain;
+    *any_ = any;
+    return true;
+}
+static void Spacing(const TagGame* game, DWORD owner, DWORD font) {
+    if (owner) *(DWORD*)(font + 0x28) = Read(owner + (Read(game->language) == 4 ? kSpacingJ : kSpacing));
+}
+
+bool Tag::Face(DWORD now) {
+    DWORD had = font;
+    bool any = false;
+    if (!FindFont(game, name, &owner, &font, &looked, now, &any)) return font != 0;
     if (font && font != had) {
         char file[80] = "the game's plain one";
         DWORD t = owner ? Read(owner + kFontFile) : 0, n = owner ? Read(owner + kFontFile + 4) & 0xFFFF : 0;
@@ -206,7 +226,7 @@ void Tag::Draw(DWORD now) {
     bool was = up;
     up = false;
     if (!have || now - taken > 250 || !engine || Read(game->engine) != engine) return;
-    if (Hidden() || !Face(now)) return;
+    if (Hidden(game, false) || !Face(now)) return;
     DWORD eye = Read(game->camera);
     float x, y;
     if (!eye || !Read(eye + 0xEC) || !OnScreen((const float*)(eye + 0x10), (const float*)(eye + 0x50), head, &x, &y)) return;
@@ -216,7 +236,7 @@ void Tag::Draw(DWORD now) {
     const float* from = (const float*)(eye + 0xC0);
     float far_ = sqrtf((from[0] - head[0]) * (from[0] - head[0]) + (from[1] - head[1]) * (from[1] - head[1]) + (from[2] - head[2]) * (from[2] - head[2]));
     float away = far_ < 10 ? 0 : far_ > 90 ? 1 : (far_ - 10) / 80, line = high * (0.028f - 0.008f * away);
-    if (owner) *(DWORD*)(font + 0x28) = Read(owner + (Read(game->language) == 4 ? kSpacingJ : kSpacing));
+    Spacing(game, owner, font);
 
     Words t = {};
     t.hold[0] = t.hold[1] = 0xFFFFFFFF;
@@ -238,9 +258,7 @@ void Tag::Draw(DWORD now) {
     t.x = left + edge;
     t.y = up_ + edge;
     draw(engine, &t);
-    t.colour[0] = 1;
-    t.colour[1] = 0.93f;
-    t.colour[2] = 0.76f;
+    memcpy(t.colour, paint, sizeof paint);
     t.colour[3] = 1 - 0.3f * away;
     t.x = left;
     t.y = up_;
@@ -258,4 +276,114 @@ void Tag::Result() {
     if (game && told_up) Log("  the name tag was on the screen for %.0f s", shown / 1000.0);
     shown = 0;
     told_up = told_font = false;
+}
+
+void Badge::Begin(const TagGame* g) {
+    memset(this, 0, sizeof *this);
+    game = g;
+    g_badge = this;
+}
+bool Badge::Paused() const {
+    DWORD o = game ? Read(game->pause) : 0;
+    return o && Read(o + kState);
+}
+void Badge::Take(const Lines& l, DWORD now) {
+    if (!game || !SignUp(game, &engine, DrawBadge, kOverMenus)) { lines.light = 0; return; }
+    lines = l;
+    taken = now;
+}
+
+struct Pen {
+    const TagGame* game;
+    DWORD engine, font;
+    float line;
+    Words t;
+    void Box(float x, float y, float w, float h, const float* colour, float strength) {
+        static const wchar_t kNothing[] = L" ";
+        Start(kNothing, 1, x, y, w, h);
+        memcpy(t.box, colour, 12);
+        memcpy(t.box_light, colour, 12);
+        t.box[3] = t.box_light[3] = strength;
+        Do();
+    }
+    void Text(const wchar_t* text, int n, float x, float y, float w, const float* colour, float strength) {
+        if (!n) return;
+        Start(text, n, x, y, w, 2 * line);
+        memcpy(t.colour, colour, 12);
+        t.colour[3] = strength;
+        Do();
+    }
+private:
+    void Start(const wchar_t* text, int n, float x, float y, float w, float h) {
+        memset(&t, 0, sizeof t);
+        t.hold[0] = t.hold[1] = 0xFFFFFFFF;
+        t.font = font;
+        t.text = text;
+        t.length = (WORD)n;
+        t.room = (WORD)(n + 1);
+        t.fade = 1;
+        t.scale = line / Tall(font);
+        t.x = x;
+        t.y = y;
+        t.w = w;
+        t.h = h;
+    }
+    void Do() { ((void(__attribute__((thiscall))*)(DWORD, Words*))game->draw)(engine, &t); }
+};
+
+void Badge::Measure(Row* r, const wchar_t* from, DWORD now) {
+    if (r->font == font && !wcscmp(r->from, from) && now - r->made < 1000) return;
+    lstrcpynW(r->from, from, 64);
+    r->font = font;
+    r->made = now;
+    r->n = 0;
+    for (const wchar_t* c = r->from; *c; c++) {
+        const wchar_t one[2] = {*c, 0};
+        if (*c == L' ' || Fits(font, one)) r->kept[r->n++] = *c;
+    }
+    r->kept[r->n] = 0;
+    float w = r->n ? TagWidth(game->width, r->kept, r->kept + r->n, font) / Tall(font) : 0;
+    r->wide = w > 0 && w < 1000 ? w : 0;
+}
+void Badge::Draw(DWORD now) {
+    static const float kLights[5][3] = {{0, 0, 0}, {0.65f, 0.65f, 0.65f}, {0.30f, 0.85f, 0.35f}, {1, 0.80f, 0.20f}, {0.95f, 0.25f, 0.22f}};
+    static const float kBlack[3] = {0, 0, 0}, kPale[3] = {0.88f, 0.88f, 0.86f};
+    up = false;
+    if (lines.light <= 0 || lines.light > 4 || now - taken > 1000 || !engine || Read(game->engine) != engine) return;
+    bool any, paused = Paused();
+    if (Hidden(game, paused)) return;
+    FindFont(game, L"aenot 0123456789", &owner, &font, &looked, now, &any);
+    if (!font) return;
+    float wide = (float)(int)Read(engine + 0x1D4), high = (float)(int)Read(engine + 0x1D8), all = (float)(int)Read(engine + 0x1A44);
+    if (wide < 320 || high < 200 || wide > 20000 || high > 20000) return;
+    Spacing(game, owner, font);
+    float top = Byte(engine + 0xBA8) && all > high ? floorf((all - high) / 2) : 0, line = high * 0.0175f < 12 ? 12 : high * 0.0175f;
+    Pen p = {};
+    p.game = game;
+    p.engine = engine;
+    p.font = font;
+    p.line = line;
+    int more = 0;
+    while (paused && more < 4 && lines.more[more][0]) more++;
+    float pad = floorf(line * 0.5f), dot = floorf(line * 0.55f), lead = pad + dot + pad, space = line * 0.35f;
+    Measure(&rows[0], lines.name, now);
+    Measure(&rows[1], lines.text, now);
+    float name = rows[0].n ? rows[0].wide * line + space : 0, size = name + rows[1].wide * line;
+    for (int i = 0; i < more; i++) {
+        Measure(&rows[2 + i], lines.more[i], now);
+        if (rows[2 + i].wide * line > size) size = rows[2 + i].wide * line;
+    }
+    float w = floorf(lead + size + pad), h = floorf(line * 1.25f * (float)(1 + more) + pad), x = floorf(wide - w - wide * 0.012f), y = floorf(top + high * 0.02f);
+    if (!(size > 0) || x < 0) return;
+    p.Box(x, y, w, h, kBlack, 0.45f);
+    float row = y + floorf(pad / 2 + line * 0.125f);
+    p.Box(x + pad, row + floorf((line - dot) / 2), dot, dot, kLights[lines.light], 0.95f);
+    p.Text(rows[0].kept, rows[0].n, x + lead, row, wide, lines.colour, 0.95f);
+    p.Text(rows[1].kept, rows[1].n, x + lead + name, row, wide, kPale, 0.9f);
+    for (int i = 0; i < more; i++) p.Text(rows[2 + i].kept, rows[2 + i].n, x + lead, row + line * 1.25f * (float)(i + 1), wide, kPale, 0.8f);
+    up = true;
+    if (!told) {
+        told = true;
+        Log("Status box: it is on the screen");
+    }
 }

@@ -5,11 +5,15 @@
 enum { KEY_OPEN = 8 };
 enum Act { ACT_NONE, ACT_OPEN, ACT_INVITE, ACT_JOIN, ACT_END, ACT_LOOKS };
 enum Stage { ALONE, WAITING, JOINING, PLAYING };
+enum News { NEWS_NONE, NEWS_LEFT, NEWS_LOST, NEWS_SHUT, NEWS_VERSION };
 
 struct Party {
     Together both;
     Invites* steam;
     bool open;
+    int news;
+    SteamId news_who;
+    DWORD news_at, time;
     void Begin(const Game& g, const Legs& legs, const Looks& looks);
     void Direct(Role r, const Link& l, DWORD now);
     void Frame(DWORD now, int keys, bool front, DWORD away);
@@ -22,6 +26,7 @@ private:
     void TakeJoin(DWORD now);
     void TakeKnocks(DWORD now);
     bool Over(DWORD now);
+    void Tell(int what, SteamId who, DWORD now);
     bool Silent(DWORD now) const;
     Game game;
     Legs legs;
