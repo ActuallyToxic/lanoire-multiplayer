@@ -5,6 +5,7 @@
 #include "follow.h"
 #include "hello.h"
 #include "ride.h"
+#include "street.h"
 
 enum Role { NOBODY = 0, HOST = 1, GUEST = 2 };
 enum { KEY_END = 1, KEY_LOOKS = 2, KEY_HANDS = 4, KEY_CAR = 16 };
@@ -24,6 +25,7 @@ struct Together {
     DWORD sent, count, bodies;
     const Clock* clock;        // stays the same between two starts. 0: the time of day is not shared
     Ride* ride;                // the same. 0: cars are not shared
+    Street* street;            // the same. 0: traffic and people are not shared
     int clocks;                // how often this game's time was set
 private:
     static bool GotBody(void* me, const BYTE* data, int size, DWORD now);
@@ -32,6 +34,7 @@ private:
     void Time(DWORD player, DWORD now);
     void Guard(DWORD partner);
     bool Cars(bool me, bool there, DWORD player, DWORD partner, bool key, DWORD now);
+    void Town(bool with, DWORD player, DWORD now);
     void Numbers(DWORD now);
     void Finish(DWORD now);
     Legs legs;

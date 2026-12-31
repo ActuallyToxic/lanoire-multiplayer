@@ -94,7 +94,7 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 **How a car moves (READ, not tried in the game yet):**
 | In `VehicleInstance` | What |
 |---|---|
-| `+0x115C` | its body, `hkpRigidBody`. `+0x110` position, `+0x1A0` speed, `+0x1B0` spin, `+0xD8` kind of motion (7 cannot move, 4 has no gravity and keeps its speed, see below), `+8` is 0 when it is not in the physics world |
+| `+0x115C` | its body, `hkpRigidBody`. `+0x110` position, `+0x1A0` speed, `+0x1B0` spin, `+0xD8` kind of motion (7 cannot move, 6 has no gravity and keeps its speed, see below), `+8` is 0 when it is not in the physics world |
 | `+0x134C` | its wheels and engine, `CarDynamicsInstance`. `+0x754` speed as one number |
 | `+0x12D0`, `+0x12D4`, `+0x12D8`, `+0x12DC` | gas, brake, handbrake, steering. THEORY, from how the driving code fills them. For a car without a driver the game does not use them |
 
@@ -105,8 +105,17 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 | `0xE5FAE0` | tells wheels and engine about the new speed. The game calls it after every change | stack: `CarDynamicsInstance`. Cleans the stack |
 | `0xB45BA0` | gives a car a speed in the direction it goes, does all three steps itself | `ecx` car, stack: metres a second |
 
-**A car without gravity:** near the player the game often gives our car kind of motion 4 (TESTED, both logs of run 5, while driving and standing). In Havok, the physics the game uses, 4 is a body that only follows the speed it is given: no gravity, no ground.
-So the height and the slope have to be given too, and a speed of 0 when it should stand. When and why the game changes it is not known yet.
+**Simple and full physics (READ, checked with the numbers in both logs of run 5):** every car has two ways to move. The number is at `VehicleInstance +0x10DE`.
+
+| `+0x10DE` | What | Kind of motion |
+|---|---|---|
+| 2 | simple: it only follows the speed it is given. No gravity, no ground, nothing can push it. The game uses it where the street around the car is not loaded | 6 |
+| 0 | full: weight, springs, wheels | asked for as 1. The logs show 4 then, a body with weight (THEORY: the physics library picks 4 by the shape) |
+
+- `0xB46560` changes it: `eax` = pointer to the number, `esi` = car. `0xB4AE40` does that by itself every frame: full when the street is loaded there (`+0x1158` bit 2), simple when it is not.
+- `0xB470F0` keeps a car simple: `eax` = car, `cl` = 1. The mark is `+0x135B` bit 1. `cl` = 0 lets it go again. The game does this itself for scenes.
+- A simple car needs its height and slope given too, and a speed of 0 when it should stand.
+- **We had these two the wrong way round until 2026-12-30:** the notes said 4 is the one without gravity. So the height was given to the car with weight and not to the one without.
 
 **Pedals (READ):** method 15 of `CarDynamicsInstance` (`0xE52390`) takes the pedals and fills these. For a car without a driver it gets nothing and leaves them as they are.
 `+0x24` steering, `+0x28` gas, `+0x2C` how fast the gas works, `+0x30` brake from 0 to 1, `+0x22` = 1 parked with the hand brake on. `+0x21` does nearly the same. Gas over 0.15 or brake over 0.5 takes both off.
@@ -250,6 +259,41 @@ Steps 2 to 4 are skipped while the game window is not active (THEORY, from a yes
 | Generate a partner | `0x7A9800`, calls `0xA39BF0` with `PlayableCharacterManager` in edi and 0 in ecx | a body for the second player |
 
 The list also has a police car, god mode, time of day, weather and "always incognito". All of it is untested in the game.
+
+## The street: cars and people (READ, used by `plugin/street.cpp`, not tried in the game yet)
+The first bytes of all of these are compared with the program before anything is called.
+
+| Where | What |
+|---|---|
+| `VehicleManager` (`0x1526530`) `+0x1EC`, `+0x1FC`, `+0x20C` | lists: free cars, cars in use, cars in the world. The end of each is 4 further |
+| `VehicleInstance +0x1356` | how many use it. Not 0: the game does not take it away |
+| `VehicleInstance +0x1348`, `+0x19C4`, `+0x19C6` bit 0x20 | its parking spot, its colour, is it in the world |
+| `VehicleInstance +0x11D0`, 36 bytes a seat | the first 10 bytes are the look of who should sit there. The person is only made when the car is close |
+| `PedestrianManager` (`0x15265F0`) `+0x14` to `+0x18` | people in the world |
+| `PedestrianManager +0xC4` | 0: everybody nobody uses is taken away and nobody new comes. Looked at every frame (`0x5839AC`) |
+| `0x15266C8` `+0x1C` to `+0x20` | all heads, name at `+0xC` |
+| `0x15267C4` | the queue for loading a kind of car |
+| `0x152696C` `+0x68`, `+0x6C` | how many kinds of car and how many cars may be there |
+
+The game had at most 75 cars and 100 people at a time (TESTED, log of run 5).
+
+| Function | What it does | How it is called |
+|---|---|---|
+| `0xA589B0` | street traffic on or off | `al`, stack: `TrafficManager` |
+| `0xA58A40` | takes the parked cars away | stack: `TrafficManager` |
+| `0xA4F010` | buses on or off | `edi` = `BusManager`, stack: 0 |
+| `0xA6F640` | loads a kind of car | `ecx` = the kind, stack: queue, 0xC, a spot that is no spot, -1.0 |
+| `0xB5B3E0` | takes a free car and makes it that kind. 0 when there is none | `eax` = `VehicleManager`, stack: the kind |
+| `0xB4C7E0`, `0xB46730`, `0xB44130` | paints it, puts it in the world, shuts its doors | `esi` = car. The second: `ecx` = matrix, stack: car, 0 |
+| `0xB47020` | uses a car, or stops using it | `eax` = car, stack: 1 or 0 |
+| `0xA5E4D0` | makes the people whose looks are in the seats | stack: car, 0 |
+| `0xB447B0` | everybody out of a car. People of the street are taken away | `edx` = car, stack: 1 |
+| `0x5853B0`, `0x5862B0` | makes a person of the street, takes one away | see `plugin/street.cpp` |
+| `0x57F0F0`, `0x57EC40` | reads somebody's look, clears a look | stack: where to, `Actor`. The second: `ecx` |
+| `0x52AD10` | uses a person, or stops using them | `eax` = `Actor`, `dl` = 1 or 0 |
+
+**What people want to do:** every kind of behaviour has a table, and the third method in it answers "do you want to run?". Each frame `0x67DB90` asks them in order and starts the first that says yes.
+There are 44 kinds. For the people who come from the friend's street, 39 of them say no: all but being dead, standing around, partner, player and scripted ones. The rest of the game is not changed.
 
 ## Pieces multiplayer could use
 The game's missions already do these things, so a mod may be able to call them. Fields are READ, using them is THEORY.

@@ -9,7 +9,7 @@ bool Together::GotBody(void* me, const BYTE* data, int size, DWORD now) {
     Body b;
     if (!Unpack(data, size, &b)) {
         int time = UnpackClock(data, size);
-        if (time < 0) return t.follow.TakeTrick(data, size) || (t.ride && t.ride->game && t.ride->Take(data, size));
+        if (time < 0) return t.follow.TakeTrick(data, size) || (t.ride && t.ride->game && t.ride->Take(data, size)) || (t.street && t.street->game && t.role == GUEST && t.street->Take(data, size));
         if (t.role == GUEST) t.their_time = time;
         return true;
     }
@@ -20,9 +20,12 @@ bool Together::GotBody(void* me, const BYTE* data, int size, DWORD now) {
 void Together::Start(Role r, const Link& l, const Game& g, const Legs& le, const Looks& lo, DWORD now) {
     const Clock* keep = clock;
     Ride* cars = ride;
+    Street* town = street;
     memset(this, 0, sizeof *this);
     clock = keep;
     ride = cars;
+    street = town;
+    if (street) street->Start();
     if (ride) ride->Start(g);
     their_time = -1;
     awake = time_sent = now;
@@ -149,6 +152,18 @@ bool Together::Cars(bool me, bool there, DWORD player, DWORD partner, bool key, 
     return ride->Frame(me ? player : 0, there ? partner : 0, now - awake >= 3000, !follow.partner, foot, key, left);
 }
 
+void Together::Town(bool with, DWORD player, DWORD now) {
+    if (!street || !street->game) return;
+    const Mirror& m = follow.mirror;
+    const float* them = m.any && m.Quiet(now) < 3000 ? m.last : 0;
+    if (!with) { street->Drop(hands_off ? "by F9" : "your friend is gone"); return; }
+    if (role == HOST) {
+        if (player && hello.open && now - awake >= 1000) street->Say(hello.link, player, them, ride);
+    } else {
+        street->Show(player, them, ride, now - awake >= 3000);
+    }
+}
+
 void Together::Numbers(DWORD now) {
     double all = (now - start) / 1000.0;
     Log("  %.0f s: friend silent for %.1f s in all, this game stood still %lu times, %.1f s in all, %.1f s of that out of its window", all, quiet_ms / 1000.0,
@@ -157,6 +172,7 @@ void Together::Numbers(DWORD now) {
     if (hello.bad || hello.link.strangers) Log("  not understood %lu, from strangers %lu", hello.bad, hello.link.strangers);
     follow.Numbers();
     if (ride) ride->Numbers();
+    if (street && street->game) street->Numbers();
 }
 
 void Together::Finish(DWORD now) {
@@ -209,6 +225,7 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
     if (keys & KEY_END) {
         if (follow.partner) follow.End(there && partner == follow.partner);
         if (ride) ride->Drop(me ? player : 0, there ? partner : 0, "it ended");
+        if (street && street->game) street->Drop("it ended");
         if (in_car) Hold(0);
         in_car = false;
         Guard(0);
@@ -247,6 +264,7 @@ void Together::Frame(DWORD now, int keys, bool front, DWORD away) {
     Guard(there && with ? partner : 0);
 
     bool cars = Cars(me, there, player, partner, keys & KEY_CAR, now);
+    Town(with, me ? player : 0, now);
     if (cars) {
         if (follow.partner) follow.End(there && partner == follow.partner);
         Hold(partner);

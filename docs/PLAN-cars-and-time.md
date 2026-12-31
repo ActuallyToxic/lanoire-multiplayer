@@ -99,6 +99,32 @@ Fixed the same day. Also new:
 - **Traffic.** When your friend's car is more than 1.5 m behind for almost half a second, the nearest street car within 7 m is taken off the street. It is never a car somebody sits in or uses, a story car, or one whose
   driver the game needs. If there is none and it is still held up after 0.8 seconds, the car is put past what is in the way. The spot where their car is put is cleared the same way.
 
+**Fourth version, 2026-12-30, NOT TESTED in the game:**
+- **The car that rose and sank.** We had the game's two kinds of physics the wrong way round, see "Simple and full physics" in [MAP.md](MAP.md). Your friend's car is kept in the simple one now, with the game's own switch, as long
+  as they drive it. It then goes exactly where theirs is, up and down too, and nothing on your street can push it. When they get out it has its weight back.
+- **The same car on both PCs.** Every car of the shared street has a number, and the message says which one your friend sits in. See below.
+
+## The same street
+**Built 2026-12-30, NOT TESTED in the game.** Source: `plugin/street.cpp`, tests with two made-up cities in `plugin/test_street.cpp`.
+
+The host's street is the real one. The guest sees a copy of it.
+
+| | |
+|---|---|
+| **When** | The guest is closer than 120 m to the host. Over 170 m away the guest has their own street again. In between nothing changes |
+| **On the guest's PC** | Its own traffic, parked cars, buses and people go. The host's come: the same kind, the same colour, the same driver, the same people |
+| **What is sent** | Cars within 250 m and people within 130 m of the guest. A moving car 10 times a second, a person 5 times, what stands still every 2 seconds. About 11 KB a second with 75 cars and 100 people |
+| **The guest takes a car from the street** | On the host's PC the driver is out of that very car, and the partner sits in it |
+| **The host takes one** | The guest sees them in that very car |
+| **Somebody is run over on the host's street** | They lie on the guest's too, and get up again |
+| **It ends** | Leave, F9, a lost connection or 5 seconds of silence: the copies go, and the guest's own street comes back |
+
+In the test: cars 0.15 m off on average, people 0.32 m, nothing twice, nothing left over after two and a half minutes of coming and going with every tenth message lost.
+
+**Switch it off:** put an empty file named `secondbadge-no-street.txt` in the `plugins` folder. For finding out if a crash comes from this part.
+
+**Not shared yet:** trolleys, small events on the street, street cases, damage, lights and sirens. Somebody the guest runs over is only down on the guest's PC. People who sit on a bench on the host's PC stand on the guest's.
+
 ### Rehearsal alone
 **Not a step of the plan.** Every test in the game is done by two connected players, from start to end (decided 2026-12-30). This stays in only for looking into one single mistake.
 It goes through everything except the internet. Needs a partner, in free roam.
@@ -128,7 +154,6 @@ If something looks wrong, **F9** lets the partner go, and F9 again goes on, with
 First the plugin compares the numbers in the car's body with the real movement. If they do not fit, it moves nothing.
 
 ### Not known yet
-- If a parked car lets itself be moved. The log has its "kind of motion", 7 would be fixed.
 - If the game gives a story car while its own case does not want one.
 - If the camera is fine for a player who does not sit at the wheel.
 - If the front wheels turn and the engine sounds right when nobody uses the pedals.

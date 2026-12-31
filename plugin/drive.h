@@ -4,6 +4,7 @@
 struct DriveGame {
     DWORD place, speed, tell;
     DWORD cars_ptr;
+    DWORD lock, wake;
 };
 bool FindDrive(DWORD slide, DriveGame* g);
 
@@ -41,6 +42,8 @@ bool Floats(DWORD body);
 Want Stay(const float* matrix);
 Push Steer(const DriveGame& g, DWORD car, DWORD body, const Want& w, float sign, bool* moved);
 void Halt(const DriveGame& g, DWORD car);
+bool OnRails(DWORD car);
+void Rails(const DriveGame& g, DWORD car, bool on);
 
 struct Drive {
     enum { NOTHING, RECORD, SETTLE, PLAY } doing;

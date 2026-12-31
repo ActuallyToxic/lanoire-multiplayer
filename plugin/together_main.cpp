@@ -16,6 +16,7 @@
 #include "menu.h"
 #include "name.h"
 #include "party.h"
+#include "street.h"
 #include "support.h"
 #include "watch.h"
 
@@ -30,6 +31,8 @@ static Clock g_clock;
 static EventPlaces g_places;
 static RideGame g_cars;
 static Ride g_ride;
+static StreetGame g_town;
+static Street g_street;
 static Drive g_drive;
 static Alone g_alone;
 static bool g_can_drive;
@@ -117,6 +120,16 @@ void Start() {
     g_can_drive = FindRide((DWORD)GetModuleHandleW(0) - 0x400000, &g_cars);
     if (g_can_drive) { g_ride.game = &g_cars; g_party.both.ride = &g_ride; }
     else Log("The car functions were not found, so cars are not shared and F6 does nothing");
+    static const Numbered kNumbers = {&g_street, [](void* s, DWORD car) { return ((Street*)s)->NumberOf(car); }, [](void* s, WORD number) { return ((Street*)s)->Give(number); }};
+    wchar_t off[MAX_PATH];
+    lstrcpynW(off, LogFolder(), MAX_PATH - 40);
+    lstrcatW(off, L"secondbadge-no-street.txt");
+    if (GetFileAttributesW(off) != INVALID_FILE_ATTRIBUTES) Log("secondbadge-no-street.txt is there, so traffic and people are not shared");
+    else if (g_can_drive && FindStreet((DWORD)GetModuleHandleW(0) - 0x400000, &g_cars, g_legs, &g_town) && TakeCalm((DWORD)GetModuleHandleW(0) - 0x400000)) {
+        g_street.game = &g_town;
+        g_party.both.street = &g_street;
+        g_ride.numbers = &kNumbers;
+    } else Log("The street functions were not found, so traffic and people are not shared");
     g_steam = (void(__cdecl*)()) * slot;
     if (!TakeHold() || !SwapOne(slot, (void*)SteamHook)) { Log("Could not swap the entry. Doing nothing."); return; }
     if (can_leave) GuardFront(g_window, SteamHook);

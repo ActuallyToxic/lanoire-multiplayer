@@ -13,7 +13,10 @@ bool FindDrive(DWORD slide, DriveGame* g) {
     static const BYTE kPlace[11] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x83, 0xEC, 0x4C, 0x0F, 0x28};
     static const BYTE kSet[12] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x83, 0xEC, 0x1C, 0xF3, 0x0F, 0x10};
     static const BYTE kTell[13] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x83, 0xEC, 0x34, 0x53, 0x8B, 0x5D, 0x08};
-    *g = {0xB44470 + slide, 0xE25930 + slide, 0xE5FAE0 + slide, 0x1526530 + slide};
+    static const BYTE kLock[16] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8, 0x51, 0x56, 0x8B, 0xF0, 0x8A, 0x86, 0x5B, 0x13, 0x00, 0x00};
+    static const BYTE kWake[16] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x80, 0xA6, 0x58, 0x11, 0x00, 0x00, 0xFB, 0x83, 0xEC, 0x1C};
+    *g = {0xB44470 + slide, 0xE25930 + slide, 0xE5FAE0 + slide, 0x1526530 + slide, 0xB470F0 + slide, 0xB46560 + slide};
+    if (memcmp((void*)g->lock, kLock, sizeof kLock) || memcmp((void*)g->wake, kWake, sizeof kWake)) return false;
     return !memcmp((void*)g->place, kPlace, sizeof kPlace) && !memcmp((void*)g->speed, kSet, sizeof kSet) && !memcmp((void*)g->tell, kTell, sizeof kTell);
 }
 
@@ -116,7 +119,20 @@ DWORD CarOf(DWORD person) {
     return car && Is(car, "VehicleInstance") ? car : 0;
 }
 
-bool Floats(DWORD body) { return (Read(body + kKind) & 0xFF) == 4; }
+bool Floats(DWORD body) { return (Read(body + kKind) & 0xFF) == 6; }
+static __attribute__((noinline)) void CallLock(DWORD fn, DWORD car, DWORD on) {
+    __asm__ volatile("call *%%edx" : "+a"(car), "+c"(on), "+d"(fn) : : "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7");
+}
+static __attribute__((noinline)) void CallWake(DWORD fn, DWORD car, const BYTE* how) {
+    __asm__ volatile("call *%%edx" : "+a"(how), "+d"(fn) : "S"(car) : "ecx", "memory", "cc", "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7");
+}
+bool OnRails(DWORD car) { return Read(car + 0x135B) & 1; }
+void Rails(const DriveGame& g, DWORD car, bool on) {
+    if (!g.lock || OnRails(car) == on || !BodyOfCar(car)) return;
+    alignas(4) const BYTE full[4] = {};
+    CallLock(g.lock, car, on);
+    if (!on) CallWake(g.wake, car, full);
+}
 Want Stay(const float* m) {
     Want w = {{m[12], m[13], m[14]}, {}, Heading(m), 0, {m[4], m[5], m[6]}};
     return w;

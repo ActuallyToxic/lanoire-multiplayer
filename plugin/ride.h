@@ -11,6 +11,7 @@ struct CarWord {
     char type[kTypeSize];
     float pedals[4];
     bool hand;
+    WORD number;
 };
 const int kCarSize = 88;
 const BYTE kParked = 4;
@@ -25,9 +26,18 @@ struct RideGame {
     double (*clock)();
 };
 bool FindRide(DWORD slide, RideGame* g);
+void HandBrake(DWORD car);
+void TakeDriver(const RideGame& g, DWORD car);
+
+struct Numbered {
+    void* me;
+    WORD (*of)(void* me, DWORD car);
+    DWORD (*give)(void* me, WORD number);
+};
 
 struct Ride {
     const RideGame* game;
+    const Numbered* numbers;
     DWORD who;
     void Start(const Game& people);
     bool Take(const BYTE* data, int size);
@@ -42,6 +52,8 @@ struct Ride {
     float sign;
     double steered, rode, along;
     float stood, slid, hopped, high, worst;
+    bool Moves(DWORD v) const { return v && v == car && ((who && !seat) || settle || leave_at); }
+    bool Holds(DWORD v) const { return v && (v == mine || (v == car && (who || settle || leave_at))); }
 private:
     DWORD Pick(const float* me, DWORD in, const float* at, const char* type, bool same, float* score);
     bool Story(DWORD v);
@@ -87,6 +99,6 @@ private:
     bool fetch_typed;
     float seen[3];
     bool have_seen;
-    DWORD floating;
+    DWORD floating, railed;
     struct { int all, people, game, body, side, yours; } near_;
 };

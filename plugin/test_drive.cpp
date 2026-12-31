@@ -77,7 +77,7 @@ static void World() {
     D(person + 0x1CD4) = 1; D(person + 0x18C) = sitting;
     manager = New(0x220); manager_at = New(4); list = New(8);
     D(manager_at) = manager; D(list) = car; D(manager + 0x20C) = list; D(manager + 0x210) = list + 4;
-    g = {(DWORD)FakePlace, (DWORD)FakeSpeed, (DWORD)FakeTell, manager_at};
+    g = {(DWORD)FakePlace, (DWORD)FakeSpeed, (DWORD)FakeTell, manager_at, 0, 0};
     Turn(0.3f);
 }
 static void Frame(float dt, bool key = false) {

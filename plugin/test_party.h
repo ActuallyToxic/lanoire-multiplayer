@@ -45,7 +45,7 @@ static const char* __attribute__((thiscall)) Theirs(void*, SteamId w, const char
     return s.c_str();
 }
 static bool __attribute__((thiscall)) Invited(void*, SteamId w, const char* text) {
-    if (no_invite || strcmp(text, "+secondbadge 2")) return false;
+    if (no_invite || strcmp(text, "+secondbadge 3")) return false;
     invited[who] = w;
     return true;
 }

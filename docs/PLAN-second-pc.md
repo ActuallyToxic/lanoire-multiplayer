@@ -31,7 +31,7 @@ What this means:
 - No third body is needed for the second player. That was test 7 of the true multiplayer plan.
 - The guest replaces the computer's partner. What the case makes the partner do by itself (hints, driving, talk) must stop or
   be passed on. Not solved yet, so start in free roam.
-- Traffic, people and the case are not shared yet. Each PC has its own.
+- The case is not shared yet. Each PC has its own. Traffic and people are shared near the host (built 2026-12-30, NOT TESTED in the game).
 - Both can go anywhere in the city. Up to 300 metres away your friend is seen walking. Further out the partner is only moved along with them, about once a second (built 2026-12-30, NOT TESTED in the game).
 
 ### Two ways to make the guest the partner
@@ -276,7 +276,7 @@ In the log: "gets out of the car by himself", "stands in the way of your friend'
 | Where the partner is | 0.04 to 0.06 m off standing, 0.10 walking, 0.15 to 0.20 running. Holding him on the spot every frame works (TESTED) |
 | He slides (said) | We moved him 59% of the way on the host's PC and 68% on the guest's, so his own legs did little. In run 4, without being moved, they kept up. THEORY: being moved takes his own step away |
 | He looks the wrong way (said) | The way your friend looks was sent all along and used by nobody |
-| The friend's car slides, rises about a metre and sinks into the road (said) | Its body was in a kind of motion without gravity, 4, on both PCs most of the time. Our rule for the height only worked when it was over 0.4 m off, and nothing slowed it down again. The same rule on a made-up car without gravity gives the same thing: 0.43 m up, 0.43 m down, for ever. When it stood still we left it alone, and such a body keeps the last bit of speed it had |
+| The friend's car slides, rises about a metre and sinks into the road (said) | Our rule for the height was made for a car without gravity, but it was used on the ones with weight, and not on the ones without (kind of motion 4 has weight, 6 has none, found later the same day). Our rule for the height only worked when it was over 0.4 m off, and nothing slowed it down again. The same rule on a made-up car without gravity gives the same thing: 0.43 m up, 0.43 m down, for ever. When it stood still we left it alone, and such a body keeps the last bit of speed it had |
 | The friend's car is another kind (said) | A street car that only one PC has. The game was asked for a story car, and Kelso's Chevrolet came for a Buick, a Town and Country and a pickup |
 | Deaths and falls are different on both screens (said) | Nobody told the other PC. A car that knocks you down knocks the partner down too, at the same moment (TESTED, 5 times). After your death he got up again |
 | He fell next to a ladder and lay there for 110 seconds (said, 18:27:28) | We pulled at him while he lay there, and he did not get up until he was put in a car. When a car knocked him down and nobody pulled, he was up after 4 to 5 seconds, every time |
@@ -290,21 +290,27 @@ In the log: "gets out of the car by himself", "stands in the way of your friend'
 - **His own legs walk.** He is only moved when he is over 0.5 m off, 0.9 running, and then until he is right again. The log says how much of the way his own legs did, with and without being moved. That tests the theory above.
 - **Small scenes end** when your friend walks on.
 - **Falling and dying are sent.** He falls when your friend falls, with the game's own function. When your friend is dead he stays down until they live again. When he fell alone he is put on his feet after 6 seconds at the latest.
-- **The friend's car.** Without gravity we also do the height and the slope. It is held in place while your friend's car stands, with the hand brake on. Steering, gas and brakes are sent, so the wheels should turn.
+- **The friend's car.** It is kept without gravity as long as your friend drives it, and we do the height and the slope. Nothing on your street can push it. It is held in place while your friend's car stands, with the hand brake on. Steering, gas and brakes are sent, so the wheels should turn.
 - **The same kind of car.** The game is asked for exactly the kind your friend drives. If it does not come within 8 seconds, another one has to do, and the log says so.
 
-The car message is 88 bytes now and the body message has two new states, so **both PCs need this version**.
+- **The same street.** Near the host the guest sees the host's cars and people. See "The same street" in [PLAN-cars-and-time.md](PLAN-cars-and-time.md).
+
+The messages are different and the join version is 3, so **both PCs need this version**.
 
 ### Sixth run: what to try
 Both connected from start to end, free roam, about 15 minutes. Keep both logs from both PCs.
-1. Stand face to face and turn around. **Both look:** does the other one turn too?
-2. Walk and run around each other, stop, start again. Do the feet still slide?
-3. One takes any car from the street. **The other one looks:** is it the same kind? Does it stay on the road, also uphill?
-4. Stop, wait ten seconds, get out. Does the car stand still?
-5. The same the other way round.
-6. One runs the other over, first lightly, then until they die. **Both look:** does he fall, stay down, and come back after the restart?
+1. Stand face to face on a busy street. **Both look around:** the same cars, the same people, in the same places? Watch for a minute. Say what is different.
+2. Turn around, walk and run around each other, stop, start again. Does the other one turn too? Do the feet still slide?
+3. The host stops a car with a driver in it and takes it. **The guest looks:** is it the same car? Is the driver out? Does it stay on the road, also uphill?
+4. Stop, wait ten seconds, get out. Does the car stand still? Does it still stand there a minute later?
+5. The same the other way round: the guest takes a car, the host looks.
+6. One rides along with **F6** through traffic for a few minutes. **Both look:** do the same cars drive past?
+7. One runs the other over, first lightly, then until they die. Does he fall, stay down, and come back after the restart?
+8. The guest walks or drives over 200 m away, waits a bit and comes back. Does the street change when far, and match again when close?
 
-In the log: "his own legs did", "too high", "as a", "is down, so is the partner", "is dead", "his fall: step", "stood still, ours slid".
+If the guest's game crashes: note the time, start again, and put an empty file `secondbadge-no-street.txt` in the guest's `plugins` folder for the rest of the session.
+
+In the log: "You see your friend's street now", "Street: the first car stands", "Street: the first person stands", "your friend's street:", "off on average", "wait for their kind", "took a car off your street", "his own legs did", "too high", "is down, so is the partner".
 
 ### The event log (built 2026-12-30, works in the game)
 `secondbadge-events.log`, next to the plugin. The last five games are kept, 32 MB each at most. It only listens. To send one over: it holds no Steam IDs.

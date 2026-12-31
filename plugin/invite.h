@@ -1,7 +1,7 @@
 #pragma once
 #include "link.h"
 
-const int kJoinVersion = 2;
+const int kJoinVersion = 3;
 
 struct Invites;
 struct SteamEvent {

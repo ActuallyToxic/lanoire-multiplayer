@@ -31,9 +31,10 @@ void PackCar(const CarWord& c, BYTE* out) {
         out[80 + i] = (BYTE)(signed char)lrintf(v > 1.27f ? 127 : v > -1.27f ? v * 100 : v <= -1.27f ? -127 : 0);
     }
     out[84] = c.hand;
+    memcpy(out + 85, &c.number, 2);
 }
 bool UnpackCar(const BYTE* in, int size, CarWord* c) {
-    if (size != kCarSize || memcmp(in, kHead, 6) || in[6] > kParked || in[7] || in[79] || in[84] > 1 || in[85] || in[86] || in[87]) return false;
+    if (size != kCarSize || memcmp(in, kHead, 6) || in[6] > kParked || in[7] || in[79] || in[84] > 1 || in[87]) return false;
     CarWord r = {};
     r.seat = in[6];
     memcpy(&r.count, in + 8, 4);
@@ -53,6 +54,7 @@ bool UnpackCar(const BYTE* in, int size, CarWord* c) {
     r.m[15] = 1;
     for (int i = 0; i < 4; i++) r.pedals[i] = (signed char)in[80 + i] / 100.0f;
     r.hand = in[84];
+    memcpy(&r.number, in + 85, 2);
     for (int i = 0; i < kTypeSize - 1 && in[40 + i]; i++) {
         BYTE b = in[40 + i];
         if (b < 32 || b > 126 || b == '%') return false;
@@ -122,7 +124,11 @@ static void Press(DWORD car, const CarWord& c) {
     *(BYTE*)(p + 0x22) = c.hand;
     *(BYTE*)(p + 0x21) = 0;
 }
-static void HandBrake(DWORD car) {
+void TakeDriver(const RideGame& g, DWORD car) {
+    DWORD drivers = Read(g.drivers_ptr);
+    if (drivers && Read(car + kAI)) NoDriver(g.no_driver, drivers, car);
+}
+void HandBrake(DWORD car) {
     if (!BodyOfCar(car)) return;
     DWORD p = Read(car + kPhysics);
     *(float*)(p + 0x28) = *(float*)(p + 0x2C) = 0;
@@ -150,8 +156,10 @@ static float Fast(DWORD car) {
 
 void Ride::Start(const Game& p) {
     const RideGame* keep = game;
+    const Numbered* count_by = numbers;
     memset(this, 0, sizeof *this);
     game = keep;
+    numbers = count_by;
     people = p;
     sign = 1;
     left_heard = -1e9;
@@ -203,7 +211,7 @@ void Ride::Say(const Link& l, DWORD player) {
         TypeOf(mine, type);
         if (strcmp(type, mine_type)) { mine = 0; return; }
         if (!Empty(mine)) return;
-        CarWord c = {0, (DWORD)(unsigned long long)(now * 10), kParked, {}, {}, {}, true};
+        CarWord c = {0, (DWORD)(unsigned long long)(now * 10), kParked, {}, {}, {}, true, 0};
         memcpy(c.m, CarMatrix(mine), 64);
         memcpy(c.type, type, sizeof type);
         BYTE b[kCarSize];
@@ -215,7 +223,7 @@ void Ride::Say(const Link& l, DWORD player) {
     int s = (int)Read(player + kSeatOf);
     if (s < 0 || s > 3 || (s && in != car)) return;
     sent = now;
-    CarWord c = {++count, (DWORD)(unsigned long long)(now * 10), (BYTE)s, {}, {}, {}, false};
+    CarWord c = {++count, (DWORD)(unsigned long long)(now * 10), (BYTE)s, {}, {}, {}, false, (WORD)(numbers ? numbers->of(numbers->me, in) : 0)};
     ReadPedals(in, &c);
     memcpy(c.m, CarMatrix(in), 64);
     TypeOf(in, c.type);
@@ -254,6 +262,7 @@ DWORD Ride::Pick(const float* me, DWORD in, const float* at, const char* want, b
         TypeOf(v, type);
         bool other = strcmp(type, want);
         if (same && (other || v == mine)) continue;
+        if (numbers && v != car && d > 4 && numbers->of(numbers->me, v)) { near_.game++; continue; }
         if (v != car && d > 5 && (v == mine || (other && Away(CarMatrix(v) + 12, me) < 15))) { near_.yours++; continue; }
         float s = (v == car ? -1 : d) + (other ? kSearch : 0);
         if (s < *score) { *score = s; best = v; }
@@ -383,7 +392,9 @@ const char* Ride::Ready(DWORD player, DWORD in, int my_seat) {
     far_away = false;
     float score;
     double now = game->clock() / 1000;
-    DWORD c = Pick(Pos(player), in, at, last.type, false, &score);
+    DWORD c = numbers && last.number ? numbers->give(numbers->me, last.number) : 0;
+    if (c && (c == in || !Usable(c))) c = 0;
+    if (!c) c = Pick(Pos(player), in, at, last.type, false, &score);
     if (!c && (told_at == 0 || now - told_at > 10))
         Log("No empty car near your friend. Within %.0f m: %d cars, %d with people in them, %d driven by the game, %d without a body, %d lying on their side, %d yours or next to you", kSearch, near_.all, near_.people,
             near_.game, near_.body, near_.side, near_.yours);
@@ -555,6 +566,8 @@ void Ride::Follow(DWORD player, bool inside, double now, float dt) {
         if (!drivers++) Log("  the game put its own driver in their car, so that one is taken out again");
         NoDriver(game->no_driver, Read(game->drivers_ptr), car);
     }
+    if (!OnRails(car)) Rails(game->cars, car, true);
+    railed = car;
     theirs.Step(CarMatrix(car), body, dt);
     double turn = own.Turn() ? own.Turn() : theirs.Turn();
     if (fabs(turn) > 0.5 && (turn < 0) != (sign < 0)) {
@@ -619,6 +632,8 @@ void Ride::Settle(double now, float dt) {
     Want w = Stay(rest);
     bool moved;
     DWORD body = BodyOfCar(car);
+    if (!OnRails(car)) Rails(game->cars, car, true);
+    railed = car;
     theirs.Step(CarMatrix(car), body, dt);
     Steer(game->cars, car, body, w, sign, &moved);
     const float* m = CarMatrix(car);
@@ -689,6 +704,10 @@ bool Ride::Frame(DWORD player, DWORD partner, bool can, bool free, const float* 
         if (who) Free(partner, on_foot, "the car is gone");
         car = 0;
         theirs = {};
+    }
+    if (railed && !Moves(railed)) {
+        if (InWorld(game->cars, railed)) Rails(game->cars, railed, false);
+        railed = 0;
     }
     if (key) Key(player, in, my_seat);
     if (Leaving(partner, now)) return true;

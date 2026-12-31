@@ -43,8 +43,16 @@ void FakeLink();
 void FakeRemove();
 int __cdecl DoMayGo(DWORD driver);
 void FakeMayGo();
+void FakeLock(); void FakeWake();
+void __cdecl DoLock(DWORD car, DWORD on);
+void __cdecl DoWake(DWORD car, const BYTE* how);
 void FakeSpeed(); void FakePlace(); void FakeSeat(); void FakeStand();
 }
+static bool rails = true;
+static int locks[2], unlocks[2];
+void __cdecl DoLock(DWORD car, DWORD on) { (on ? locks : unlocks)[who]++; *(BYTE*)(car + 0x135B) = (BYTE)on; if (on) D(D(car + 0x115C) + 0xD8) = 6; }
+void __cdecl DoWake(DWORD car, const BYTE* how) { if (*how || *(BYTE*)(car + 0x135B)) { printf("FAIL wrong values for full physics\n"); bad++; } D(D(car + 0x115C) + 0xD8) = 4; }
+__asm__(".intel_syntax noprefix\n.globl _FakeLock\n_FakeLock:\n push ecx\n push eax\n call _DoLock\n add esp, 8\n ret\n.globl _FakeWake\n_FakeWake:\n push eax\n push esi\n call _DoWake\n add esp, 8\n ret\n.att_syntax prefix\n");
 __asm__(".intel_syntax noprefix\n.globl _FakeSpeed\n_FakeSpeed:\n push dword ptr [esp+4]\n push eax\n call _DoSpeed\n add esp, 8\n ret 4\n"
         ".globl _FakePlace\n_FakePlace:\n push ecx\n push eax\n call _DoPlace\n add esp, 8\n ret\n"
         ".globl _FakeSeat\n_FakeSeat:\n mov ecx, esp\n push dword ptr [ecx+16]\n push dword ptr [ecx+12]\n push dword ptr [ecx+8]\n push dword ptr [ecx+4]\n push eax\n call _DoSeat\n add esp, 20\n ret 16\n"
@@ -132,7 +140,7 @@ static void Cars(int c, float dt) {
             v[0] = sinf(Angle(k)) * fast;
             v[2] = cosf(Angle(k)) * fast;
             w[1] = spin_sign * steer[c] * (fast < 5 ? fast / 5 : 1);
-        } else if (D(b + 0xD8) == 4) {
+        } else if (D(b + 0xD8) == 6) {
             float* m = F(k + 0xFE0);
             float x = spin_sign * w[0] * dt, z = spin_sign * w[2] * dt;
             for (int r = 0; r < 12; r += 4) {
@@ -155,7 +163,7 @@ static void Cars(int c, float dt) {
             }
         if (*(BYTE*)(k + 0x10DD) < 2) *(BYTE*)(k + 0x10DD) = v[0] * v[0] + v[2] * v[2] < 0.2f;
         for (int i = 0; i < 3; i++) Spot_(k)[i] += v[i] * dt;
-        if (D(b + 0xD8) == 4 && k != mine) {
+        if (D(b + 0xD8) == 6 && k != mine) {
             float *m = F(k + 0xFE0), y = spin_sign * w[1] * dt;
             for (int r = 0; r < 12; r += 4) { float a = m[r], h = m[r + 2]; m[r] = a * cosf(y) + h * sinf(y); m[r + 2] = h * cosf(y) - a * sinf(y); }
         } else Turn(k, Angle(k) + spin_sign * w[1] * dt);
@@ -235,7 +243,7 @@ static void Street() {
             Set(c, i, 0x1A60, foot); Set(c, i, 0x1CC4, sit);
             seat_link[c][i] = Link_(D(P(c, i) + 0xC8));
         }
-        rg[c] = {{(DWORD)FakePlace, (DWORD)FakeSpeed, (DWORD)FakeTell, street_at[c]}, (DWORD)FakeSeat, (DWORD)FakeStand, traffic_at[c], case_kind, (DWORD)FakeSpawn, (DWORD)FakeDespawn, drivers_at[c], (DWORD)FakeNoDriver, (DWORD)FakeRemove, (DWORD)FakeMayGo, (DWORD)FakeLink, RideTime};
+        rg[c] = {{(DWORD)FakePlace, (DWORD)FakeSpeed, (DWORD)FakeTell, street_at[c], rails ? (DWORD)FakeLock : 0, (DWORD)FakeWake}, (DWORD)FakeSeat, (DWORD)FakeStand, traffic_at[c], case_kind, (DWORD)FakeSpawn, (DWORD)FakeDespawn, drivers_at[c], (DWORD)FakeNoDriver, (DWORD)FakeRemove, (DWORD)FakeMayGo, (DWORD)FakeLink, RideTime};
         memset(&ride[c], 0, sizeof ride[c]);
         ride[c].game = &rg[c];
         t[c].ride = &ride[c];
@@ -259,14 +267,14 @@ int main() {
     srand(11);
     more = Cars;
     t_now = 0xFFFE0000;
-    CarWord w = {7, 9, 2, {}, "Nash_600", {-0.35f, 1, 0, 5}, true}, r;
+    CarWord w = {7, 9, 2, {}, "Nash_600", {-0.35f, 1, 0, 5}, true, 513}, r;
     BYTE b[kCarSize];
     float tilt[16] = {0.8f, 0, -0.6f, 0, 0, 1, 0, 0, 0.6f, 0, 0.8f, 0, 100, 5, -300, 1};
     memcpy(w.m, tilt, 64);
     PackCar(w, b);
     bool same = UnpackCar(b, kCarSize, &r) && r.count == 7 && r.clock == 9 && r.seat == 2 && !strcmp(r.type, "Nash_600");
     for (int i = 0; i < 16; i++) same &= fabsf(r.m[i] - tilt[i]) < 0.001f;
-    same &= r.hand && fabsf(r.pedals[0] + 0.35f) < 0.001f && r.pedals[1] == 1 && r.pedals[2] == 0 && r.pedals[3] == 1.27f;
+    same &= r.number == 513 && r.hand && fabsf(r.pedals[0] + 0.35f) < 0.001f && r.pedals[1] == 1 && r.pedals[2] == 0 && r.pedals[3] == 1.27f;
     Check("a car goes into 88 bytes and comes out the same", same);
     int through = 0;
     for (int i = 0; i < 300000; i++) { for (BYTE& x : b) x = (BYTE)rand(); memcpy(b, "LNMP\1\6\0\0", 8); b[79] = b[84] = b[85] = b[86] = b[87] = 0; through += UnpackCar(b, kCarSize, &r); }
@@ -320,7 +328,7 @@ int main() {
     Check("both get out and walk on", !Theirs(0) && !Theirs(1) && held[0] && held[1]);
 
     for (int way = 1; way > -2; way -= 2) {
-        Street(); hills = true; spin_sign = (float)way; for (DWORD k : cars[1]) D(D(k + 0x115C) + 0xD8) = 4;
+        Street(); hills = true; spin_sign = (float)way; for (DWORD k : cars[1]) D(D(k + 0x115C) + 0xD8) = 6;
         GetIn(0, 0); Laps(0, 90);
         float *a = F(cars[0][0] + 0xFE0), *b_ = F(Theirs(1) + 0xFE0), high = fabsf(a[13] - b_[13]), lean = a[4] * b_[4] + a[5] * b_[5] + a[6] * b_[6];
         slid = ride[1].slid; hop = ride[1].hopped; Go(20);
@@ -537,5 +545,11 @@ int main() {
     Check("alone: the partner is gone for a while, as in a load: it goes on after it", still && !alone.on && Says(1, "RESULT ALONE"));
     step = Step;
     printf("%d failed\n", bad);
+    Street(); locks[1] = unlocks[1] = 0; GetIn(0, 0); Go(4); { DWORD k = Theirs(1); bool locked = OnRails(k) && locks[1] == 1 && !unlocks[1]; Laps(0, 20); locked &= OnRails(k) && locks[1] == 1; GetOut(0); Go(8);
+    Check("the friend's car only follows while they drive, and has normal physics again after", locked && !Theirs(1) && !OnRails(k) && D(D(k + 0x115C) + 0xD8) == 4 && unlocks[1] >= 1); }
+    rails = false; Street(); GetIn(0, 0); Laps(0, 90);
+    printf("     without that switch: %.2f m off, worst %.2f, put back %d times\n", Gap(1), ride[1].worst, ride[1].placed);
+    Check("without that switch it goes on as before", ride[1].steered > 80 && !ride[1].placed && !ride[1].wide && Gap(1) < 0.6f);
+    rails = true;
     return bad;
 }
