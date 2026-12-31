@@ -74,11 +74,12 @@ void Follow::Clear(const Game& g, const Legs& l, const char* w, DWORD s) {
 void Follow::Begin(DWORD p, DWORD now) {
     partner = p;
     begins++;
+    tries = 0;
     t0 = said = tick = frame = now;
     was = STAND;
     off_foot = 0;
     fell = 0;
-    distant = jumping = endless = quiet = on_ladder = tried = have_last = with = limp = dead = have_spot = getting = hold = false;
+    distant = jumping = endless = quiet = on_ladder = behind = have_last = with = limp = dead = have_spot = getting = hold = false;
     pace = 0;
     glide_at = sent.at = asked_at = off_since = now - 5000;
     knock_at = now - 5000;
@@ -108,7 +109,7 @@ void Follow::Numbers() {
     Log("  %lu messages used, %lu lost, %lu late, %d orders, no way for %d. He was moved %.0f m by us, they went %.0f m. Too far and put there %d times",
         mirror.got, mirror.lost, mirror.late, orders, failed, pushed, went, far_);
     if (mirror.hops || jumps || own || carried)
-        Log("  fences: they jumped %lu times. The partner jumped with them %d times, %.2f m off on average, by himself %d times, was only moved over %d times", mirror.hops, jumps,
+        Log("  fences: they jumped %lu times. The partner jumped with them %d times, %.2f m off on average, by himself %d times, could not and was put over %d times", mirror.hops, jumps,
             jumps ? jump_off / jumps : 0, own, carried);
     if (moved) Log("  far away: the partner was moved along %d times, up to %.0f m from you, without ground under them %d times", moved, gone_far, bare);
     if (steps.they > 5) Log("  his own legs did %.0f%% of the way, over %.0f m", 100 * steps.own / steps.they, steps.they);
@@ -167,7 +168,7 @@ bool Follow::Far(DWORD player, const float* at, DWORD now) {
         if (on_ladder && Read(partner + 0x18C) == partner + 0x16D0) ClimbOff(legs.moves, partner);
         if (distant) Stop(now);
         was = STAND;
-        on_ladder = jumping = have_last = false;
+        on_ladder = jumping = behind = have_last = false;
         off_foot = 0;
         fell = 0;
         doing.done = true;
@@ -225,20 +226,25 @@ bool Follow::Ladder(DWORD player, DWORD t, DWORD st, const float* want, bool los
         Log("  the partner climbed %.1f m in %.1f s, at most %.2f m off", at[1] - climb_from, (now - climb_at) / 1000.0, worst);
     }
     if (!they || s.what < STILL || s.what > SLIDE) return false;   // still getting on, or already getting off
-    if (s.n != climb_n) { climb_n = s.n; tried = false; }
-    if (tried || st != kOnFoot || jumping || !legs.moves.set) return false;
-    tried = true;
+    if (s.n != climb_n) { climb_n = s.n; tries = 0; }
+    if (tries > 5 || (tries && now - tried_at < 500) || st != kOnFoot || jumping || !legs.moves.set) return false;
+    tries++;
+    tried_at = now;
     StopWalk(legs, partner);
     was = STAND;
     climb_from = at[1];
     const char* no = doing.climb.n == s.n ? ClimbOn(legs.moves, partner, doing.climb, s) : "it is not known which ladder";
     if (no) {
+        if (tries > 1) return Read(partner + 0x18C) == partner + kClimb;
         unclimbed++;
         Log("  they climb %.2f m up at %.2f %.2f %.2f, he cannot: %s", s.up, doing.climb.spot[0], doing.climb.spot[1], doing.climb.spot[2], no);
         return Read(partner + 0x18C) == partner + kClimb;
     }
+    if (tries > 1) { unclimbed--; Log("  he can now, on try %d", tries); }
     Log("  on the ladder with them, %.2f m up, doing %d", s.up, s.what);
     on_ladder = true;
+    tries = 99;                                        // it worked: once for every climb of theirs
+    behind = false;
     climb_at = climb_seen = now;
     step = s;
     worst = 0;
@@ -274,6 +280,9 @@ bool Follow::Jump(DWORD t, DWORD st, const float* want, DWORD now) {
             SetSpot(legs.moves, partner, a.spot);
             no = JumpNow(legs.moves, partner, a);
         }
+        behind = no && legs.moves.set;
+        over = a;
+        memcpy(stand, Away(Pos(partner), a.spot) < 1 ? a.spot : Pos(partner), 12);   // where they jumped, or where he is
         if (no) carried++;
         Log("  they jumped from %.2f %.2f %.2f to %.2f %.2f %.2f, animation %08lx. %s", a.spot[0], a.spot[1], a.spot[2], a.to[0], a.to[1], a.to[2], a.anim,
             no ? no : "So does he");
@@ -281,6 +290,21 @@ bool Follow::Jump(DWORD t, DWORD st, const float* want, DWORD now) {
     }
     if (air) { jumping = true; told = false; jump_at = now; worst = 0; }
     return air;
+}
+
+// They are over a fence and he could not jump with them. Pulled along their path he would go through it, and sent after them he would jump it later,
+// all alone. So he stands still until they are down on the other side, and is put there in one go.
+bool Follow::Behind(DWORD player, const float* want, DWORD t) {
+    float x = over.to[0] - over.spot[0], z = over.to[2] - over.spot[2], n = x * x + z * z;
+    auto part = [&](const float* p) { return n < 0.01f ? 1 : ((p[0] - over.spot[0]) * x + (p[2] - over.spot[2]) * z) / n; };   // 0: where they jumped, 1: where they landed
+    bool down = part(want) > 0.9f && fabsf(want[1] - over.to[1]) < 0.4f;
+    if (!down && t - over.clock < 3000) return true;
+    behind = false;
+    if (part(want) > 0.5f && part(Pos(partner)) < 0.5f) {
+        Log("  they are on the other side, so he is put there too");
+        PutOn(game, player, partner, want);
+    }
+    return false;
 }
 
 void Follow::Force(DWORD player, const float* want, BYTE state, DWORD ms, DWORD now) {
@@ -470,7 +494,7 @@ const char* Follow::Step(DWORD player, DWORD now) {
             if (mirror.any && !quiet) { quiet = true; Log("  %s not on foot, the partner stands still", who); }
             Stop(now);
         }
-        have_last = false;
+        have_last = behind = false;
         return 0;
     }
     if (have_last && Flat(last, want) < 2) went += Flat(last, want);
@@ -499,6 +523,12 @@ const char* Follow::Step(DWORD player, DWORD now) {
     off_foot = 0;
     // A car hit him, or he fell. The game lets him fall and get up, that takes 4 to 6 seconds. Pulling at him then keeps him down.
     if (Lying(want, state, lost, player, ms, now)) return 0;
+    if (behind && Behind(player, want, t)) {
+        Stop(now);
+        Force(player, stand, state, ms, now);          // his legs run out slowly, that would take him into it
+        Face(state, ms, now, often);
+        return 0;                                      // Legwork is off for this frame, there is no spot from before
+    }
     if (!lost) {
         Force(player, hold ? ledge : want, state, ms, now);
         Face(state, ms, now, often);

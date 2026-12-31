@@ -68,7 +68,7 @@ int main() {
             Walk(c, 0, 2.8f * dir); Go(1.5f + i * 0.007f);
             float* p = At(c, 0), y = p[1], z = p[2];
             memset(system, 0, sizeof system);
-            for (int k = 0; k < 4; k++) { float* f = (float*)(system + 0x30 * k); f[0] = p[0]; f[1] = y; f[2] = z + k * dir; }
+            for (int k = 0; k < 4; k++) { float* f = (float*)(system + 0x30 * k); f[2] = k * dir; }   // metres from where they stand
             system[0x120] = 4; *(DWORD*)(system + 0x12C) = (DWORD)m_section;
             Set(c, 0, 0x165C, (DWORD)system); body[c][0][0x1A7C] = 1; Walk(c, 0, 0);
             for (int f = 1; f <= 72; f++) { float k = f / 72.0f; p[1] = y + 8 * k * (1 - k); p[2] = z + 3 * k * dir; Go(0.016f); }

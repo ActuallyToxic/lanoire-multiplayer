@@ -9,7 +9,7 @@ struct Trick {
     BYTE what;             // a climb: one of the numbers above. A jump: 1 if they were faster than a walk
     DWORD count, clock;    // the sender's milliseconds. A jump: when it began, so it is the same in every message about it
     float spot[3];         // a jump: where it began. A climb: the end of the ladder or pipe where they got on
-    float to[3];           // a jump: where it ends
+    float to[3];           // a jump: where it ends, a place in the world
     float way[2];          // a jump: the direction they ran in, x and z
     float up;              // a climb: how far up, in metres
     DWORD anim;            // a jump: the game's number for the animation, only for the log

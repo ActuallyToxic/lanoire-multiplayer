@@ -42,11 +42,12 @@ static void __attribute__((thiscall)) LivePlace(DWORD who, const float* m, int, 
 static void Set(int i, DWORD off, DWORD v) { *(DWORD*)(body[i] + off) = v; }
 static float t_top;                            // like t_worst, but only while you were on the ladder or above it
 static float t_worst, t_high, t_height;        // since the last Watch: the partner's worst distance from where you were 2 s ago, his highest point. The ladder's height
+static float t_fence, t_near;                  // a fence is here; the nearest he came to it without jumping, being put over does not count
 static bool t_hole;                            // there is a hole at the top of the ladder: who is over it on foot falls
 static int t_fell;
 static float t_past[600][3];                   // where you were, frame by frame
 static int t_frame;
-static void Watch() { t_worst = t_high = t_top = 0; m_farthest = 0; }
+static void Watch() { t_worst = t_high = t_top = 0; m_farthest = 0; t_near = 99; t_fence = 1e6f; }
 static void Fresh() {
     memset(body, 0, sizeof body);
     for (int i = 0; i < 2; i++) {
@@ -84,6 +85,7 @@ static void Go(float seconds, float vx, float vz, float vy = 0) {
         }
         if (t_frame >= 121 && t_past[(t_frame - 120) % 600][1] > e[1] + 0.3f) t_top = fmaxf(t_top, Away3(P(1), t_past[(t_frame - 120) % 600]));
         t_high = fmaxf(t_high, P(1)[1]);
+        if (!body[1][0x1A7C]) t_near = fminf(t_near, fabsf(P(1)[2] - t_fence));
         t_frame++;
     }
 }
@@ -93,8 +95,9 @@ static void Jump(float dir = 1, float before = 1.7f) {
     float at[3];
     Go(0.2f, 0, before * dir);                              // a run-up
     memcpy(at, P(0), 12);
+    t_fence = at[2] + 1.5f * dir;
     memset(t_system, 0, sizeof t_system);
-    for (int i = 0; i < 4; i++) { float* f = (float*)(t_system + 0x30 * i); f[0] = at[0]; f[1] = at[1]; f[2] = at[2] + dir * i; }
+    for (int i = 0; i < 4; i++) { ((float*)(t_system + 0x30 * i))[2] = dir * i; }   // metres from where you stand, not places
     t_system[0x120] = 4;
     *(DWORD*)(t_system + 0x12C) = (DWORD)m_section;
     Set(0, 0x165C, (DWORD)t_system);
@@ -213,9 +216,9 @@ int main() {
     for (int k = 0; k < 3; k++) {
         Fresh(); Press(VK_F2); Go(4, 0, 2.8f); Watch();
         (k == 0 ? m_no_jump : k == 1 ? m_other_jump : m_refuse) = true;
-        Jump(1, 2.8f); Go(2, 0, 2.8f); Go(4, 0, 0);
-        printf("     %s: worst %.2f m off, highest %.2f\n", k == 0 ? "no jump found" : k == 1 ? "another jump found" : "the game refuses", t_worst, t_high);
-        Check("  then he is moved over it along your path, in time", !m_jumps && g_follow.carried == 1 && !m_wrong && t_worst < 1 && t_high > 6.7f && !l_places && Next());
+        Jump(1, 2.8f); Go(1.5f, 0, 0); bool waits = P(1)[2] < t_fence && !l_places && !l_walk; Go(2, 0, 2.8f); Go(4, 0, 0);
+        printf("     %s: never nearer to the fence than %.2f m, highest %.2f\n", k == 0 ? "no jump found" : k == 1 ? "another jump found" : "the game refuses", t_near, t_high);
+        Check("  then he waits in front of it, is put on the other side when you are down, and goes on", waits && !m_jumps && g_follow.carried == 1 && !m_wrong && t_near > 1 && t_high < 5.5f && l_places == 1 && Next());
         Press(VK_F2);
     }
     Fresh(); Press(VK_F2); Go(4, 0, 1.7f); Set(1, 0x6FC, 0x77); Set(1, 0xFE0, 0); Jump(); Go(3, 0, 0);
@@ -244,8 +247,12 @@ int main() {
     printf("     climbs %d changes %d wrong %d, %.2f m away, %.2f and %.2f up, state %lx\n", m_climbs, m_changes, m_wrong, Flat(P(0), P(1)), P(0)[1], P(1)[1], Read(b + 0x18C) - b);
     Check("you let go half way up: he comes off too", m_climbs == 1 && m_changes == 1 && !m_wrong && Next());
     Press(VK_F2);
-    Fresh(); Press(VK_F2); Go(4, 0, 0); m_no_ladder = true; Watch(); Climb(5, 0, up, 1); Go(1, 0, 1); Go(4, 0, 0);
-    Check("the ladder is not found: tried once, then moved up along your path", !m_climbs && g_follow.unclimbed == 1 && t_worst < 1.1f && Next());
+    Fresh(); Press(VK_F2); Go(4, 0, 0); Ladders(false); Watch(); Climb(5, 0, up, 1); Go(1, 0, 1); Go(4, 0, 0);
+    Check("the ladder is not there: not on another one, counted once, moved up along your path", !m_climbs && g_follow.unclimbed == 1 && t_worst < 1.1f && Next());
+    Press(VK_F2);
+    Fresh(); Press(VK_F2); Go(4, 0, 0); Ladders(false); Climb(5, 0, half, 1);
+    Set(0, 0x18C, (DWORD)body[0] + 0x16D0); Go(0.2f, 0, 0); int none = m_climbs; Ladders(true); Go(1.5f, 0, 0);
+    Check("the ladder is there a moment later: he tries again while you are still on it", !none && m_climbs == 1 && !g_follow.unclimbed && Read(b + 0x18C) == b + 0x16D0 && !m_wrong);
     Press(VK_F2);
     Fresh(); Press(VK_F2); Go(4, 0, 0); Climb(5, 0, half, 1);
     Set(0, 0x18C, (DWORD)body[0] + 0x16D0); Go(1.2f, 0, 0);
