@@ -116,7 +116,7 @@ A car the story knows is a `CaseVehicle`. The car on the street is a `VehicleIns
 - `0xB470F0` keeps a car simple: `eax` = car, `cl` = 1. The mark is `+0x135B` bit 1. `cl` = 0 lets it go again. The game does this itself for scenes.
 - The game's own text calls that mark "Immobile": the car "cannot be moved by impact and cannot be driven by the player, but can take damage and can be driven by NPCs" (READ at `0x1211520`, and `0xAF10E0` never gives such a car full physics).
   Every street car we made for the guest had it, all the time. In runs 6 and 7 the guest got into none of them with the normal key (SEEN), in run 5, before the shared street, into several. THEORY: this is the cause.
-  The function that offers a car to the player, `0x42D220`, is scrambled in the file. `Street::Loosen` takes the mark off a standing car within 6 m of the guest and puts it back at 9 m, or for 2 s when the car is pushed over 1 m away. NOT in the game yet.
+  The function that offers a car to the player, `0x42D220`, is scrambled in the file. `Street::Loosen` takes the mark off a standing car within 6 m of the guest and puts it back at 9 m, or for 2 s when the car is pushed over 1 m away. TESTED in run 8: the guest got into a police car on the street with the normal key, twice.
 - `+0x135B` bit value 2 means **driveable** (READ). `0xB40BE0` fills it from the kind of car. The game's text for the opposite (`0x1211478`): "An undriveable vehicle cannot be entered".
 - `+0x1358` counts "unbreakable", `+0x1359` counts "constrain damage". The vehicle controller `0xB326D0` sets all of these (READ).
 - `[0x1526918]+0x10` is the car the game's own hints pick as the one near the player, filled by `0x91FE10` about 4 times a second (READ). The mod only reads it, for the log.
@@ -476,7 +476,7 @@ Person means `ActorInstance`. OnFoot is `person +0x1A60`, Climbing is `person +0
 | `0x542080` | the same with a rotation | `ecx` = person, stack: matrix (ret 4) |
 | `0xC32180` | is there something to jump over from here | `eax` = kinds, `0x28` walking or `0x3C` faster, `ecx` = direction, stack: spot, `person +0xC20`. The caller cleans up. Gives a jump or 0 |
 | `0x5CC0A0` | try to jump | `ecx` = OnFoot, 5 yes or no values (ret 0x14), `al` = did it |
-| `0xA1A710` | nearest end of a ladder or pipe | stack: value at `0x15265D8`, spot, 0, 0 (ret 0x10) |
+| `0xA1A710` | nearest end of a ladder or pipe, for somebody who walks up to it. Our plugin does not call it any more, see below | stack: value at `0x15265D8`, spot, 0 or 1 or 2 (which ends to leave out), a ladder to leave out (ret 0x10) |
 | `0x685830` | get ready for it | stack: value at `person +0xC8` plus `0x30`, person (ret 8) |
 | `0x5A7D40` | get on it | `eax` = the end, stack: Climbing, metres up, going up, sliding, entering (ret 0x14). With entering 0 he is on it at once |
 | `0x540960` | change what a person does | `esi` = person, stack: type, 0 (ret 8). On foot is type 7 |
@@ -484,10 +484,13 @@ Person means `ActorInstance`. OnFoot is `person +0x1A60`, Climbing is `person +0
 - Someone who is not you jumps only with: OnFoot `+0x1E` bit `0x10`, a jump waiting at `person +0x6FC`, a path at `person +0xFE0` whose state is 2, and nobody on the landing spot.
   The function that looks at the path state, `0x405D40`, is scrambled in the file. Our plugin logged its first 24 bytes in the running game (TESTED 2026-12-30), and `0x5FDC60` has the same check
   readable: path `+0x13C` with the bit of value 1 is no way (-1), with the bit of value 2 it is not a failure, and without both the answer is the number at `+0xEC` (READ).
-- A jump: a point every `0x30` bytes from `+0`, how many at `+0x120`, usable at `+0x121`, sections at `+0x12C` and `+0x130`. The last point is where it lands, as an offset, not a place in the world (READ at `0x5CC80B`). The points are measured from an origin at `+0x140` (READ), so
-  a landing spot taken from them is an offset and no place in the world. That is why every jump message of run 7 was refused (SEEN, 20 to 27 per jump). FOR TOXIC, found by both sides. While it lasts, OnFoot `+0x1C` is 1.
+- A jump: a point every `0x30` bytes from `+0`, how many at `+0x120`, usable at `+0x121`, sections at `+0x12C` and `+0x130`. The points are so many metres from the spot the jump was asked for, not places in the world: the game adds the person's spot to the last one
+  to look if somebody stands where it lands (READ at `0x5CC80B`). Until `c9c187e` we sent the last point as a place, so every jump message of runs 5, 7 and 8 was refused (SEEN, 20 to 27 per jump). Our code adds the spot now, NOT in the game yet. What `+0x140` is for is not known. While it lasts, OnFoot `+0x1C` is 1.
 - Climbing: `+0x28` the end he got on, `+0x34` metres up, `+0x20` what he does, `+0x24` what he does next: 2 still, 3 up, 4 down, 5 slide, 6 getting off at the top, 7 at the bottom.
   The bit with value 4 in `+0x8A` makes the game leave `+0x24` alone. An end has its spot at `+0x70` and its ladder at `+0x80`.
+- The list of ladders and pipes: the value at `0x15265D8` points to the first and past the last of a row of pointers. Each ladder has one end at `+0x80` and one at `+0x110` (READ at `0xA1A710`).
+  The game's search has an extra rule for the kind "ladder" (the number at `0x140EAB8`, made from that word at `0x1094A20`), not for drain pipes: it compares the end's `+0x84` with whether the end is higher than the spot, and leaves the end out when both are the same.
+  Asked with the exact spot of the lower end, that end is left out and another ladder comes back. This fits the two ladders that always failed in runs 5 and 8 (THEORY until seen in the game). `NearestEnd` in `plugin/puppet.cpp` goes through the list itself. NOT in the game yet.
 
 ### Turning, falling, dying (READ 2026-12-30, not seen in the game yet, used by `plugin/puppet.cpp`)
 - The three lines of a person's rotation are at `+0x1A0`, `+0x1B0`, `+0x1C0`. The last one is the way they look. The game's own function to set them, `0x542370`, only copies three lines.

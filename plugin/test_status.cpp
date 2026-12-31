@@ -69,7 +69,7 @@ int main() {
     frozen[1] = true; Go(10); One(0, KEY_OPEN); Go(1); See(0);
     Check("ended while there was no answer: lost", Is(GONE, L"", L"Lost Bob"));
 
-    New(10); st[0] = st[1] = {}; Joins(1, A, "+secondbadge 1"); Go(1); See(1);
+    New(10); st[0] = st[1] = {}; Joins(1, A, "+twoladders 1"); Go(1); See(1);
     Check("another version: said on the screen, not only in the log", Is(GONE, L"", L"Ann has another version"));
     Go(9); See(1); Check("and gone again", Is(DARK, L"", L""));
     New(10); Joins(1, A, kOurText); Go(66); See(1);

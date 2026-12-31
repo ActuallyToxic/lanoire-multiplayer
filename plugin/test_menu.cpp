@@ -152,8 +152,8 @@ static void TestMade() {
     Check("no friend in the game", Reads(L"No Steam friend is in L.A. Noire right now. Open your game, so one can join later?", L"Open", L"Back"));
     Press(1); Go(1);
     Check("Open opens it", p[0].open && !rich[0].empty() && !invited[0]);
-    New(10); rich[1] = "+secondbadge 1"; Pause(0); Pick();
-    Check("another version: said, nothing to join", Reads(L"Bob has another version of Second Badge. You both need the same one.", L"-", L"-", L"OK"));
+    New(10); rich[1] = "+twoladders 1"; Pause(0); Pick();
+    Check("another version: said, nothing to join", Reads(L"Bob has another version of The Two Ladders. You both need the same one.", L"-", L"-", L"OK"));
     Press(1); Go(1);
     Check("OK closes it", !Boxed() && !p[0].Busy());
     New(10); rich[1] = "+connect 1.2.3.4"; Pause(0); Pick();

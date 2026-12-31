@@ -4,7 +4,7 @@
 // F3 and F4 are the old way, with the Steam ID in a text file: F3 you are the main officer, F4 you are the partner. F3 or F4 again ends it.
 // F5 swaps the looks or puts them back. F9 lets the partner go, F9 again goes on.
 // F6 next to your friend's car: ride along. F6 again: get out. Alone, F6 is a rehearsal: in a car it writes down how you drive, on foot your partner drives it again and you can ride along.
-// It sends your own spot 20 times a second, only to the friend who joined, or the Steam ID in secondbadge-friend.txt. The log never has an ID in it.
+// It sends your own spot 20 times a second, only to the friend who joined, or the Steam ID in twoladders-friend.txt. The log never has an ID in it.
 #include "alone.h"
 #include "attach.h"
 #include "drive.h"
@@ -143,8 +143,8 @@ void Start() {
     static const Numbered kNumbers = {&g_street, [](void* s, DWORD car) { return ((Street*)s)->NumberOf(car); }, [](void* s, WORD number) { return ((Street*)s)->Give(number); }, [](void* s, DWORD car) { ((Street*)s)->Clear(car); }};
     wchar_t off[MAX_PATH];
     lstrcpynW(off, LogFolder(), MAX_PATH - 40);
-    lstrcatW(off, L"secondbadge-no-street.txt");
-    if (GetFileAttributesW(off) != INVALID_FILE_ATTRIBUTES) Log("secondbadge-no-street.txt is there, so traffic and people are not shared");
+    lstrcatW(off, L"twoladders-no-street.txt");
+    if (GetFileAttributesW(off) != INVALID_FILE_ATTRIBUTES) Log("twoladders-no-street.txt is there, so traffic and people are not shared");
     else if (g_can_drive && FindStreet((DWORD)GetModuleHandleW(0) - 0x400000, &g_cars, g_legs, &g_town) && TakeCalm((DWORD)GetModuleHandleW(0) - 0x400000)) {
         g_street.game = &g_town;
         g_party.both.street = &g_street;
@@ -153,12 +153,12 @@ void Start() {
     bool can_write = FindTag((DWORD)GetModuleHandleW(0) - 0x400000, &g_tags);
     if (!can_write) Log("The text functions were not found, so there are no name tags and no status box");
     lstrcpynW(off, LogFolder(), MAX_PATH - 40);
-    lstrcatW(off, L"secondbadge-no-names.txt");
-    if (GetFileAttributesW(off) != INVALID_FILE_ATTRIBUTES) Log("secondbadge-no-names.txt is there, so there are no name tags");
+    lstrcatW(off, L"twoladders-no-names.txt");
+    if (GetFileAttributesW(off) != INVALID_FILE_ATTRIBUTES) Log("twoladders-no-names.txt is there, so there are no name tags");
     else if (can_write) g_tag.Begin(&g_tags);
     lstrcpynW(off, LogFolder(), MAX_PATH - 40);
-    lstrcatW(off, L"secondbadge-no-box.txt");
-    if (GetFileAttributesW(off) != INVALID_FILE_ATTRIBUTES) Log("secondbadge-no-box.txt is there, so there is no status box");
+    lstrcatW(off, L"twoladders-no-box.txt");
+    if (GetFileAttributesW(off) != INVALID_FILE_ATTRIBUTES) Log("twoladders-no-box.txt is there, so there is no status box");
     else if (can_write) g_badge.Begin(&g_tags);
     g_steam = (void(__cdecl*)()) * slot;
     if (!TakeHold() || !SwapOne(slot, (void*)SteamHook)) { Log("Could not swap the entry. Doing nothing."); return; }

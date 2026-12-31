@@ -65,7 +65,9 @@ bool Telling::Look(DWORD player, DWORD now) {
             a.way[1] = z / d;
             a.what = (int)Read(player + 0xB90) >= 1;
             a.anim = Read(Read(j + 0x12C) + 0x50);
-            if (!j || many < 1 || many > 6 || !Copy(j + 0x30 * (many - 1), a.to, 12) || !Sane(a.to)) kind = 0;   // not a jump we understand
+            bool ok = j && many >= 1 && many <= 6 && Copy(j + 0x30 * (many - 1), a.to, 12);
+            for (int k = 0; k < 3; k++) a.to[k] += p[k];         // the game keeps it as so many metres from where they stand
+            if (!ok || !Sane(a.to)) kind = 0;                    // not a jump we understand
             else { a.n = ++n; act = a; }
         }
     } else if (st == kClimb) {

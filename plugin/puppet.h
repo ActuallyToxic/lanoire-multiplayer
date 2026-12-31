@@ -8,7 +8,6 @@ struct Moves {             // addresses of the game's functions. set 0: not foun
     DWORD find_jump;       // is there something to jump over from here, in this direction? The same one the game uses for you
     DWORD jump;            // start a jump
     DWORD climbables;      // where the list of ladders and pipes is kept
-    DWORD find_climb;      // the nearest end of a ladder or pipe
     DWORD clean, climb;    // get ready for it, get on it
     DWORD change;          // change what a person is doing
     DWORD fall, limp;      // let somebody fall; let somebody who fell stay down

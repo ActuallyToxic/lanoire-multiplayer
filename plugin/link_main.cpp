@@ -1,6 +1,6 @@
 // Test B for L.A. Noire build 2675.1. F3 says hello to one friend through Steam, F3 again ends it. It changes nothing in the game:
-// no person, no car, no save. It sends 28 bytes 20 times a second, only to the Steam ID in secondbadge-friend.txt.
-// secondbadge-my-id.txt gets this PC's own ID, to give to that friend. The log never has an ID in it.
+// no person, no car, no save. It sends 28 bytes 20 times a second, only to the Steam ID in twoladders-friend.txt.
+// twoladders-my-id.txt gets this PC's own ID, to give to that friend. The log never has an ID in it.
 #include "focus.h"
 #include "friend.h"
 #include "hello.h"

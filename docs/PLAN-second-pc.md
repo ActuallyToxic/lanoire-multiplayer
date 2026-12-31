@@ -119,12 +119,12 @@ Nothing else runs then: no world, no Steam call, no messages. The option `-ignor
   Pass: under half a second, and the person stops walking. Both PCs need this version of the plugin.
 
 ### How to run test B
-Both PCs need the game on Steam and `build/link/secondbadge.asi` in the game's `plugins` folder (with an ASI loader, as for the other plugins).
-It takes the place of any other `secondbadge.asi`. It changes nothing in the game.
+Both PCs need the game on Steam and `build/link/twoladders.asi` in the game's `plugins` folder (with an ASI loader, as for the other plugins).
+It takes the place of any other `twoladders.asi`. It changes nothing in the game.
 1. Both start the game and press **F3** once. That makes two text files next to the plugin and says so in the log.
-2. Send each other the number in `secondbadge-my-id.txt`, privately. Never put it on GitHub.
-3. Both put the OTHER person's number in `secondbadge-friend.txt` and save it.
-4. Both press **F3** again. A beep, and "Your friend is there" in `secondbadge.log`, mean it works.
+2. Send each other the number in `twoladders-my-id.txt`, privately. Never put it on GitHub.
+3. Both put the OTHER person's number in `twoladders-friend.txt` and save it.
+4. Both press **F3** again. A beep, and "Your friend is there" in `twoladders.log`, mean it works.
 5. Leave both games running for 6 minutes. You can play and open menus. No alt-tab with a version without `plugin/focus.cpp`.
 6. Both press **F3** again, before quitting. The log ends with RESULT. Compare both logs.
 
@@ -139,7 +139,7 @@ In the second run the first player had alt-tabbed and saw no hang (they said so)
 
 ### How to run test D, both walk
 BUILT 2026-12-30, `plugin/together.cpp`. First run the same day, see below. On one PC two made-up games pass, joined by a made-up Steam.
-Both PCs need `build/together/secondbadge.asi` from the same version, in place of the other `secondbadge.asi`. The friend files from test B stay.
+Both PCs need `build/together/twoladders.asi` from the same version, in place of the other `twoladders.asi`. The friend files from test B stay.
 1. Back up the saves on both PCs.
 2. Both load the same place, on foot, each with a partner. Free roam is best. Else the same case, at the same spot.
 3. The main officer presses **F3**, the partner presses **F4**. One each.
@@ -205,7 +205,7 @@ Outside the game the old and the new version both jump the made-up fences, so th
 2. One jumps a low fence three times, the other watches the partner. Then the other way round.
 3. One climbs a ladder or a drainpipe and waits at the top. The partner starts to climb only then.
 4. Compare the light and the shadows: the guest should have the host's time of day.
-5. Walk on until 10 minutes are full. End with F8 before you quit. Keep `secondbadge.log` and `secondbadge-events.log` from both PCs.
+5. Walk on until 10 minutes are full. End with F8 before you quit. Keep `twoladders.log` and `twoladders-events.log` from both PCs.
 6. If both have a version with `plugin/ride.cpp`, the cars too: "Test with two" in [PLAN-cars-and-time.md](PLAN-cars-and-time.md).
 
 If somebody sinks into the ground, note the time and what they did just before. Street events are not shared yet.
@@ -238,7 +238,7 @@ From the host's log (ActuallyToxic), the same run:
 | Cars | The same mistake: "there is no empty car near" with parked cars around. The fix is in 727b335, not tried in the game yet |
 
 ### Fourth run, 2026-12-30, 17:23 to 17:34, main 59fc296
-All four files are on the branch `logs`, folder `runs/run04_2026-12-30_1722_59fc296`. No crash. 0.42% lost on the guest's side.
+All four files are on the branch `the-two-ladders-logs`, folder `runs/run04_2026-12-30_1722_59fc296`. No crash. 0.42% lost on the guest's side.
 
 | What | Result |
 |---|---|
@@ -269,7 +269,7 @@ Both need the same version and are connected from start to end. Free roam, about
 In the log: "gets out of the car by himself", "stands in the way of your friend's car", "The partner died", "no ground under the partner", "gone from your game".
 
 ### Fifth run, 2026-12-30, 18:18 to 18:38, main 64ce109
-947 seconds connected, no crash. The four logs are on the branch `logs`, `runs/run05_2026-12-30_1817_64ce109`. "Said" is what the two players said, the rest is from the logs.
+947 seconds connected, no crash. The four logs are on the branch `the-two-ladders-logs`, `runs/run05_2026-12-30_1817_64ce109`. "Said" is what the two players said, the rest is from the logs.
 
 | What | Result |
 |---|---|
@@ -364,13 +364,13 @@ Both connected from start to end, free roam, about 15 minutes. Both need the new
    The same right after the host gets out of a car, and right after a load. The log says how often he had to be stopped.
 6. The guest climbs down a ladder. **The host looks:** does he climb, or fall and lie there?
 
-If the name makes trouble, an empty file `secondbadge-no-names.txt` in the `plugins` folder turns it off on that PC.
-If the guest's game crashes: note the time, start again, and put an empty file `secondbadge-no-street.txt` in the guest's `plugins` folder for the rest of the session.
+If the name makes trouble, an empty file `twoladders-no-names.txt` in the `plugins` folder turns it off on that PC.
+If the guest's game crashes: note the time, start again, and put an empty file `twoladders-no-street.txt` in the guest's `plugins` folder for the rest of the session.
 
 In the log: "gets the paint of theirs", "the very same one", "painted", "You see your friend's street now", "Street: the first car stands", "Street: the first person stands", "your friend's street:", "off on average", "wait for their kind", "took a car off your street", "his own legs did", "too high", "is down, so is the partner", "he walks although he should stand", "stopped again", "Name tag: it is on the screen", "the name tag was on the screen for".
 
 ### The event log (built 2026-12-30, works in the game)
-`secondbadge-events.log`, next to the plugin. The last five games are kept, 32 MB each at most. It only listens. To send one over: it holds no Steam IDs.
+`twoladders-events.log`, next to the plugin. The last five games are kept, 32 MB each at most. It only listens. To send one over: it holds no Steam IDs.
 
 | Starts with | What |
 |---|---|

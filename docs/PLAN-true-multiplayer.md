@@ -1,6 +1,6 @@
 # Plan: true multiplayer, one shared world
 
-Written 2026-12-29. The code is on `main`, new work starts on the branch `clue-test`. **Tests 1, 2 and 3 passed in the game, and test 5 as far as one PC can show. Nothing of the shared world has been sent to a second PC yet.**
+Written 2026-12-29. The code is on `the-two-ladders`, new work starts on the branch `the-two-ladders-clue-test`. **Tests 1, 2 and 3 passed in the game, and test 5 as far as one PC can show. Nothing of the shared world has been sent to a second PC yet.**
 Labels are the same as in [MAP.md](MAP.md): READ, TESTED, THEORY. REPORTED means another project's page says so.
 
 ## Who does what (2026-12-29)
@@ -9,7 +9,7 @@ So we do not build the same thing twice. Change this list when it is no longer r
 | Who | What | Where |
 |---|---|---|
 | ActuallyToxic | How the second player's body moves: place, hold, copy a walk, then a second PC | `main`, [partner plan](PLAN-partner-plugin.md) |
-| Abtrifunyun | The shared world: cars, clues, objectives, through the game's own save code | `clue-test`, this plan |
+| Abtrifunyun | The shared world: cars, clues, objectives, through the game's own save code | `the-two-ladders-clue-test`, this plan |
 
 Both meet when a second PC joins: the body and the world can use the same connection.
 Only one plugin at a time for now. Both take over the same Steam call. Keys: F11 notebook test (was F5 until 2026-12-30), F6 car test. ActuallyToxic's: F2, F3, F4, F5, F7, F8, F9.
@@ -106,7 +106,7 @@ The normal pop-up shows it. The same key again puts the old notebook back.
 
 ### Test 5b, the restart test: first half PASSED 2026-12-30 00:21, second half not run
 After a restart the game puts its objects at other addresses. So it stands in for a second PC, as far as one PC can.
-1. In a real case, on foot: F11, look, F11. The host's notebook is now in `plugins/secondbadge-notebook.bin`.
+1. In a real case, on foot: F11, look, F11. The host's notebook is now in `plugins/twoladders-notebook.bin`.
 2. Quit the game, start it, open the same case. F11: the clue and the objective come from the file. F11 puts the old notebook back.
 - The file has the notebook's bytes, plus a check sum, the case's name, and the name, address and link number of every entry.
 - Before anything is loaded, the plugin checks that the case is the same and that every entry in the file exists in it.
@@ -126,7 +126,7 @@ After a restart the game puts its objects at other addresses. So it stands in fo
   Other objects have to be checked one by one: clues and objectives have no position, so they may be fine.
 - **The load only changes the numbers.** The game normally builds the world after it. In the middle of play we have to call the
   fetch, move or remove function ourselves.
-- Built: `build/world/secondbadge.asi`, source `plugin/car.cpp`. Press F6 on foot in a wide open place. It takes `Kelsos_Chevrolet`, or
+- Built: `build/world/twoladders.asi`, source `plugin/car.cpp`. Press F6 on foot in a wide open place. It takes `Kelsos_Chevrolet`, or
   another car the story is not using, and does all of this in about 30 seconds: appear 8 metres ahead, save twice, move 6 metres,
   load back, disappear, appear again on the saved spot, disappear. At the end the car's bytes are as they were.
 - **Tests 2 and 3 PASSED in the game, 2026-12-29 23:31**, one run, Traffic free roam: all 65-byte saves were the same twice, the car came

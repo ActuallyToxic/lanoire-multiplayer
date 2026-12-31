@@ -28,7 +28,7 @@ struct Follow {
     Mirror mirror;         // give it every message, also while nobody is steered
     Doing doing;           // their jumps and climbs
     struct { double sum; int n; float worst; } off[3];   // the other player standing, walking, running
-    int jumps, own, carried;           // jumps made with them, made without being told, and jumps over which he was only moved
+    int jumps, own, carried;           // jumps made with them, made without being told, and jumps he could not make: he waits and is put on the other side
     int climbs, unclimbed;             // ladders climbed with them, and those he could not get on
     int knocked;                       // times he was knocked down or fell while they stood
     double jump_off, climb_off;        // how far off he was during those, added up
@@ -60,7 +60,10 @@ private:
     float moved_to[3];
     bool Far(DWORD player, const float* at, DWORD now);
     int was, off_foot;
-    bool jumping, told, endless, quiet, on_ladder, tried;     // told: we started this jump. endless: it did not end in 4 seconds, so he is moved again. tried: this climb was tried and did not work
+    bool jumping, told, endless, quiet, on_ladder;     // told: we started this jump. endless: it did not end in 4 seconds, so he is moved again
+    int tries; DWORD tried_at;         // how often he tried to get on for this climb of theirs, and when last
+    bool behind; Trick over; float stand[3];   // behind: they jumped over something and he could not. over: that jump. stand: where he waits
+    bool Behind(DWORD player, const float* want, DWORD t);   // true: he waits in front of it, move him no other way
     DWORD jump_at, climb_at, climb_seen, fell;       // fell: since when he is down, 0: he is not
     BYTE climb_n;
     DWORD knock_at;

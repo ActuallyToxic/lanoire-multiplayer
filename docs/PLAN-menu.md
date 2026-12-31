@@ -109,7 +109,7 @@ Source `plugin/status.cpp` (what to say) and `Badge` in `plugin/tag.cpp` (the dr
 
 - Nothing at all when you play alone and nothing is open. Gone in cutscenes and in every menu but the pause menu.
 - In the pause menu it gets more lines: how long you are connected, delay and loss, what your friend does and how far away. Alone: how many friends are in the game, and how many are open.
-- An empty file `secondbadge-no-box.txt` in the `plugins` folder turns it off.
+- An empty file `twoladders-no-box.txt` in the `plugins` folder turns it off.
 - If your friend joins or leaves while the menu asks something, your click does not act on the old question. The new question comes instead.
 
 **Colours of the names** are picked at random each time the game starts, from 12 that are easy to read. The two players never have the same one. Both PCs work it out from the

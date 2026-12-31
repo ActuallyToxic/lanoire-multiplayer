@@ -53,6 +53,7 @@ __asm__(".intel_syntax noprefix\n"
 static const DWORD kState = 0x18C, kSpot = 0x1D0, kWantJump = 0x6FC, kFilter = 0xC20, kPath = 0xFE0, kClimb = 0x16D0, kOnFoot = 0x1A60, kFall = 0x1860, kDead = 0x1830, kActing = 0x1B18, kRows = 0x1A0, kHealth = 0x9E0, kMover = 0xE40, kFree = 0xB78, kUses = 0xB80, kGait = 0xB90, kWay = 0xBB0, kActor = 0xC8;
 
 bool FindMoves(DWORD slide, Moves* m) {
+    // 0xA1A710 is not called. That it is there shows that the list of ladders looks the way NearestEnd reads it.
     static const struct { DWORD at; BYTE b[12]; } k[11] = {
         {0x542240, {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x83, 0xEC, 0x14, 0x53, 0x8B, 0x5D}},
         {0xC32180, {0x51, 0xD9, 0x05, 0x38, 0xFF, 0x0D, 0x01, 0x0F, 0x57, 0xC0, 0x8B, 0x54}},
@@ -82,7 +83,7 @@ bool FindMoves(DWORD slide, Moves* m) {
         for (int i = 0; i < 24; i++) wsprintfA(hex + 3 * i, "%02x ", c[i]);
         Log("path check: %s", hex);
     }
-    *m = {0x542240 + slide, 0xC32180 + slide, 0x5CC0A0 + slide, 0x15265D8 + slide, 0xA1A710 + slide, 0x685830 + slide, 0x5A7D40 + slide, 0x540960 + slide, 0x540310 + slide, 0x5BCBC0 + slide, 0x542190 + slide, 0x6000F0 + slide, 0};
+    *m = {0x542240 + slide, 0xC32180 + slide, 0x5CC0A0 + slide, 0x15265D8 + slide, 0x685830 + slide, 0x5A7D40 + slide, 0x540960 + slide, 0x540310 + slide, 0x5BCBC0 + slide, 0x542190 + slide, 0x6000F0 + slide, 0};
     BYTE s[12] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x6A, 0xFF, 0x68}, is[12];
     DWORD a = 0x106C718 + slide;
     memcpy(s + 9, &a, 3);
@@ -194,18 +195,21 @@ float TurnTo(DWORD who, const float* face, DWORD ms) {
     return fabsf(a);
 }
 
-// Is this the jump they made? It has to be usable, and end where theirs ended.
-static bool Same(DWORD c, const Trick& a) {
+// Where the jump the game found lands, seen from where theirs landed. Its points are so many metres from the spot it was asked for.
+static bool Lands(DWORD c, const float* from, const Trick& a, float* off) {
     BYTE many = (BYTE)Read(c + 0x120);
-    if (!c || many < 1 || many > 6 || !*(BYTE*)(c + 0x121) || *(BYTE*)(c + 0x122) || !Read(c + 0x12C)) return false;
-    const float* e = (const float*)(c + 0x30 * (many - 1));
-    float x = e[0] - a.to[0], z = e[2] - a.to[2];
-    return x * x + z * z < 1.5f && fabsf(e[1] - a.to[1]) < 1;
+    if (!c || many < 1 || many > 6) return false;
+    for (int k = 0; k < 3; k++) off[k] = from[k] + ((const float*)(c + 0x30 * (many - 1)))[k] - a.to[k];
+    return true;
+}
+// Is this the jump they made? It has to be usable, and end where theirs ended.
+static bool Same(DWORD c, const float* off) {
+    return *(BYTE*)(c + 0x121) && !*(BYTE*)(c + 0x122) && Read(c + 0x12C) && off[0] * off[0] + off[2] * off[2] < 1.5f && fabsf(off[1]) < 1;
 }
 const char* JumpNow(const Moves& m, DWORD who, const Trick& a) {
     alignas(16) float way[4] = {a.way[0], 0, a.way[1], 0}, spot[4];
     DWORD c = 0;
-    bool some = false;
+    float off[3], other = -1, higher = 0;              // other: how far from theirs the nearest wrong one lands
     for (int i = 0; i < 4 && !c; i++) {                // as they ran, then straight to where they landed. For both, their speed first and then the other
         if (i == 2) {
             float x = a.to[0] - a.spot[0], z = a.to[2] - a.spot[2], d = sqrtf(x * x + z * z);
@@ -216,10 +220,17 @@ const char* JumpNow(const Moves& m, DWORD who, const Trick& a) {
         for (int k = 0; k < 3; k++) spot[k] = a.spot[k] + 0.01f * way[k];
         spot[3] = *(float*)(who + kSpot + 12);
         c = CallFindJump(m.find_jump, (a.what != 0) == !(i & 1) ? 0x3C : 0x28, way, spot, who + kFilter);
-        some |= c != 0;
-        if (!Same(c, a)) c = 0;
+        if (!Lands(c, spot, a, off)) { c = 0; continue; }
+        if (Same(c, off)) break;
+        float d = sqrtf(off[0] * off[0] + off[2] * off[2]);
+        if (other < 0 || d < other) { other = d; higher = off[1]; }
+        c = 0;
     }
-    if (!c) return some ? "the game finds another jump there" : "the game finds no jump there";
+    if (!c) {
+        if (other < 0) return "the game finds no jump there";
+        Log("  the jump the game finds there lands %.2f m flat and %.2f m up from theirs", other, higher);
+        return "the game finds another jump there";
+    }
     // For people who are not you the game wants a jump that is waiting and a path that is ready. It gets both, only for this one call.
     static BYTE path[0x200];
     *(int*)(path + 0xEC) = 2;
@@ -233,20 +244,32 @@ const char* JumpNow(const Moves& m, DWORD who, const Trick& a) {
     *way_to = old_path;
     if (did && InJump(who)) return 0;
     Log("  refused: answer %d, foot %02x, speed %ld %ld, moving by %lx, landing %.2f m flat and %.2f m up from theirs", did, *(BYTE*)(foot + 0x1E), (long)Read(who + 0xB90), (long)Read(who + 0xB94),
-        Read(who + 0xB80) - who, Flat((float*)(c + 0x30 * (*(BYTE*)(c + 0x120) - 1)), a.to), ((float*)(c + 0x30 * (*(BYTE*)(c + 0x120) - 1)))[1] - a.to[1]);
+        Read(who + 0xB80) - who, sqrtf(off[0] * off[0] + off[2] * off[2]), off[1]);
     return "the game did not start it";
 }
 
+// The end of a ladder or pipe that is nearest to this spot. 0: the list is empty. The game's own search (0xA1A710) is for somebody who walks up to
+// one: of a ladder, not of a pipe, it leaves out the lower end unless the spot is below it. For their exact spot it gave another ladder.
+static DWORD NearestEnd(DWORD list, const float* spot, float* away) {
+    DWORD best = 0, from = Read(list), to = Read(list + 4);
+    for (DWORD i = from; i < to && i - from < 4 * 20000; i += 4) {
+        DWORD ladder = Read(i);
+        if (!ladder) continue;
+        for (DWORD end = ladder + 0x80; end <= ladder + 0x110; end += 0x90) {
+            const float* e = (const float*)(end + 0x70);
+            float x = e[0] - spot[0], y = e[1] - spot[1], z = e[2] - spot[2], d = sqrtf(x * x + y * y + z * z);
+            if (Read(end + 0x80) && (!best || d < *away)) { best = end; *away = d; }
+        }
+    }
+    return best;
+}
 const char* ClimbOn(const Moves& m, DWORD who, const Trick& a, const Doing::Step& s) {
-    alignas(16) float spot[4] = {a.spot[0], a.spot[1], a.spot[2], 1};
     DWORD list = Read(m.climbables);
     if (!list) return "there is no list of ladders";
-    typedef DWORD(__stdcall * Find)(DWORD, const float*, int, int);
-    DWORD end = ((Find)m.find_climb)(list, spot, 0, 0);
-    if (!end || !Read(end + 0x80)) return "there is no ladder";
-    const float* e = (const float*)(end + 0x70);
-    float x = e[0] - spot[0], y = e[1] - spot[1], z = e[2] - spot[2];
-    if (!(x * x + y * y + z * z < 1)) return "the nearest ladder is another one";
+    float away = 0;
+    DWORD end = NearestEnd(list, a.spot, &away);
+    if (!end) return "there is no ladder";
+    if (!(away < 1)) return "there is no ladder at that spot";
     DWORD actor = Read(who + 0xC8);
     if (!actor) return "he has no body";
     typedef void(__stdcall * Clean)(DWORD, DWORD);

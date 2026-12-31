@@ -3,7 +3,7 @@
 #include "test_two.h"
 #include "party.cpp"
 #include "invite.cpp"
-static const std::string kOurs = "+secondbadge " + std::to_string(kJoinVersion);
+static const std::string kOurs = "+twoladders " + std::to_string(kJoinVersion);
 #define kOurText kOurs.c_str()
 
 static Party p[2];

@@ -59,12 +59,12 @@ int main() {
     Meet(); int let = t_accepts; extra[0] = C; Go(1); extra[0] = C; Go(3);
     Check("a second friend while two play: waits, the two go on", Paired() && t_accepts == let && Count(0, "Only two can play") == 1);
 
-    New(10); Joins(1, A, "+secondbadge 1"); Go(3);
+    New(10); Joins(1, A, "+twoladders 1"); Go(3);
     Check("another version: told, nothing starts", !p[1].Busy() && !t_sends[1] && Says(1, "another version"));
     Joins(1, A, "+connect 1.2.3.4"); Go(1); Joins(1, A, ""); Go(1);
     Check("an invite that is not ours: told, nothing starts", !p[1].Busy() && !t_sends[1] && Count(1, "not from this plugin") == 2);
     std::string big(400, '9');
-    Joins(1, A, ("+secondbadge " + big).c_str()); Go(1); Joins(1, 5, kOurText); Go(1);
+    Joins(1, A, ("+twoladders " + big).c_str()); Go(1); Joins(1, 5, kOurText); Go(1);
     Check("rubbish in an invite: nothing starts", !p[1].Busy() && !t_sends[1]);
 
     New(10); One(0, KEY_OPEN); Go(1); std::string old = rich[0]; One(0, KEY_OPEN); Go(1); Joins(1, A, old.c_str()); Go(50);

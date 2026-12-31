@@ -43,7 +43,7 @@ static HWND Window() {
     c.cbSize = sizeof c;
     c.lpfnWndProc = (WNDPROC)(0x9F1860 + slide);
     c.hInstance = GetModuleHandleA(0);
-    c.lpszClassName = "SecondBadgeTest";
+    c.lpszClassName = "TwoLaddersTest";
     RegisterClassExA(&c);
     return CreateWindowExA(0, c.lpszClassName, "test", WS_POPUP, 10, 10, 320, 200, 0, 0, c.hInstance, 0);
 }
